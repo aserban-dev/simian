@@ -10,7 +10,7 @@ What Simian submits to the App Store and Google Play (FR-63, UX-DR18).
 | `assets/generate.py` | Renders the sources with `rsvg-convert` and strips alpha (standard library) into every PNG below | 13.1 |
 | `assets/ios-icon-1024.png`, `assets/play-icon-512.png`, `assets/feature-graphic-1024x500.png` | Store uploads (RGB, no alpha) | 13.1 |
 | `privacy/` | App Privacy label, Data safety answers, GDPR processing record (see `privacy/README.md`) | 13.2 |
-| `tests/` | Checks for listing limits and wording (`test_listings.py`) and asset sizes, alpha and Android resources (`test_assets.py`) (T-1) | 13.1 |
+| `tests/` | Checks for listing limits and wording (`test_listings.py`) and asset sizes, alpha and Android resources (`test_assets.py`); en/es parity, wording in every field, support contact against `web/privacy.html`, screenshot plan and store icon copy (`test_ac_coverage.py`) (T-1) | 13.1 |
 
 `generate.py` also writes the launcher icons in the app: the 19 PNGs named in `mobile/ios/Runner/Assets.xcassets/AppIcon.appiconset/Contents.json` and the legacy `mobile/android/app/src/main/res/mipmap-*/ic_launcher.png`. The Android adaptive icon (`mipmap-anydpi-v26/ic_launcher.xml`, foreground `drawable/ic_launcher_foreground.xml` inside the 66 dp safe zone, background `values/ic_launcher_background.xml` banana; no monochrome layer yet, it needs its own silhouette) and the notification icon `drawable/ic_stat_simian.xml` (white ears, head and basket) are hand-written vector drawables.
 
