@@ -1,0 +1,53 @@
+# Scheduled health check (I-10, ADR 0041): calls /readyz on each environment and opens (or comments on)
+# one issue per environment when it fails. An environment is skipped until the owner sets its repository
+# variable API_URL_DEV / API_URL_STAGING / API_URL_PROD (the public HTTPS base URL behind Cloudflare).
+name: health-check
+
+on:
+  schedule:
+    - cron: "*/15 * * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  issues: write
+
+jobs:
+  readyz:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - env: dev
+            url: ${{ vars.API_URL_DEV }}
+          - env: staging
+            url: ${{ vars.API_URL_STAGING }}
+          - env: prod
+            url: ${{ vars.API_URL_PROD }}
+    steps:
+      - name: Check /readyz
+        id: check
+        if: matrix.url != ''
+        env:
+          URL: ${{ matrix.url }}
+        run: |
+          case "$URL" in https://*) ;; *) echo "API_URL must be https" >&2; exit 1;; esac
+          code=$(curl -s -o /dev/null -w '%{http_code}' --max-time 15 --retry 2 --retry-delay 10 "${URL%/}/readyz" || true)
+          echo "code=$code" >> "$GITHUB_OUTPUT"
+          [ "$code" = "200" ]
+      - name: Open or update the issue
+        if: failure() && matrix.url != ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          TITLE: "Health check failing: ${{ matrix.env }} /readyz"
+          BODY: "/readyz on `${{ matrix.env }}` returned HTTP ${{ steps.check.outputs.code || 'no response' }} at run ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}."
+        run: |
+          n=$(gh issue list --state open --search "in:title \"$TITLE\"" --json number --jq '.[0].number')
+          if [ -n "$n" ]; then
+            gh issue comment "$n" --body "$BODY"
+          else
+            gh issue create --title "$TITLE" --body "$BODY"
+          fi

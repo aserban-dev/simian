@@ -1,0 +1,90 @@
+# Restore a chosen backup into a new or existing database, or prove a backup is usable (FR-67.AC-1, NFR-R3).
+# Usage (owner only), always with -i inventories/<env> -e owner_ip=<ip>:
+#   restore test (default): -e backup_name=<blob>   restores into a scratch database, checks it, drops it
+#   restore:                -e backup_name=<blob> -e restore_test=false -e target_db=<name> [-e confirm_existing=yes]
+# Restoring into the live database (target_db == pg_database) needs confirm_existing=yes; stopping the app
+# first is the owner's call. Deleted accounts in backups: see the open question in the architecture (Deferred).
+- name: Restore a database backup
+  hosts: localhost
+  gather_facts: true
+  vars:
+    restore_test: true
+    target_db: "{{ pg_database }}_restore_test"
+    confirm_existing: "no"
+    check_table: products
+  tasks:
+    - name: Check the arguments
+      ansible.builtin.assert:
+        that:
+          - backup_name is defined and backup_name is match('^[A-Za-z0-9._-]+\.dump$')
+          - target_db is match('^[a-z][a-z0-9_]{2,62}$')
+          - not restore_test or target_db != pg_database
+          - target_db != pg_database or confirm_existing == 'yes'
+
+    - name: Database session
+      block:
+        - name: Open session
+          ansible.builtin.include_tasks: tasks/db_session_open.yml
+
+        - name: Download the backup
+          ansible.builtin.command:
+            argv: [az, storage, blob, download, --auth-mode, login, --account-name, "{{ backup_storage_account }}",
+                   -c, "{{ backup_container }}", -n, "{{ backup_name }}", -f, "{{ backup_dir }}/{{ backup_name }}", --output, none]
+          changed_when: false
+
+        - name: Create the target database if it does not exist
+          community.postgresql.postgresql_db:
+            name: "{{ target_db }}"
+            login_host: "{{ pg_admin_login.login_host }}"
+            login_user: "{{ pg_admin_login.login_user }}"
+            login_password: "{{ pg_admin_login.login_password }}"
+            ssl_mode: "{{ pg_admin_login.ssl_mode }}"
+            ca_cert: "{{ pg_admin_login.ca_cert }}"
+          no_log: true
+
+        - name: Restore (clean, no owners)
+          ansible.builtin.command:
+            argv: [pg_restore, --clean, --if-exists, --no-owner, --exit-on-error, --dbname,
+                   "host={{ pg_host }} dbname={{ target_db }} user={{ pg_admin_user }} sslmode={{ pg_ssl_mode }} sslrootcert={{ pg_ca_cert }}",
+                   "{{ backup_dir }}/{{ backup_name }}"]
+          environment:
+            PGPASSWORD: "{{ pg_admin_login.login_password }}"
+          changed_when: true
+          no_log: true
+          when: not ansible_check_mode
+
+        - name: Prove the restored data is readable
+          community.postgresql.postgresql_query:
+            db: "{{ target_db }}"
+            query: "SELECT count(*) AS n FROM {{ check_table | regex_replace('[^a-z0-9_]', '') }}"
+            login_host: "{{ pg_admin_login.login_host }}"
+            login_user: "{{ pg_admin_login.login_user }}"
+            login_password: "{{ pg_admin_login.login_password }}"
+            ssl_mode: "{{ pg_admin_login.ssl_mode }}"
+            ca_cert: "{{ pg_admin_login.ca_cert }}"
+          register: restored
+          when: not ansible_check_mode
+
+        - name: Report the restore result
+          ansible.builtin.debug:
+            msg: "{{ backup_name }} restored into {{ target_db }}: {{ restored.query_result[0].n | default('n/a') }} rows in {{ check_table }}."
+
+        - name: Drop the scratch database after a restore test
+          community.postgresql.postgresql_db:
+            name: "{{ target_db }}"
+            state: absent
+            login_host: "{{ pg_admin_login.login_host }}"
+            login_user: "{{ pg_admin_login.login_user }}"
+            login_password: "{{ pg_admin_login.login_password }}"
+            ssl_mode: "{{ pg_admin_login.ssl_mode }}"
+            ca_cert: "{{ pg_admin_login.ca_cert }}"
+          when: restore_test
+          no_log: true
+      always:
+        - name: Remove the local copy
+          ansible.builtin.file:
+            path: "{{ backup_dir }}/{{ backup_name | default('none') }}"
+            state: absent
+
+        - name: Close session
+          ansible.builtin.include_tasks: tasks/db_session_close.yml

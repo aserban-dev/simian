@@ -1,0 +1,89 @@
+# Build simian-api on merge to main and deploy it by digest (I-6, I-7, ADR 0041): dev automatically,
+# staging and prod behind GitHub environment approvals (the owner). OIDC only (I-5): the build identity can
+# only push to ACR; each deploy identity can only update its environment's container app.
+# Before approving prod for a change that adds a migration, the owner runs ansible db_backup.yml (ADR 0041).
+# Skipped until the owner sets AZURE_TENANT_ID, AZURE_BUILD_CLIENT_ID, ACR_NAME and per-environment AZURE_DEPLOY_CLIENT_ID.
+name: deploy-api
+
+on:
+  push:
+    branches: [main]
+    paths: ["backend/**", "deploy/api/**", ".github/workflows/deploy-api.yml"]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: deploy-api
+  cancel-in-progress: false
+
+env:
+  ARM_SUBSCRIPTION_ID: "70368780-188c-47cf-b9f8-5263c0cfa9dd"
+
+jobs:
+  build:
+    if: vars.AZURE_BUILD_CLIENT_ID != '' && hashFiles('backend/Cargo.toml') != ''
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    permissions:
+      contents: read
+      id-token: write
+    outputs:
+      image: ${{ steps.push.outputs.image }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Azure login (OIDC)
+        env:
+          CLIENT_ID: ${{ vars.AZURE_BUILD_CLIENT_ID }}
+          TENANT_ID: ${{ vars.AZURE_TENANT_ID }}
+        run: .github/scripts/az-login-oidc.sh
+      - name: Build and push, tagged with the git SHA
+        id: push
+        env:
+          ACR_NAME: ${{ vars.ACR_NAME }}
+        run: |
+          registry="${ACR_NAME}.azurecr.io"
+          ref="$registry/simian-api:${GITHUB_SHA}"
+          az acr login --name "$ACR_NAME"
+          docker build -f deploy/api/Dockerfile -t "$ref" backend
+          docker push "$ref"
+          digest=$(docker inspect --format '{{index .RepoDigests 0}}' "$ref" | cut -d@ -f2)
+          echo "image=$registry/simian-api@$digest" >> "$GITHUB_OUTPUT"
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      max-parallel: 1
+      matrix:
+        env: [dev, staging, prod] # staging and prod environments require the owner's approval
+    environment: ${{ matrix.env }}
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Azure login (OIDC)
+        env:
+          CLIENT_ID: ${{ vars.AZURE_DEPLOY_CLIENT_ID }}
+          TENANT_ID: ${{ vars.AZURE_TENANT_ID }}
+        run: .github/scripts/az-login-oidc.sh
+      - name: New revision pinned by digest
+        env:
+          IMAGE: ${{ needs.build.outputs.image }}
+          RG: rg-simian-${{ matrix.env }}
+        run: |
+          case "$IMAGE" in *@sha256:*) ;; *) echo "image is not digest-pinned" >&2; exit 1;; esac
+          az containerapp update -g "$RG" -n simian-api --image "$IMAGE" --revision-suffix "g${GITHUB_SHA::7}" --output none
+      - name: Wait until the new revision is ready
+        env:
+          RG: rg-simian-${{ matrix.env }}
+        run: |
+          for _ in $(seq 1 60); do
+            ok=$(az containerapp show -g "$RG" -n simian-api --query "properties.latestReadyRevisionName == properties.latestRevisionName" -o tsv)
+            [ "$ok" = "true" ] && exit 0
+            sleep 10
+          done
+          echo "revision not ready after 10 minutes; the previous revision keeps serving" >&2
+          exit 1

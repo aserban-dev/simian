@@ -1,0 +1,8 @@
+# Removes the temporary firewall rule opened by db_session_open.yml.
+- name: Close the database firewall for this run
+  ansible.builtin.command:
+    argv: [az, postgres, flexible-server, firewall-rule, delete, -g, "{{ resource_group }}", -n, "{{ pg_server }}",
+           --rule-name, ansible-owner-tmp, --yes]
+  changed_when: true
+  failed_when: false
+  when: not ansible_check_mode

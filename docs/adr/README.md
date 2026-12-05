@@ -46,3 +46,4 @@ ADRs 0001–0025 below were inherited from price-checker with the agent factory 
 | [0044](0044-server-side-sign-in-with-apple-revocation.md) | Revoke Sign in with Apple tokens on the server, from a refresh token captured at sign-in, for iOS and Android | Superseded by 0046 | 2026-12-05 |
 | [0045](0045-mobile-integrations-gated-by-the-source-register.md) | Gate every mobile provider SDK on an `Approved` register row, in code, before any switch or default | Accepted | 2026-12-05 |
 | [0046](0046-sign-in-with-apple-ios-only-revoked-on-device.md) | Offer Sign in with Apple on iOS only, and revoke it on the device through Firebase | Accepted | 2026-12-05 |
+| [0047](0047-infra-bootstrap-shared-registry-and-secrets-outside-state.md) | Put the shared ACR in its own root and keep every secret out of Terraform state | Proposed | 2026-12-05 |
