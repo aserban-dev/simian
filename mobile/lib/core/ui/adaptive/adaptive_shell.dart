@@ -1,14 +1,17 @@
+import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../l10n/app_localizations.dart';
 import '../../router/app_router.dart';
+import 'adaptive_widgets.dart';
 
 /// Widths at or above this use a navigation rail instead of a bottom bar.
 const expandedWidthBreakpoint = 840.0;
 
-/// Tab shell: bottom navigation bar on compact and medium widths, navigation
-/// rail on expanded widths.
+/// Tab shell: bottom tab bar on compact and medium widths (`CupertinoTabBar`
+/// on iOS and macOS, Material `NavigationBar` elsewhere), navigation rail on
+/// expanded widths.
 class AdaptiveShell extends StatelessWidget {
   const AdaptiveShell({super.key, required this.shell});
 
@@ -42,6 +45,20 @@ class AdaptiveShell extends StatelessWidget {
               ],
             ),
             Expanded(child: shell),
+          ],
+        ),
+      );
+    }
+    if (usesCupertino(context)) {
+      return Scaffold(
+        body: shell,
+        bottomNavigationBar: CupertinoTabBar(
+          currentIndex: shell.currentIndex,
+          onTap: _select,
+          activeColor: Theme.of(context).colorScheme.primary,
+          items: [
+            for (final t in tabs)
+              BottomNavigationBarItem(icon: Icon(t.icon), label: t.label),
           ],
         ),
       );

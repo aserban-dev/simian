@@ -127,6 +127,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Profile'**
   String get tabProfile;
+
+  /// Screen reader label of the Simian logo (a monkey peeking over a shopping basket).
+  ///
+  /// In en, this message translates to:
+  /// **'Simian logo'**
+  String get logoLabel;
 }
 
 class _AppLocalizationsDelegate
