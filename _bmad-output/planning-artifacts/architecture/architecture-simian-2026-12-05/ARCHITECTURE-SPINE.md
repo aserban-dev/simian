@@ -61,7 +61,7 @@ Arrows are the only allowed dependency directions. `domain` depends on no other 
 
 - **Binds:** all
 - **Prevents:** a second language, framework or top-level layout appearing in one part.
-- **Rule:** Mobile is Flutter (stable channel) with flavors `ios`/`android` × `dev`/`staging`/`prod`. Backend and `simian-seed` are Rust stable in one Cargo workspace (axum, tokio, sqlx, tracing). Data is PostgreSQL. Infrastructure is Terraform (Azure) plus Ansible (day 2). Top level is `mobile/`, `backend/`, `terraform/`, `ansible/`, each with its own `CLAUDE.md`.
+- **Rule:** Mobile is Flutter (stable channel) with flavors `ios`/`android` × `dev`/`staging`/`prod`. Backend and `simian-seed` are Rust stable in one Cargo workspace (axum, tokio, sqlx, tracing). Data is PostgreSQL. Infrastructure is Terraform (Azure) plus Ansible (day 2). Top level is `mobile/`, `backend/`, `terraform/`, `ansible/`, each with its own `CLAUDE.md`, plus `web/` (static public pages, plain HTML and CSS, documented in `web/README.md`; added by story 9-4).
 
 ### AD-2 — Backend is a hexagonal modular monolith (ADR 0028)
 
@@ -276,6 +276,7 @@ terraform/
   envs/{dev,staging,prod}/
 ansible/
   inventories/{dev,staging,prod}/  playbooks/  roles/
+web/                       # static public pages (story 9-4): privacy, delete-account, support, index, styles.css, tests/ (stdlib unittest); no build step; hosted by story 12-2
 ```
 
 ```mermaid
@@ -338,6 +339,7 @@ Environments: `dev`, `staging` and `prod` each get their own resource group, dat
 | Kill switches (NFR-S6) | `flags`, `GET /config` | AD-15 |
 | External-system rules S-1..S-5, S-8 | `integrations::http::OutboundClient`, `system_blocks`, `system_holds`, `system_throttle_events`, `core/integrations` + `IntegrationGate` | AD-15, AD-16, AD-19, AD-21 |
 | Infrastructure and operations (FR-65–FR-67) | `terraform/`, `ansible/`, `.github/workflows/` | AD-17 |
+| Public privacy, account-deletion and support pages (FR-10.AC-6, FR-17.AC-10, NFR-P2, NFR-P3, NFR-P5) | `web/` (static HTML, no scripts or external resources); hosting in story 12-2 | AD-17 |
 
 ## Deferred
 
