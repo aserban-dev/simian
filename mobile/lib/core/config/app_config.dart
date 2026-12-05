@@ -45,8 +45,18 @@ class AppConfig {
     }
 
     final envName = require(envKey);
-    final apiBaseUrl = Uri.parse(require(apiBaseUrlKey));
-    final cdnBaseUrl = Uri.parse(require(cdnBaseUrlKey));
+    Uri requireUrl(String key) {
+      final uri = Uri.tryParse(require(key));
+      if (uri == null ||
+          (uri.scheme != 'https' && uri.scheme != 'http') ||
+          uri.host.isEmpty) {
+        throw StateError('Invalid config value $key');
+      }
+      return uri;
+    }
+
+    final apiBaseUrl = requireUrl(apiBaseUrlKey);
+    final cdnBaseUrl = requireUrl(cdnBaseUrlKey);
     final env = AppEnv.values.where((e) => e.name == envName).firstOrNull;
     if (env == null) {
       throw StateError('Unknown $envKey $envName');

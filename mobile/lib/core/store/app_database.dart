@@ -48,7 +48,11 @@ class AppDatabase extends _$AppDatabase {
   /// Deletes every row of [scope]'s tables and leaves other scopes untouched.
   Future<void> clearScope(StoreScope scope) => transaction(() async {
     for (final table in allTables) {
-      if (tableScopes[table.actualTableName] == scope) {
+      final tableScope = tableScopes[table.actualTableName];
+      if (tableScope == null) {
+        throw StateError('Table ${table.actualTableName} has no scope');
+      }
+      if (tableScope == scope) {
         await delete(table).go();
       }
     }

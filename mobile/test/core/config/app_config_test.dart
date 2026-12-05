@@ -44,6 +44,24 @@ void main() {
       );
     });
 
+    for (final bad in ['api.dev', 'http://[bad', 'ftp://api.test']) {
+      test('a malformed URL "$bad" fails naming the key', () {
+        expect(
+          () => AppConfig.parse(
+            defines: {..._dev, 'SIMIAN_API_BASE_URL': bad},
+            flavor: 'dev',
+          ),
+          throwsA(
+            isA<StateError>().having(
+              (e) => e.message,
+              'message',
+              contains('SIMIAN_API_BASE_URL'),
+            ),
+          ),
+        );
+      });
+    }
+
     test('a flavor/env mismatch fails naming both', () {
       expect(
         () => AppConfig.parse(defines: _dev, flavor: 'prod'),

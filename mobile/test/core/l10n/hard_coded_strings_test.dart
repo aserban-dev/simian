@@ -7,10 +7,12 @@ final _hardCoded = RegExp(
   r'''\b(?:Text(?:\.rich)?\(\s*|(?:label|tooltip|title|semanticLabel|semanticsLabel|hintText|labelText|helperText|errorText|message|content)\s*:\s*(?:const\s+)?)r?['"]''',
 );
 
-/// Returns the lines of [source] that pass a hard-coded string to the UI.
+/// Returns the matches in [source] that pass a hard-coded string to the UI.
+/// Matches across line breaks, so formatted multi-line calls are caught.
 List<String> findHardCodedStrings(String source) => [
-  for (final line in source.split('\n'))
-    if (_hardCoded.hasMatch(line)) line.trim(),
+  for (final m in _hardCoded.allMatches(source))
+    'line ${'\n'.allMatches(source.substring(0, m.start)).length + 1}: '
+        '${m[0]!.replaceAll(RegExp(r'\s+'), ' ').trim()}',
 ];
 
 bool _isGenerated(String path) =>
@@ -34,6 +36,8 @@ void main() {
     expect(findHardCodedStrings('const Text("Hello")'), hasLength(1));
     expect(findHardCodedStrings("tooltip: 'Back',"), hasLength(1));
     expect(findHardCodedStrings("label: const Text('x'),"), hasLength(1));
+    expect(findHardCodedStrings("Text(\n  'Hello',\n)"), hasLength(1));
+    expect(findHardCodedStrings("label:\n    'Shop',"), hasLength(1));
     expect(findHardCodedStrings('child: Text(l10n.tabShop),'), isEmpty);
   });
 }

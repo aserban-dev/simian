@@ -59,6 +59,18 @@ void main() {
     expect(_location(container), '/basket');
   });
 
+  testWidgets('AC-4 at exactly 840 dp a NavigationRail shows', (tester) async {
+    await _pumpApp(tester, size: const Size(840, 800));
+    expect(find.byType(NavigationRail), findsOneWidget);
+    expect(find.byType(NavigationBar), findsNothing);
+  });
+
+  testWidgets('AC-4 at 839 dp a NavigationBar shows', (tester) async {
+    await _pumpApp(tester, size: const Size(839, 800));
+    expect(find.byType(NavigationBar), findsOneWidget);
+    expect(find.byType(NavigationRail), findsNothing);
+  });
+
   testWidgets('AC-3 Spanish tab labels', (tester) async {
     await _pumpApp(tester, locale: const Locale('es'));
     for (final label in ['Tienda', 'Cesta', 'Pedidos', 'Perfil']) {
