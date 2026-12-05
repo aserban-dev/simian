@@ -1,0 +1,23 @@
+{
+  "@@locale": "en",
+  "appTitle": "Simian",
+  "@appTitle": {
+    "description": "App name shown by the operating system task switcher."
+  },
+  "tabShop": "Shop",
+  "@tabShop": {
+    "description": "Navigation tab for browsing the catalogue."
+  },
+  "tabBasket": "Basket",
+  "@tabBasket": {
+    "description": "Navigation tab for the shopping basket."
+  },
+  "tabOrders": "Orders",
+  "@tabOrders": {
+    "description": "Navigation tab for past and current orders."
+  },
+  "tabProfile": "Profile",
+  "@tabProfile": {
+    "description": "Navigation tab for the profile and settings."
+  }
+}

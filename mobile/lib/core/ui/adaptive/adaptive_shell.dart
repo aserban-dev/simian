@@ -1,0 +1,93 @@
+import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
+
+import '../../l10n/app_localizations.dart';
+import '../../router/app_router.dart';
+
+/// Widths at or above this use a navigation rail instead of a bottom bar.
+const expandedWidthBreakpoint = 840.0;
+
+/// Tab shell: bottom navigation bar on compact and medium widths, navigation
+/// rail on expanded widths.
+class AdaptiveShell extends StatelessWidget {
+  const AdaptiveShell({super.key, required this.shell});
+
+  final StatefulNavigationShell shell;
+
+  void _select(int index) =>
+      shell.goBranch(index, initialLocation: index == shell.currentIndex);
+
+  @override
+  Widget build(BuildContext context) {
+    final tabs = [
+      for (final tab in AppTab.values)
+        (label: tabLabel(context, tab), icon: _tabIcons[tab]!),
+    ];
+    final expanded =
+        MediaQuery.sizeOf(context).width >= expandedWidthBreakpoint;
+    if (expanded) {
+      return Scaffold(
+        body: Row(
+          children: [
+            NavigationRail(
+              selectedIndex: shell.currentIndex,
+              onDestinationSelected: _select,
+              labelType: NavigationRailLabelType.all,
+              destinations: [
+                for (final t in tabs)
+                  NavigationRailDestination(
+                    icon: Icon(t.icon),
+                    label: Text(t.label),
+                  ),
+              ],
+            ),
+            Expanded(child: shell),
+          ],
+        ),
+      );
+    }
+    return Scaffold(
+      body: shell,
+      bottomNavigationBar: NavigationBar(
+        selectedIndex: shell.currentIndex,
+        onDestinationSelected: _select,
+        destinations: [
+          for (final t in tabs)
+            NavigationDestination(icon: Icon(t.icon), label: t.label),
+        ],
+      ),
+    );
+  }
+}
+
+const _tabIcons = {
+  AppTab.shop: Icons.storefront_outlined,
+  AppTab.basket: Icons.shopping_basket_outlined,
+  AppTab.orders: Icons.receipt_long_outlined,
+  AppTab.profile: Icons.person_outline,
+};
+
+String tabLabel(BuildContext context, AppTab tab) {
+  final l10n = AppLocalizations.of(context);
+  return switch (tab) {
+    AppTab.shop => l10n.tabShop,
+    AppTab.basket => l10n.tabBasket,
+    AppTab.orders => l10n.tabOrders,
+    AppTab.profile => l10n.tabProfile,
+  };
+}
+
+/// Body of a tab until its feature screens land (story 1.6 and later).
+class PlaceholderTab extends StatelessWidget {
+  const PlaceholderTab({super.key, required this.tab});
+
+  final AppTab tab;
+
+  @override
+  Widget build(BuildContext context) => Center(
+    child: Text(
+      tabLabel(context, tab),
+      style: Theme.of(context).textTheme.headlineSmall,
+    ),
+  );
+}

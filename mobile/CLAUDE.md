@@ -1,0 +1,33 @@
+# mobile
+
+The Flutter app (iOS and Android). Flutter is pinned in `.fvmrc` (3.35.7); packages are pinned by `pubspec.lock`. Run every command from `mobile/`.
+
+## Commands
+
+- Get packages: `flutter pub get`
+- Analyze: `flutter analyze` (expected: no issues)
+- Test: `flutter test` (in-memory Drift, no network, T-3)
+- Regenerate code after changing Drift tables: `dart run build_runner build --delete-conflicting-outputs`
+- Regenerate localisations after changing ARB files: `flutter gen-l10n`
+- Build Android: `flutter build apk --debug --flavor dev --dart-define-from-file=config/dev.json`
+- Build iOS: `flutter build ios --debug --no-codesign --flavor dev --dart-define-from-file=config/dev.json`
+- Run: `flutter run --flavor dev --dart-define-from-file=config/dev.json`
+
+Replace `dev` with `staging` or `prod`. The flavor and the config file must name the same environment; the app fails at startup otherwise.
+
+## Flavors and config (AD-1)
+
+- Flavors `dev`, `staging`, `prod`: Android product flavors (dimension `env`) in `android/app/build.gradle.kts`; iOS schemes of the same names with configurations `{Debug,Release,Profile}-<env>` and `ios/Flutter/<Config>-<env>.xcconfig`. Each flavor has its own bundle id and app name.
+- Environment values live only in `config/<env>.json` (`SIMIAN_ENV`, `SIMIAN_API_BASE_URL`, `SIMIAN_CDN_BASE_URL`) and are read by `lib/core/config/app_config.dart`. Never put a config value or a secret in `lib/` (C-4); a test fails if one appears.
+- Adding a config key: add it to all three files and to `AppConfig`; the config test checks the key sets match.
+
+## Layout rules
+
+- `lib/main.dart` bootstraps (config, `ProviderScope`); `lib/app.dart` is the `MaterialApp.router`.
+- `lib/core/`: `api` (API base URL; wraps the generated client from story 1.3), `config`, `errors` (`AppErrorCode`, AD-12), `l10n` (ARB files and generated `AppLocalizations`), `router` (`go_router`, four-tab `StatefulShellRoute`), `store` (Drift), `ui/adaptive` (bottom bar below 840 dp, rail at 840 dp and above).
+- Features go in `lib/features/<feature>/{data,domain,ui}`; a feature never imports another feature's `data` or `ui`.
+- State is Riverpod; navigation is `go_router` only.
+- Only `lib/core/store` defines Drift tables. Each table belongs to the `catalogue` or `user` scope in `AppDatabase.tableScopes`; `clearScope(StoreScope.user)` leaves the catalogue intact.
+- Every user-facing string comes from `AppLocalizations` (`app_en.arb` is the template, `app_es.arb` Spanish, English fallback). A test fails on a string literal passed to `Text` or a user-facing named parameter.
+- Generated files (`*.g.dart`, `lib/core/l10n/app_localizations*.dart`) are committed and never edited by hand.
+- Tests are named with the acceptance criterion ids they cover.
