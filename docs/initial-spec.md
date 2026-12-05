@@ -1,11 +1,13 @@
 # Simian: initial specification
 
 **App name:** Simian
-**Version:** 0.2 (draft)
+**Version:** 0.3
 **Date:** 5 December 2026
-**Status:** awaiting owner approval. Once approved, this file is the input to stage 1 (Pompiliu (Analyst), product brief). Do not start the SDLC run before the owner approves it.
+**Status:** approved by the owner on 5 December 2026. This file is the input to stage 1 (Pompiliu (Analyst), product brief).
 
 **Changes from 0.1:** backend in Rust instead of Python/FastAPI (§2); guests browse without an account, and an account is created only when they want to buy (§3); optional real-money tips to the developer, for guests too, proposed after each order at $3 / $5 / $10 (§21); branding requirements for the team (§20); a recommended plan for the initial catalogue and its images (§17–§19); a section for security and compliance (§22) and a list of external systems (§23).
+
+**Changes from 0.2:** the backend is deployed to Azure Container Apps in a named subscription, with 1 replica by default (§2, §2.3); Terraform is the infrastructure-as-code tool (§2.3); DPoP and app integrity checks for the mobile app are added as a brainstorming item, not a requirement (§22.1, OD-7); all code lives in this repository under `mobile/`, `backend/`, `terraform/` and `ansible/` (§2.4); Ansible runs database maintenance and TLS and Key Vault rotation (§2.5).
 
 ---
 
@@ -43,7 +45,9 @@ No real money moves for purchases. No real cards are stored. No goods are shippe
 | Image CDN | Cloudflare R2 | Public URLs, no backend proxying |
 | Maps | Google Maps (Flutter SDK) | Mobile map SDK is free; geocoding metered |
 | Tips | Apple StoreKit 2 and Google Play Billing, through Flutter's `in_app_purchase` plugin | Consumable in-app products; the stores are merchant of record (§21) |
-| Backend hosting | Azure | Keep image traffic off the backend |
+| Backend hosting | **Azure Container Apps (ACA)**, subscription `CREATIVE-SOUNDS` (`70368780-188c-47cf-b9f8-5263c0cfa9dd`) | The Rust API runs as one container app with **1 replica** by default; the replica count is a Terraform variable (§2.3). Keep image traffic off the backend |
+| Infrastructure as code | **Terraform** | All Azure resources are defined in Terraform (§2.3) |
+| Operations | **Ansible** | Database maintenance, TLS and Key Vault rotation (§2.5) |
 
 ### 2.1 Build flavors
 
@@ -52,6 +56,49 @@ Two flavors, `ios` and `android`, plus environment configuration (`dev`, `stagin
 ### 2.2 API contract
 
 The API is contract-first: an OpenAPI document is written first and both the Rust server types and the Flutter client are generated or checked from it (`docs/standards/coding.md` C-3). How the Rust side is generated or verified against the contract is decided at stage 4.
+
+### 2.3 Deployment and infrastructure
+
+- **Target:** the Rust backend is packaged as a container image and deployed to **Azure Container Apps** in the Azure subscription **`CREATIVE-SOUNDS`** (ID `70368780-188c-47cf-b9f8-5263c0cfa9dd`).
+- **Replicas:** **1 replica** by default. The count is a Terraform input variable (for example `api_replicas`, default `1`), so it can be changed per environment without code changes. Minimum and maximum replicas are both set from it unless the architecture adds autoscaling later.
+- **IaC:** **Terraform** defines every Azure resource: resource group, Container Apps environment, the container app, the container registry, PostgreSQL, Azure Key Vault (secrets, keys and certificates), and logging. Nothing is created by hand in the portal.
+- **Who does what:** Pacala (DevOps) writes the Terraform and runs `terraform plan` only. Applying the plan is done by the owner (repo policy: agents never run `terraform apply` or `destroy`).
+- **Decided at stage 4 by Loredan (Architect), each in an ADR:** the PostgreSQL offering inside the subscription, the container registry, where Terraform state is stored, the region, and how secrets reach the container app.
+
+### 2.4 Repository layout
+
+All Simian code lives in **this repository** (`aserban-dev/simian`), a monorepo with one top-level folder per part:
+
+| Folder | Contents |
+|---|---|
+| `mobile/` | Flutter app (iOS and Android) |
+| `backend/` | Rust Cargo workspace: the API and the seed/admin CLI (§16) |
+| `terraform/` | Terraform for all Azure resources (§2.3) |
+| `ansible/` | Ansible playbooks for day-2 operations: database maintenance, TLS certificate and Key Vault secret rotation (§2.5) |
+
+The existing factory folders (`orchestrator/`, `sdlc/`, `_bmad/`, `_bmad-output/`, `docs/`, `scripts/`, `.claude/`, `.github/`) stay where they are. Each product folder gets its own `CLAUDE.md` with its conventions.
+
+The infrastructure standard (`docs/standards/infrastructure.md` I-1, I-2) and Pacala (DevOps)'s agent definition (`.claude/agents/devops-release.md`) name `terraform/` as the infrastructure folder.
+
+### 2.5 Operations with Ansible
+
+Terraform creates the Azure resources (§2.3); **Ansible** runs the recurring operations on them. Playbooks live in `ansible/`.
+
+| Area | Playbooks must cover |
+|---|---|
+| **Database backup and restore** | On-demand backup of the PostgreSQL database to Azure storage, on top of the platform's automatic backups; restore of a chosen backup into a new or existing database; a restore test that proves a backup is usable |
+| **Read-only database users** | Create, list and remove read-only roles (for support and reporting), with access limited to the tables they need |
+| **Database password rotation** | Rotate the application's and the read-only users' database passwords, write the new values to Azure Key Vault, and restart or refresh the container app so it picks them up without downtime |
+| **TLS certificate rotation** | Renew or replace the API's TLS certificates and update the Container Apps custom domain binding; report certificates close to expiry |
+| **Key Vault secret and key rotation** | Rotate secrets and keys held in Key Vault (database credentials, third-party API keys where the provider allows it), keep the previous version until the app has switched, then disable it |
+| **Related** | An inventory per environment (`dev`, `staging`, `prod`), variables for schedules and retention, and a dry-run (`--check`) mode where the modules support it |
+
+Rules:
+
+- Ansible connects to Azure APIs and to PostgreSQL only; it does not SSH into hosts (there are none: the API runs on Container Apps).
+- Secrets come from Key Vault at run time; none are stored in the repo, in inventories or in logs (`docs/standards/coding.md` C-4).
+- Agents write the playbooks and check them with `ansible-lint` and `ansible-playbook --syntax-check`. **Only the owner runs playbooks against a real environment**, the same as `terraform apply`.
+- Whether rotations run on a schedule (for example from GitHub Actions) or by hand is decided at stage 4 by Loredan (Architect) in an ADR, together with the backup retention and the rotation intervals.
 
 ---
 
@@ -611,6 +658,16 @@ Veronel (Security & Compliance) turns this section into the TBD rules of `docs/s
 - **Age rating:** no user-generated content beyond reviews (moderation: report and remove), no real purchases except tips. Expected rating: 4+ / Everyone; confirm in the store questionnaires.
 - **Licences:** image licences and attributions tracked per image (§18); fonts licensed for app bundling; logo is original work (trademark search before launch, §20).
 
+### 22.1 Brainstorming item: mobile app protection (DPoP and app integrity)
+
+**Status: brainstorming item, not a requirement.** The team explores it during planning and presents options; nothing here is built unless the owner decides to include it (OD-7).
+
+Ideas to explore:
+
+- **DPoP (RFC 9449, proof of possession):** the app holds a device-bound key pair (Secure Enclave / Android Keystore) and signs a proof for each API call, so a stolen token cannot be replayed from another device. Open question: Firebase ID tokens are plain bearer tokens and cannot be DPoP-bound, so true binding would need the backend to issue its own short-lived tokens, which conflicts with §3.6 ("the backend never issues its own session tokens"). Options to compare: backend-issued DPoP-bound tokens, or a DPoP proof checked alongside the Firebase token.
+- **App integrity:** the backend accepts calls only from genuine, unmodified Simian apps, using **Apple App Attest / DeviceCheck** on iOS and the **Google Play Integrity API** on Android, either directly or through **Firebase App Check**. To decide: whether public guest endpoints (§15) are covered too, behaviour on rooted/jailbroken devices, and the cost and quota of each service.
+- Each service adopted becomes a new external system in §23 and needs a source-register row.
+
 ---
 
 ## 23. External Systems
@@ -623,7 +680,7 @@ Each system below needs a row in `docs/source-register.md`. Only the owner sets 
 | Firebase Cloud Messaging / APNs | Delivery notifications | Runtime | Push token |
 | Google Maps SDK and Geocoding API | Map, address coordinates | Runtime | Delivery address (geocoding) |
 | Cloudflare R2 | Image hosting | Runtime (client), seed (upload) | No |
-| Azure | Backend hosting, Postgres | Runtime | Yes (hosts user data) |
+| Azure (subscription `CREATIVE-SOUNDS`) | Backend on Container Apps, Postgres; managed with Terraform | Runtime, deploy | Yes (hosts user data) |
 | Apple App Store / StoreKit | Tips | Runtime | Handled by Apple |
 | Google Play Billing | Tips | Runtime | Handled by Google |
 | Pixabay API, Pexels API, Openverse | Product images | Seed only | No |
@@ -659,6 +716,7 @@ Decisions the owner makes before or during the run:
 | OD-4 | Generated product images (§18.3) | No |
 | OD-5 | Store category: Entertainment, Lifestyle or Games › Simulation | Entertainment |
 | OD-6 | Approve each external system in `docs/source-register.md` | Nothing is approved by default |
+| OD-7 | Brainstorming item §22.1: adopt DPoP and/or app integrity checks (App Attest, Play Integrity, Firebase App Check) | Not built; stays a brainstorming item |
 
 Future work:
 
