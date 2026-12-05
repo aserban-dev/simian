@@ -190,7 +190,7 @@ This is a checklist Safta (UX Designer) reviews against FR-22.AC-3 and FR-48 in 
 ## Responsive & Platform
 
 - **iOS:** large titles on tab roots; swipe-back; SF Symbols for system icons; Sign in with Apple first in the account sheet (FR-4.AC-1).
-- **Android:** Material 3 top app bar; predictive back; Material Symbols; the themed monochrome adaptive icon and notification icon from the chosen logo; Sign in with Apple last in the sheet (FR-4.AC-2).
+- **Android:** Material 3 top app bar; predictive back; Material Symbols; the themed monochrome adaptive icon and notification icon from the chosen logo; no Sign in with Apple: the sheet offers Google and Facebook only (FR-4.AC-2).
 - **Tablets:** navigation rail at expanded widths; master–detail as in IA; sheets become centred dialogs (max 560 dp wide) on expanded widths.
 - **Landscape phones:** same layout, reflowed grid (3 columns), and the sticky footers stay visible (FR-45.AC-3).
 

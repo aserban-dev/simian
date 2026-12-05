@@ -1,6 +1,6 @@
 # 0044. Revoke Sign in with Apple tokens on the server, from a refresh token captured at sign-in, for iOS and Android
 
-- **Status:** Accepted
+- **Status:** Superseded by [0046](0046-sign-in-with-apple-ios-only-revoked-on-device.md)
 - **Date:** 2026-12-05
 - **Deciders:** Loredan (Architect)
 - **Stage / story:** stage 4 (round 2, review finding SEC-6); supersedes the Apple part of ADR 0031
