@@ -1,0 +1,35 @@
+{
+  "locale": "es",
+  "app_store": {
+    "name": "Simian: Compras de mentira",
+    "subtitle": "Compra jugando, sigue envíos",
+    "promotional_text": "Llena la cesta, paga con una tarjeta de juguete y sigue tu paquete de mentira por el mapa. Los pedidos nunca cuestan dinero real. Las propinas son opcionales.",
+    "keywords": "compras,juego,cesta,paquete,seguimiento,mapa,tienda,juguete,simulador,carrito,diversión,relax",
+    "description": [
+      "Simian es un juego de compras para disfrutar curioseando. Explora categorías, abre fichas de producto con fotos y opiniones, llena la cesta, paga y sigue tu paquete por el mapa hasta tu puerta.",
+      "Todas las compras son de mentira: pagas con tarjetas de juguete y no se envía nada. Los pedidos nunca mueven dinero real. Elige una tarjeta de juego y cuidado con la que siempre se rechaza.",
+      "Qué puedes hacer:\n• Explorar categorías y buscar en el catálogo\n• Guardar favoritos en tu lista de deseos\n• Pagar con tarjetas de juego y recibir la confirmación del pedido\n• Seguir cada pedido de mentira en cinco etapas sobre un mapa\n• Recibir un aviso cuando tu paquete avanza\n• Leer y escribir opiniones",
+      "Explora como invitado o inicia sesión para conservar tus pedidos, tu lista de deseos y tus direcciones en todos tus dispositivos. Puedes eliminar tu cuenta y sus datos desde la app cuando quieras.",
+      "Las propinas opcionales son pagos reales a través de la App Store y no desbloquean nada. Solo sirven para apoyar al desarrollador.",
+      "Simian está disponible en inglés y español."
+    ]
+  },
+  "google_play": {
+    "title": "Simian: Compras de mentira",
+    "short_description": "Explora, llena la cesta y sigue un paquete de mentira. Pedidos sin dinero real.",
+    "full_description": [
+      "Simian es un juego de compras para disfrutar curioseando. Explora categorías, abre fichas de producto con fotos y opiniones, llena la cesta, paga y sigue tu paquete por el mapa hasta tu puerta.",
+      "Todas las compras son de mentira: pagas con tarjetas de juguete y no se envía nada. Los pedidos nunca mueven dinero real. Elige una tarjeta de juego y cuidado con la que siempre se rechaza.",
+      "Qué puedes hacer:\n• Explorar categorías y buscar en el catálogo\n• Guardar favoritos en tu lista de deseos\n• Pagar con tarjetas de juego y recibir la confirmación del pedido\n• Seguir cada pedido de mentira en cinco etapas sobre un mapa\n• Recibir un aviso cuando tu paquete avanza\n• Leer y escribir opiniones",
+      "Explora como invitado o inicia sesión para conservar tus pedidos, tu lista de deseos y tus direcciones en todos tus dispositivos. Puedes eliminar tu cuenta y sus datos desde la app cuando quieras.",
+      "Las propinas opcionales son pagos reales a través de Google Play y no desbloquean nada. Solo sirven para apoyar al desarrollador.",
+      "Simian está disponible en inglés y español."
+    ]
+  },
+  "common": {
+    "category": "Entertainment",
+    "privacy_policy_url": "https://simian.example/privacy.html",
+    "account_deletion_url": "https://simian.example/delete-account.html",
+    "support_email": "support@simian.example"
+  }
+}

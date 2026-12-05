@@ -1,0 +1,35 @@
+{
+  "locale": "en",
+  "app_store": {
+    "name": "Simian: Pretend Shopping",
+    "subtitle": "Shop for fun, track parcels",
+    "promotional_text": "Fill a basket, check out with a toy play card and watch your pretend parcel cross the map. No real money for orders, ever. Tips to the developer are optional.",
+    "keywords": "pretend,play,basket,parcel,tracking,browse,toy,simulator,cart,fun,relax,map,wishlist,checkout",
+    "description": [
+      "Simian is a shopping game for the fun of browsing. Explore categories, open product pages with photos and reviews, fill a basket, check out and follow your parcel across a map until it reaches your door.",
+      "Every purchase is pretend: you pay with toy play cards and nothing ships. Orders never move real money. Pick a play card such as Banana Bank or Jungle Gold, and watch out for the Rotten Banana card, which always declines.",
+      "What you can do:\n• Browse categories and search the catalogue\n• Save favourites to your wishlist\n• Check out with play cards and get an order confirmation\n• Follow each pretend order through five stages on a map\n• Get a notification when your parcel moves on\n• Read and write reviews",
+      "Browse as a guest, or sign in to keep your orders, wishlist and addresses on all your devices. You can delete your account and its data from the app at any time.",
+      "Optional tips are real payments through the App Store and unlock nothing. They simply support the developer.",
+      "Simian is available in English and Spanish."
+    ]
+  },
+  "google_play": {
+    "title": "Simian: Pretend Shopping",
+    "short_description": "Browse, fill a basket and track a pretend parcel. Orders cost no real money.",
+    "full_description": [
+      "Simian is a shopping game for the fun of browsing. Explore categories, open product pages with photos and reviews, fill a basket, check out and follow your parcel across a map until it reaches your door.",
+      "Every purchase is pretend: you pay with toy play cards and nothing ships. Orders never move real money. Pick a play card such as Banana Bank or Jungle Gold, and watch out for the Rotten Banana card, which always declines.",
+      "What you can do:\n• Browse categories and search the catalogue\n• Save favourites to your wishlist\n• Check out with play cards and get an order confirmation\n• Follow each pretend order through five stages on a map\n• Get a notification when your parcel moves on\n• Read and write reviews",
+      "Browse as a guest, or sign in to keep your orders, wishlist and addresses on all your devices. You can delete your account and its data from the app at any time.",
+      "Optional tips are real payments through Google Play and unlock nothing. They simply support the developer.",
+      "Simian is available in English and Spanish."
+    ]
+  },
+  "common": {
+    "category": "Entertainment",
+    "privacy_policy_url": "https://simian.example/privacy.html",
+    "account_deletion_url": "https://simian.example/delete-account.html",
+    "support_email": "support@simian.example"
+  }
+}
