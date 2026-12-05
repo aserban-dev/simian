@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>Simian logo concepts (OD-1)</title>
+<style>
+body{font-family:system-ui,sans-serif;margin:24px;background:#FFF8EE;color:#231C16}
+.row{display:flex;gap:16px;align-items:center;padding:12px;border-radius:14px;margin:8px 0}
+.light{background:#FFFFFF}.dark{background:#17130F;color:#F6EFE5}
+.icon{border-radius:22%;background:#F5C43A;display:inline-flex}
+h2{margin:24px 0 4px}p{margin:0 0 8px;max-width:60ch}
+</style></head><body>
+<h1>Simian logo concepts</h1>
+<p>Rough concept renders for the owner's choice (OD-1). These are not final artwork. Each row shows the app icon at 24, 32, 48 and 60 px on light and dark. Recommendation: Peek.</p>
+<svg width="0" height="0" style="position:absolute">
+ <symbol id="peek" viewBox="0 0 100 100">
+  <circle cx="30" cy="40" r="11" fill="#8A5A3B"/><circle cx="70" cy="40" r="11" fill="#8A5A3B"/>
+  <circle cx="50" cy="44" r="22" fill="#8A5A3B"/><ellipse cx="50" cy="50" rx="14" ry="11" fill="#F3D9B8"/>
+  <circle cx="43" cy="44" r="3" fill="#231C16"/><circle cx="57" cy="44" r="3" fill="#231C16"/>
+  <path d="M14 58h72l-8 28H22z" fill="#1D6B50"/><path d="M26 66h48M30 76h40" stroke="#F5C43A" stroke-width="4"/>
+ </symbol>
+ <symbol id="banana" viewBox="0 0 100 100">
+  <path d="M68 22c-22-6-40 6-36 20s34 12 32 30-26 22-40 12" fill="none" stroke="#231C16" stroke-width="13" stroke-linecap="round"/>
+  <path d="M24 84c-8 4-10-6-2-6" fill="none" stroke="#8A5A3B" stroke-width="5" stroke-linecap="round"/>
+ </symbol>
+ <symbol id="parcel" viewBox="0 0 100 100">
+  <rect x="16" y="30" width="68" height="56" rx="6" fill="#C8955F"/><path d="M50 30v16" stroke="#8A5A3B" stroke-width="6"/>
+  <circle cx="30" cy="48" r="8" fill="#8A5A3B"/><circle cx="70" cy="48" r="8" fill="#8A5A3B"/>
+  <circle cx="50" cy="60" r="16" fill="#8A5A3B"/><ellipse cx="50" cy="65" rx="10" ry="8" fill="#F3D9B8"/>
+  <circle cx="45" cy="58" r="2.5" fill="#231C16"/><circle cx="55" cy="58" r="2.5" fill="#231C16"/>
+ </symbol>
+</svg>
+<div id="out"></div>
+<script>
+const concepts=[["peek","1. Peek (recommended): monkey peeking over a basket"],["banana","2. Banana-S: banana-curve S with a tail curl"],["parcel","3. Parcel pal: monkey face on a parcel"]];
+const sizes=[24,32,48,60];let h="";
+for(const [id,label] of concepts){h+=`<h2>${label}</h2>`;
+ for(const t of ["light","dark"]){h+=`<div class="row ${t}"><span>${t}</span>`;
+  for(const s of sizes)h+=`<span class="icon" style="width:${s}px;height:${s}px"><svg width="${s}" height="${s}" role="img" aria-label="${label} at ${s}px"><use href="#${id}"/></svg></span>`;
+  h+=`</div>`;}}
+document.getElementById("out").innerHTML=h;
+</script></body></html>
