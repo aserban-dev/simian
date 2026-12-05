@@ -1,7 +1,7 @@
 # Simian: initial specification
 
 **App name:** Simian
-**Version:** 0.4
+**Version:** 0.5
 **Date:** 5 December 2026
 **Status:** approved by the owner on 5 December 2026. This file is the input to stage 1 (Pompiliu (Analyst), product brief).
 
@@ -10,6 +10,8 @@
 **Changes from 0.2:** the backend is deployed to Azure Container Apps in a named subscription, with 1 replica by default (§2, §2.3); Terraform is the infrastructure-as-code tool (§2.3); DPoP and app integrity checks for the mobile app are added as a brainstorming item, not a requirement (§22.1, OD-7); all code lives in this repository under `mobile/`, `backend/`, `terraform/` and `ansible/` (§2.4); Ansible runs database maintenance and TLS and Key Vault rotation (§2.5).
 
 **Changes from 0.3:** OD-7 decided: app integrity (App Attest, Play Integrity) checked once per session plus per-user and edge rate limits is a requirement; DPoP is deferred to v2 (§22.1, §23, §25).
+
+**Changes from 0.4:** tip implementation details (§21.3, §21.5, §22): fixed product IDs on both stores, prices shown from the store, purchase listener from app launch, pending purchases, the 3-day Android consume deadline, review submission and testing setup, and the store privacy declaration for tips.
 
 ---
 
@@ -629,9 +631,12 @@ Anyone, **including guests**, can give the app owner a small, optional tip. A ti
 
 - **After an order is created**, the app proposes the tip screen: once the order confirmation (§6.2 step 5) is shown, a tip sheet offers **$3, $5 and $10**. It has a clear "Not now" that closes it at once; it never blocks the order confirmation or the order itself
 - Other entry points, for guests and users: Settings → "Support Simian", and the About screen
-- Three **consumable** in-app products at **$3, $5 and $10** (USD reference prices); the stores show the equivalent price in each user's store currency
+- Three **consumable** in-app products at **$3, $5 and $10** (USD reference prices), with the **same product IDs on both stores**: `simian.tip.3`, `simian.tip.5`, `simian.tip.10`. These IDs are fixed: Apple never allows a deleted product ID to be reused
+- **Prices come from the store:** the app loads the products from the store and shows the store's localised price string (for example "€3,49"); it never displays a hard-coded "$3". If the products cannot be loaded, the tip entry points show an unavailable message instead of prices
 - Screen copy states: "This is a real payment through the App Store / Google Play. It's optional and unlocks nothing."
-- After a successful purchase: a thank-you screen with the mascot; the purchase is acknowledged/finished per store rules
+- After a successful purchase: a thank-you screen with the mascot; the purchase is then **finished** (iOS `finishTransaction`) or **consumed** (Android). On Android this must happen within 3 days or Google refunds the purchase automatically
+- **Purchase listener from app launch:** the app subscribes to the store's purchase updates when it starts, not only when the tip screen is open, so purchases that complete later (Ask to Buy, slow payment methods, the app killed mid-purchase) are still finished or consumed and thanked once
+- **Pending purchases:** a purchase awaiting approval or payment shows "Waiting for approval…" with no thank-you; the thank-you appears only when the store reports it complete. A pending purchase that is later declined closes quietly
 - Cancel returns quietly; a failure shows an inline message with retry (§12)
 - Needs connectivity; offline, the entry point explains why it is unavailable
 
@@ -641,9 +646,12 @@ None in phase 1: the app verifies and finishes the purchase on the device and st
 
 ### 21.5 Owner prerequisites
 
-- Apple: Paid Apps Agreement accepted, banking and tax forms completed, three consumable products created in App Store Connect
-- Google: payments profile set up in Play Console, three in-app products created
+- Apple: Paid Apps Agreement accepted, banking and tax forms completed (W-8BEN if the owner is outside the US), three consumable products created in App Store Connect with the IDs in §21.3. The first products must be **submitted for review together with an app version**, each with a review screenshot
+- Google: payments profile set up in Play Console, three in-app products created with the IDs in §21.3
 - Both: enrol in the small-business commission programmes if eligible
+- **Testing setup**, so Eufrosina (QA) can test tips without real charges:
+  - Apple: a StoreKit configuration file in the Xcode project for local tests, and Sandbox tester accounts in App Store Connect for TestFlight builds
+  - Google: License tester accounts in Play Console, and the app uploaded to at least the **internal testing track** (products are not returned to an app that has never been uploaded)
 
 ---
 
@@ -654,7 +662,7 @@ Veronel (Security & Compliance) turns this section into the TBD rules of `docs/s
 - **Personal data stored:** for users only: Firebase UID, display name, email and avatar URL from the provider, delivery addresses with coordinates, orders, wishlist, reviews, device push tokens, preferences. Guests: none on the server.
 - **Not stored:** card data (none collected), tip purchases (§21.4), IP addresses in logs.
 - **GDPR:** EU users are expected. Needs a privacy policy (URL in both stores), in-app account deletion that erases the user's data (§3.6), data minimisation, and a data processing record covering Firebase, Google Maps and Azure.
-- **Store declarations:** Apple privacy "nutrition label" and Google Play Data safety form, consistent with the list above.
+- **Store declarations:** Apple privacy "nutrition label" and Google Play Data safety form, consistent with the list above. Tip purchases are handled entirely by the stores and are not collected by Simian, so they are not declared as purchase history.
 - **Store positioning risk:** App Store guideline 2.2 rejects "demos, betas and trial versions". Simian must be presented as a complete entertainment app (a shopping playground), never as a demo or test app, in the listing and in the app.
 - **Pretend payments:** every checkout screen says no real money moves; listing texts say the same (§20).
 - **Age rating:** no user-generated content beyond reviews (moderation: report and remove), no real purchases except tips. Expected rating: 4+ / Everyone; confirm in the store questionnaires.
