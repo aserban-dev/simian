@@ -1,0 +1,19 @@
+# Sets a new password on every member of simian_readonly and stores it in Key Vault as db-ro-<name>-password.
+- name: List read-only roles
+  community.postgresql.postgresql_query:
+    db: "{{ pg_database }}"
+    query: "SELECT r.rolname FROM pg_roles r JOIN pg_auth_members m ON m.member = r.oid JOIN pg_roles g ON g.oid = m.roleid WHERE g.rolname = %s"
+    positional_args: ["{{ readonly_group_role }}"]
+    login_host: "{{ pg_admin_login.login_host }}"
+    login_user: "{{ pg_admin_login.login_user }}"
+    login_password: "{{ pg_admin_login.login_password }}"
+    ssl_mode: "{{ pg_admin_login.ssl_mode }}"
+    ca_cert: "{{ pg_admin_login.ca_cert }}"
+  register: ro_roles
+  no_log: true
+
+- name: Rotate each read-only role
+  ansible.builtin.include_tasks: readonly_set_password.yml
+  loop: "{{ ro_roles.query_result | map(attribute='rolname') | list }}"
+  loop_control:
+    loop_var: ro_name

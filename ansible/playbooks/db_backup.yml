@@ -1,0 +1,43 @@
+# On-demand pg_dump of the database to the backup storage container (FR-67.AC-1). Also run before
+# every prod deploy that adds a migration (ADR 0041). Blobs expire after backup_retention_days through
+# the Terraform lifecycle rule. Needs pg_dump >= 17 and the az CLI signed in as the owner.
+# Usage (owner only): ansible-playbook -i inventories/<env> playbooks/db_backup.yml -e owner_ip=<ip>
+- name: Back up the database
+  hosts: localhost
+  gather_facts: true
+  vars:
+    backup_name: "{{ simian_env }}-{{ pg_database }}-{{ ansible_date_time.iso8601_basic_short }}.dump"
+  tasks:
+    - name: Database session
+      block:
+        - name: Open session
+          ansible.builtin.include_tasks: tasks/db_session_open.yml
+
+        - name: Dump the database (custom format)
+          ansible.builtin.command:
+            argv: [pg_dump, --format=custom, --no-owner, --file, "{{ backup_dir }}/{{ backup_name }}", --dbname,
+                   "host={{ pg_host }} dbname={{ pg_database }} user={{ pg_admin_user }} sslmode={{ pg_ssl_mode }} sslrootcert={{ pg_ca_cert }}"]
+          environment:
+            PGPASSWORD: "{{ pg_admin_login.login_password }}"
+          changed_when: true
+          no_log: true
+          when: not ansible_check_mode
+
+        - name: Upload the dump with Entra ID auth
+          ansible.builtin.command:
+            argv: [az, storage, blob, upload, --auth-mode, login, --account-name, "{{ backup_storage_account }}",
+                   -c, "{{ backup_container }}", -n, "{{ backup_name }}", -f, "{{ backup_dir }}/{{ backup_name }}", --output, none]
+          changed_when: true
+          when: not ansible_check_mode
+
+        - name: Report the backup name
+          ansible.builtin.debug:
+            msg: "Backup {{ backup_name }} stored in {{ backup_storage_account }}/{{ backup_container }} (kept {{ backup_retention_days }} days)."
+      always:
+        - name: Remove the local dump
+          ansible.builtin.file:
+            path: "{{ backup_dir }}/{{ backup_name }}"
+            state: absent
+
+        - name: Close session
+          ansible.builtin.include_tasks: tasks/db_session_close.yml

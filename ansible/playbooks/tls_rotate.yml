@@ -1,0 +1,55 @@
+# TLS certificates for the API custom domain (FR-67.AC-4).
+#   phase=report  (default) lists Key Vault certificates and flags those expiring within cert_expiry_warning_days.
+#   phase=replace uploads the current version of Key Vault certificate `cert_name` to the Container Apps
+#                 environment and binds it to the custom domain `api_hostname`.
+# The origin certificate is placed in Key Vault by the owner (renewal is the issuer's process).
+# Usage (owner only): -i inventories/<env> [-e phase=replace -e cert_name=api-origin -e api_hostname=api.<domain>]
+- name: Report and rotate TLS certificates
+  hosts: localhost
+  gather_facts: true
+  vars:
+    phase: report
+    api_identity_id: >-
+      /subscriptions/{{ lookup('env', 'AZURE_SUBSCRIPTION_ID') }}/resourceGroups/{{ resource_group
+      }}/providers/Microsoft.ManagedIdentity/userAssignedIdentities/id-simian-{{ simian_env }}-api
+  tasks:
+    - name: List certificates with their expiry
+      ansible.builtin.command:
+        argv: [az, keyvault, certificate, list, --vault-name, "{{ key_vault }}",
+               --query, "[].{name: name, expires: attributes.expires}", -o, json]
+      register: certs
+      changed_when: false
+
+    - name: Flag certificates close to expiry
+      ansible.builtin.debug:
+        msg: "{{ item.name }} expires {{ item.expires }}{{ ' - RENEW NOW' if days_left | int < cert_expiry_warning_days else '' }}"
+      vars:
+        days_left: >-
+          {{ ((item.expires | to_datetime('%Y-%m-%dT%H:%M:%S+00:00'))
+              - (ansible_date_time.iso8601 | to_datetime('%Y-%m-%dT%H:%M:%SZ'))).days }}
+      loop: "{{ certs.stdout | from_json }}"
+
+    - name: Replace the bound certificate
+      when: phase == 'replace'
+      block:
+        - name: Check the arguments
+          ansible.builtin.assert:
+            that: cert_name is defined and api_hostname is defined
+
+        - name: Upload the certificate to the Container Apps environment from Key Vault
+          ansible.builtin.command:
+            argv: [az, containerapp, env, certificate, upload, -g, "{{ resource_group }}", -n, "{{ container_app_environment }}",
+                   --akv-url, "https://{{ key_vault }}.vault.azure.net/secrets/{{ cert_name }}",
+                   --identity, "{{ api_identity_id }}",
+                   --certificate-name, "{{ cert_name }}-{{ ansible_date_time.epoch }}", --query, id, -o, tsv]
+          register: uploaded
+          changed_when: true
+          when: not ansible_check_mode
+
+        - name: Bind it to the custom domain
+          ansible.builtin.command:
+            argv: [az, containerapp, hostname, bind, -g, "{{ resource_group }}", -n, "{{ container_app }}",
+                   --hostname, "{{ api_hostname }}", --environment, "{{ container_app_environment }}",
+                   --certificate, "{{ uploaded.stdout }}"]
+          changed_when: true
+          when: not ansible_check_mode

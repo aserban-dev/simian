@@ -1,0 +1,83 @@
+# Terraform checks for every PR and push touching terraform/ (I-2): fmt -check and validate for every root,
+# then `plan` per environment through OIDC (I-5) with the read-only plan identity; the plan text is posted
+# on the PR. Nothing here runs `apply` (only the owner applies). Plan is skipped until the owner sets the
+# repository variables AZURE_TENANT_ID, AZURE_PLAN_CLIENT_ID, TF_STATE_ACCOUNT and TF_NAME_SUFFIX.
+name: terraform
+
+on:
+  pull_request:
+    paths: ["terraform/**", ".github/workflows/terraform.yml"]
+  push:
+    branches: [main]
+    paths: ["terraform/**", ".github/workflows/terraform.yml"]
+
+permissions:
+  contents: read
+
+env:
+  TERRAFORM_VERSION: "1.13.3"
+  # HashiCorp release signing key fingerprint; SHA256SUMS is verified against it.
+  HASHICORP_GPG_FINGERPRINT: "C874011F0AB405110D02105534365D9472D7468F"
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Install Terraform (pinned, signature-checked)
+        run: .github/scripts/install-terraform.sh
+      - name: fmt
+        run: terraform fmt -check -recursive terraform
+      - name: validate every root
+        run: |
+          for root in terraform/bootstrap terraform/envs/*; do
+            terraform -chdir="$root" init -backend=false -input=false -lockfile=readonly
+            terraform -chdir="$root" validate
+          done
+
+  plan:
+    needs: validate
+    if: github.event_name == 'pull_request' && vars.AZURE_PLAN_CLIENT_ID != ''
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      id-token: write
+      pull-requests: write
+    strategy:
+      fail-fast: false
+      matrix:
+        env: [shared, dev, staging, prod]
+    env:
+      ARM_USE_OIDC: "true"
+      ARM_CLIENT_ID: ${{ vars.AZURE_PLAN_CLIENT_ID }}
+      ARM_TENANT_ID: ${{ vars.AZURE_TENANT_ID }}
+      ARM_SUBSCRIPTION_ID: "70368780-188c-47cf-b9f8-5263c0cfa9dd"
+      TF_VAR_name_suffix: ${{ vars.TF_NAME_SUFFIX }}
+      TF_VAR_tenant_id: ${{ vars.AZURE_TENANT_ID }}
+      TF_VAR_owner_email: ${{ vars.OWNER_EMAIL }}
+      TF_VAR_owner_principal_id: ${{ vars.OWNER_PRINCIPAL_ID }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Install Terraform (pinned, signature-checked)
+        run: .github/scripts/install-terraform.sh
+      - name: init
+        run: terraform -chdir=terraform/envs/${{ matrix.env }} init -input=false -lockfile=readonly -backend-config=storage_account_name=${{ vars.TF_STATE_ACCOUNT }}
+      - name: plan
+        run: |
+          set -o pipefail
+          terraform -chdir=terraform/envs/${{ matrix.env }} plan -input=false -lock-timeout=5m -no-color | tee plan.txt
+      - name: Attach the plan to the PR
+        if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR: ${{ github.event.pull_request.number }}
+        run: |
+          {
+            echo "### terraform plan: \`${{ matrix.env }}\`"
+            echo '```'
+            tail -c 60000 plan.txt 2>/dev/null || echo "plan failed; see the job log"
+            echo '```'
+          } > comment.md
+          gh pr comment "$PR" --body-file comment.md

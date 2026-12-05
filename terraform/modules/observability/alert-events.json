@@ -1,0 +1,8 @@
+{
+  "_comment": "Closed list of backend alert events that mail the owner (ADR 0041, ADR 0043, AD-7, AD-19). The backend alerts module enum must equal this list; a backend test reads this file.",
+  "events": [
+    "external_system_blocked",
+    "external_system_throttled",
+    "firebase_deletion_overdue"
+  ]
+}

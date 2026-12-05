@@ -1,0 +1,106 @@
+# Create, list and remove read-only database roles limited to named tables (FR-67.AC-2).
+# Usage (owner only):
+#   -e action=create -e ro_name=support_ana -e '{"ro_tables": ["products", "orders"]}'
+#   -e action=list
+#   -e action=remove -e ro_name=support_ana
+# always with -i inventories/<env> -e owner_ip=<ip>. Passwords go to Key Vault (db-ro-<name>-password), never to output.
+- name: Manage read-only database users
+  hosts: localhost
+  gather_facts: false
+  vars:
+    action: list
+    ro_tables: []
+  tasks:
+    - name: Check the arguments
+      ansible.builtin.assert:
+        that:
+          - action in ['create', 'list', 'remove']
+          - action == 'list' or (ro_name is defined and ro_name is match('^[a-z][a-z0-9_]{2,40}$'))
+          - action != 'create' or (ro_tables | length > 0)
+        fail_msg: "See the usage at the top of this playbook."
+
+    - name: Database session
+      block:
+        - name: Open session
+          ansible.builtin.include_tasks: tasks/db_session_open.yml
+
+        - name: Create
+          when: action == 'create'
+          block:
+            - name: Ensure the read-only group role exists
+              community.postgresql.postgresql_user:
+                name: "{{ readonly_group_role }}"
+                role_attr_flags: NOLOGIN
+                db: "{{ pg_database }}"
+                login_host: "{{ pg_admin_login.login_host }}"
+                login_user: "{{ pg_admin_login.login_user }}"
+                login_password: "{{ pg_admin_login.login_password }}"
+                ssl_mode: "{{ pg_admin_login.ssl_mode }}"
+                ca_cert: "{{ pg_admin_login.ca_cert }}"
+              no_log: true
+
+            - name: Create the role with a password stored in Key Vault
+              ansible.builtin.include_tasks: tasks/readonly_set_password.yml
+
+            - name: Grant membership, connect and SELECT on the named tables only
+              community.postgresql.postgresql_query:
+                db: "{{ pg_database }}"
+                query: >-
+                  GRANT {{ readonly_group_role }} TO {{ ro_name }};
+                  GRANT CONNECT ON DATABASE {{ pg_database }} TO {{ ro_name }};
+                  GRANT USAGE ON SCHEMA public TO {{ ro_name }};
+                  GRANT SELECT ON {{ ro_tables | map('regex_replace', '[^a-z0-9_]', '') | join(', ') }} TO {{ ro_name }};
+                  ALTER ROLE {{ ro_name }} SET default_transaction_read_only = on
+                login_host: "{{ pg_admin_login.login_host }}"
+                login_user: "{{ pg_admin_login.login_user }}"
+                login_password: "{{ pg_admin_login.login_password }}"
+                ssl_mode: "{{ pg_admin_login.ssl_mode }}"
+                ca_cert: "{{ pg_admin_login.ca_cert }}"
+              no_log: true
+
+        - name: List read-only roles and their tables
+          community.postgresql.postgresql_query:
+            db: "{{ pg_database }}"
+            query: >-
+              SELECT grantee AS role, string_agg(table_name, ', ' ORDER BY table_name) AS tables
+              FROM information_schema.role_table_grants
+              WHERE privilege_type = 'SELECT' AND grantee IN (
+                SELECT r.rolname FROM pg_roles r JOIN pg_auth_members m ON m.member = r.oid
+                JOIN pg_roles g ON g.oid = m.roleid WHERE g.rolname = %s)
+              GROUP BY grantee
+            positional_args: ["{{ readonly_group_role }}"]
+            login_host: "{{ pg_admin_login.login_host }}"
+            login_user: "{{ pg_admin_login.login_user }}"
+            login_password: "{{ pg_admin_login.login_password }}"
+            ssl_mode: "{{ pg_admin_login.ssl_mode }}"
+            ca_cert: "{{ pg_admin_login.ca_cert }}"
+          register: ro_list
+          when: action == 'list'
+
+        - name: Show read-only roles
+          ansible.builtin.debug:
+            var: ro_list.query_result
+          when: action == 'list'
+
+        - name: Remove
+          when: action == 'remove'
+          block:
+            - name: Drop the role and its grants
+              community.postgresql.postgresql_query:
+                db: "{{ pg_database }}"
+                query: "DROP OWNED BY {{ ro_name }}; DROP ROLE IF EXISTS {{ ro_name }}"
+                login_host: "{{ pg_admin_login.login_host }}"
+                login_user: "{{ pg_admin_login.login_user }}"
+                login_password: "{{ pg_admin_login.login_password }}"
+                ssl_mode: "{{ pg_admin_login.ssl_mode }}"
+                ca_cert: "{{ pg_admin_login.ca_cert }}"
+              no_log: true
+
+            - name: Delete its Key Vault secret
+              ansible.builtin.command:
+                argv: [az, keyvault, secret, delete, --vault-name, "{{ key_vault }}", -n, "db-ro-{{ ro_name | replace('_', '-') }}-password"]
+              changed_when: true
+              when: not ansible_check_mode
+      always:
+        - name: Close session
+          ansible.builtin.include_tasks: tasks/db_session_close.yml

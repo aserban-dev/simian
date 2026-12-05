@@ -1,0 +1,11 @@
+# Defaults shared by every environment (FR-67.AC-6). Inventories override per environment.
+pg_ssl_mode: verify-full
+pg_ca_cert: system # libpq >= 16 uses the OS trust store
+backup_retention_days: 30 # enforced by the storage lifecycle rule in Terraform (ADR 0041)
+backup_dir: "{{ lookup('env', 'TMPDIR') | default('/tmp', true) }}"
+rotation_interval_days: 90 # quarterly, on the owner's calendar (ADR 0041); rotations are run by hand
+cert_expiry_warning_days: 30
+app_login_roles: [simian_app_a, simian_app_b] # alternate on each rotation for no-downtime switch
+app_group_role: simian_app
+readonly_group_role: simian_readonly
+revision_ready_timeout_s: 600
