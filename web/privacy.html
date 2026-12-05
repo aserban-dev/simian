@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Simian privacy policy</title>
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<header>
+<nav aria-label="Simian">
+<a href="index.html">Home</a>
+<a href="delete-account.html">Delete your account</a>
+<a href="support.html">Support</a>
+</nav>
+</header>
+<main>
+<h1>Simian privacy policy</h1>
+<p>Last updated: 5 December 2026.</p>
+<p>This page explains what personal data Simian holds, who receives it and how long it is kept. Simian is meant for people aged 13 and over.</p>
+
+<h2>Data we hold</h2>
+<p>If you sign in, our server holds only the following:</p>
+<ul>
+<li>your Firebase UID</li>
+<li>the display name, email and avatar URL given by your sign-in provider</li>
+<li>delivery addresses, with coordinates</li>
+<li>orders</li>
+<li>wishlist</li>
+<li>reviews</li>
+<li>device push tokens</li>
+<li>preferences</li>
+</ul>
+<p>Guests have no server-side data. Card data and tip purchases are never stored. The only personal data shown publicly is a reviewer's first name and last initial on their reviews.</p>
+<p>After you delete your account, only a temporary deletion marker remains: a keyed hash of your UID and the deletion time, with no personal data.</p>
+
+<h2>Who receives personal data</h2>
+<table>
+<thead>
+<tr><th scope="col">Recipient</th><th scope="col">Data</th><th scope="col">Purpose</th></tr>
+</thead>
+<tbody>
+<tr><td>Firebase Authentication</td><td>Your sign-in identity (UID, name, email, avatar URL)</td><td>Signing you in and verifying your identity</td></tr>
+<tr><td>Firebase Cloud Messaging</td><td>Device push token</td><td>Delivering push notifications</td></tr>
+<tr><td>Google Sign-In</td><td>Your Google account identity (ID, name, email, avatar)</td><td>Signing in with Google</td></tr>
+<tr><td>Facebook Login (Meta)</td><td>Your Facebook identity (ID, name, email, avatar)</td><td>Signing in with Facebook</td></tr>
+<tr><td>Sign in with Apple (iOS only)</td><td>Your Apple identity (ID, name, email, possibly a relay address)</td><td>Signing in with Apple</td></tr>
+<tr><td>Google Maps Geocoding</td><td>Delivery address</td><td>Turning an address into coordinates</td></tr>
+<tr><td>Apple Push Notification service</td><td>Device push token</td><td>Delivering push notifications on iOS</td></tr>
+<tr><td>Microsoft Azure</td><td>All data listed above, hosted in West Europe</td><td>Hosting the Simian server and database</td></tr>
+</tbody>
+</table>
+
+<h2>Retention and backups</h2>
+<p>Deleting your account removes your data from our live database and from Firebase Authentication immediately. Database backups age out on their own schedule: the built-in point-in-time restore keeps 7 days and our scheduled backup copies are kept for 30 days. Your data can remain in these backups until they age out. Our server logs are kept for 30 days and are designed to exclude personal data.</p>
+
+<h2>Your rights</h2>
+<p>You can ask us for a copy of your data, to correct it or to delete it, by emailing the address below. You can also complain to your data protection authority.</p>
+
+<h2>Deleting your data</h2>
+<p>See <a href="delete-account.html">how to delete your account</a>, in the app or by email.</p>
+
+<h2>Contact</h2>
+<p>Email <a href="mailto:support@simian.example">support@simian.example</a>.</p>
+</main>
+<footer>
+<p>Support: <a href="mailto:support@simian.example">support@simian.example</a></p>
+</footer>
+</body>
+</html>

@@ -13,7 +13,14 @@
 
 ## Register
 
-Empty. Veronel (Security & Compliance) drafts the first rows at stage 3 (PRD), one per compliance requirement in the spec.
+Veronel (Security & Compliance) drafts rows at stage 3 (PRD) and stage 7 (each story diff). The CR-9.4 rows cover the page content only: hosting and the final URLs come in story 12-2, the store listings in 13-1. `support@simian.example` is a placeholder until the owner supplies the real support address. The web tests are not yet run by the story gate or CI; adding them to the `sdlc-commands` block is proposed to the owner.
 
 | ID | Requirement | Control | Enforced in | Evidence | Status |
 |---|---|---|---|---|---|
+| CR-9.4-1 | FR-10.AC-5: Public page explains how to request account deletion | Content check, T-1 | `web/delete-account.html` | `web/tests/test_pages.py` | Implemented |
+| CR-9.4-2 | FR-10.AC-6: Meta data-deletion instructions page, with the Facebook note | Content check, T-1 | `web/delete-account.html` | `web/tests/test_pages.py` | Implemented |
+| CR-9.4-3 | FR-10.AC-8: Mailed deletion requests completed within 30 days (commitment stated on page; handling the requests is an owner process) | Content check, T-1 | `web/delete-account.html` | `web/tests/test_pages.py` | Implemented |
+| CR-9.4-4 | NFR-P2: Privacy policy page exists (publication at a store-listed URL: stories 12-2, 13-1) | Content check, T-1 | `web/privacy.html` | `web/tests/test_pages.py` | Implemented |
+| CR-9.4-5 | NFR-P3 (policy part): Privacy policy names the NFR-P3 recipients | Content check, T-1 | `web/privacy.html` | `web/tests/test_pages.py` | Implemented |
+| CR-9.4-6 | NFR-P5: Policy states backup ageing (7-day PITR, 30-day backups) | Content check, T-1 | `web/privacy.html` | `web/tests/test_pages.py` | Implemented |
+| CR-9.4-7 | FR-17.AC-10: Support contact address on the privacy page (placeholder support@simian.example) | Content check, T-1 | `web/privacy.html`, `web/support.html` | `web/tests/test_pages.py` | Implemented |
