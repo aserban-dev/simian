@@ -7,7 +7,7 @@ Each rule is written **once**, here, and given a stable ID (for example `C-3`). 
 | Layer | File(s) | What goes there | Loaded how |
 |---|---|---|---|
 | 1. Project-wide instructions | `CLAUDE.md` / `AGENTS.md` at the root (created by `bmad-project-context`, step 0.6) | Build, test and run commands; repo layout; known pitfalls | Automatically, by every Claude Code session |
-| 2. Folder rules | `backend/CLAUDE.md`, `web/CLAUDE.md`, `infra/CLAUDE.md` | Conventions for one area only | Automatically, when an agent works in that folder |
+| 2. Folder rules | `backend/CLAUDE.md`, `mobile/CLAUDE.md`, `terraform/CLAUDE.md` | Conventions for one area only | Automatically, when an agent works in that folder |
 | 3. **Shared standards** | `docs/standards/*.md` (this folder) | Rules with IDs, each followed by one agent and verified by another | Custom agents: their definition tells them to read the file first. BMAD agents: `persistent_facts = ["file:…"]` in `_bmad/custom/<skill>.toml` (step 0.3) |
 | 4. Role definition | Custom agents: `.claude/agents/<name>.md`. BMAD agents: `_bmad/custom/<skill>.toml` | Who the agent is, what it reads and writes, which standards apply, what it must never do, and its output format | When the agent is invoked |
 | 5. Enforcement | `.claude/settings.json` (permissions, hooks); `sdlc/pipeline.yaml` (gates) | Rules that must not depend on an agent's goodwill | Applied by the tooling and the Orchestrator (steps 0.4 and 0.8) |
