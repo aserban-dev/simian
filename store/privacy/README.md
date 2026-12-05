@@ -8,6 +8,7 @@ Story 13.2. The answers Simian gives the stores about personal data, and the GDP
 | `play-data-safety.md` | Answers for the Data safety form and target audience in Play Console |
 | `processing-record.md` | GDPR Art. 30 record: one row per system that receives personal data (NFR-P3), the systems that receive none, and open questions |
 | `tests/test_declarations.py` | Checks the three files against NFR-P1, NFR-P3, NFR-P4, NFR-P6, NFR-P7 and the recipients in `web/privacy.html` (T-1) |
+| `tests/test_ac_coverage.py` | Extra acceptance checks by Eufrosina (QA): who identity data is shared with, tip wording, reverse recipient drift, `[ASSUMPTION]` markers, age groups behind 13+, the CR-13.2 register rows (T-1) |
 
 ## Running the checks
 
