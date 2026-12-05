@@ -197,3 +197,11 @@ Status: done (round 2; round 1 timed out, so this round restored its discarded p
 - Tests: `test_real_merge_clean_status_merges_directly`, plus a `merge_auto_error` option in the `gh` stub.
 
 The story code under `backend/` is unchanged.
+
+**Round 4 (rebase conflict):** The integrate rebase onto `origin/main` hit two conflicts. Neither one was in `backend/`:
+- `orchestrator/` (the round-3 fix): main already has an equivalent "clean status" merge fix (proposal #18, `56dce15`). The branch now drops its duplicate and keeps main's version.
+- `_bmad-output/implementation-artifacts/epic-1-context.md`: this file is generated, and main already had a newer copy from story 1-2. The branch keeps main's copy.
+
+The branch is rebased on `origin/main` (`2f821b3`). On the rebased tree:
+- The gate commands pass: orchestrator pytest (453 passed, 1 skipped) and the `web/tests` unittests (39 OK).
+- The backend checks pass: `cargo fmt --check`, `clippy -D warnings` and `cargo test --workspace`.
