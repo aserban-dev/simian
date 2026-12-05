@@ -64,8 +64,10 @@ _bmad-output/
 └── agents/                     # custom subagents                                         [to create, 0.2]
 orchestrator/                   # the custom Orchestrator (Python)                         [0.8]
 sdlc/pipeline.yaml              # the stage table as data                                  [0.8]
-web/                            # React + TypeScript + Vite app; commands in web/CLAUDE.md  [story 1.2]
-└── src/styles/tokens.css       # DESIGN.md tokens as CSS custom properties (only place)
+web/                            # static public pages (privacy, delete-account, support, index); no build step  [story 9-4]
+├── styles.css                  # DESIGN.md colour tokens, light and dark (only stylesheet)
+├── README.md                   # test command, placeholder support address, hosting in story 12-2
+└── tests/                      # stdlib unittest suite: python3 -m unittest discover -s web/tests -t web
 ```
 
 Every workflow writes its run folder with a `.memlog.md` that records its decisions. Planning workflows resume an unfinished run if they find one.

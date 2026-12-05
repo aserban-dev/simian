@@ -25,7 +25,10 @@ The product is defined in `docs/initial-spec.md`. It is built by the BMAD agent 
 - Factory design: `_bmad-output/planning-artifacts/architecture/architecture-orchestrator-2026-11-16/` (the orchestrator spine) and ADRs 0001–0005, 0019, 0021–0025
 - How this factory was copied, and what to tune: `docs/agent-team-reuse.md`
 - CI: `.github/workflows/ci.yml`. The aggregate job `ci` is the one required check. Product jobs are added at stage 6.
-- Product code: none yet. Aglaia (Knowledge Keeper) adds each part here as it lands.
+- Product code (Aglaia (Knowledge Keeper) adds each part here as it lands):
+  - `web/`: static public pages (privacy policy, account deletion, support, index) and one local `styles.css`; no build step, scripts or external resources (story 9-4). See `web/README.md`.
+    - Tests: `python3 -m unittest discover -s web/tests -t web -v` (from the repo root). Not yet run by the `tests` gate or CI; adding it is an owner action.
+    - `support@simian.example` is a placeholder; the owner must supply the real address before story 12-2 publishes the pages.
 
 ## Running and verifying
 
