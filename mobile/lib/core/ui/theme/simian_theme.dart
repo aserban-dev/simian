@@ -53,6 +53,9 @@ abstract final class SimianTheme {
     labelSmall: _label,
   );
 
+  /// Light `ink-primary`, used for shadows and scrims in both themes.
+  static final _shade = SimianPalette.light.inkPrimary;
+
   static ThemeData _build(SimianPalette p) {
     final scheme = ColorScheme(
       brightness: p.brightness,
@@ -74,8 +77,9 @@ abstract final class SimianTheme {
       surfaceContainerHighest: p.surfaceSunken,
       outline: p.borderHairline,
       outlineVariant: p.borderHairline,
-      shadow: p.inkPrimary,
-      scrim: p.inkPrimary,
+      // Shadows and scrims darken in both themes (dark ink-primary is cream).
+      shadow: _shade,
+      scrim: _shade,
     );
     const mdShape = RoundedRectangleBorder(
       borderRadius: BorderRadius.all(Radius.circular(SimianRadii.md)),
@@ -127,7 +131,7 @@ abstract final class SimianTheme {
       ),
       bottomSheetTheme: BottomSheetThemeData(
         backgroundColor: p.surfaceRaised,
-        modalBarrierColor: SimianElevation.scrim(p.inkPrimary),
+        modalBarrierColor: SimianElevation.scrim(_shade),
         shape: const RoundedRectangleBorder(
           borderRadius: BorderRadius.vertical(
             top: Radius.circular(SimianRadii.md),

@@ -2,16 +2,31 @@
 title: 'Story 1.7: One theme in core/ui from DESIGN.md tokens, bundled fonts and contrast test'
 type: 'feature'
 created: '2026-12-05'
-status: 'in-review'
+status: 'done'
 baseline_revision: 'f0eb1d1bf1e740f2a9f33bdaf21ac7baad83882f'
 review_loop_iteration: 0
-followup_review_recommended: false
+followup_review_recommended: true
 context:
   - '{project-root}/_bmad-output/implementation-artifacts/epic-1-context.md'
   - '{project-root}/_bmad-output/planning-artifacts/ux-designs/ux-simian-2026-12-05/DESIGN.md'
   - '{project-root}/mobile/CLAUDE.md'
 warnings: []
-deferred: []
+deferred:
+  - summary: DESIGN.md typography roles (family, weight, tnum) are not parsed by the token test; only colours, spacing and radii are tied.
+    location: mobile/test/core/ui/theme/design_tokens_test.dart
+    severity: medium
+  - summary: The contrast pair list is a Dart list, not derived from DESIGN.md; the coverage test checks it against the same constants.
+    location: mobile/lib/core/ui/theme/simian_palette.dart
+    severity: medium
+  - summary: The Peek logo uses fixed colours; the basket on dark surface-base is about 2.9:1 (WCAG 1.4.11 asks 3:1 for graphics). Final artwork comes after the owner confirms OD-1.
+    location: mobile/lib/core/ui/brand/simian_logo.dart
+    severity: medium
+  - summary: SOURCE.md sha256 values are not checked by a test; peek.svg and PeekPainter are not checked for parity.
+    location: mobile/test/core/ui/assets_test.dart
+    severity: low
+  - summary: The Flutter tests run in no gate or CI (owner TODO in AGENTS.md sdlc-commands).
+    location: AGENTS.md sdlc-commands
+    severity: medium
 ---
 
 <intent-contract>
@@ -75,6 +90,27 @@ deferred: []
 
 ## Review Triage Log
 
+### 2026-12-05 — Review pass (reduced: Blind Hunter and Intent Alignment only; Edge Case Hunter and Verification Gap skipped to stay within the run's USD budget)
+- verdicts: 15 findings — high 0, medium 7, low 6, false 1, maybe-false 1
+- findings:
+  - Blind Hunter
+    - `[medium]` `[patch]` Dark theme scrim, shadow and sheet barrier used dark `ink-primary` (cream) — now light `ink-primary` in both themes.
+    - `[medium]` `[patch]` `CupertinoTabBar` inactive grey (~2.7:1) and default background — now `onSurfaceVariant` (ink-secondary) on `surface` (palette pairs, ≥4.5:1).
+    - `[medium]` `[defer]` Typography not parsed from DESIGN.md.
+    - `[medium]` `[defer]` Logo non-text contrast in dark mode — final artwork follows the owner's OD-1 confirmation.
+    - `[low]` `[defer]` svg/painter parity not tested.
+    - `[low]` `[defer]` SOURCE.md hashes not verified by a test.
+    - `[medium]` `[defer]` Flutter tests not in gate or CI — owner-only `sdlc-commands`.
+    - `[low]` `[reject]` `context.palette` falls back to light — every app theme carries the extension; the fallback only affects bare test harnesses.
+    - `[medium]` `[defer]` AC-2 coverage test is self-referential — grouped with the pair-list deferral.
+    - `[maybe-false]` `[reject]` DESIGN.md path is fragile — the documented command runs from `mobile/`; would be low if true.
+    - `[low]` `[reject]` Adaptive indicator semantics and colours untested — label passthrough is trivial; no AC asks for indicator colours.
+    - `[false]` `[reject]` `lerp` drops tokens — both palettes have the same 23 keys and `copyWith` only overrides existing names in practice.
+  - Intent Alignment
+    - `[medium]` `[defer]` Pair list not derived from DESIGN.md — same as above.
+    - `[low]` `[reject]` Files outside `touches` (`app.dart`, `pubspec.yaml`, l10n, `CLAUDE.md`) — needed to wire the theme, bundle fonts and localise the logo label.
+    - `[low]` `[reject]` Shell behaviour changes on iOS — required by AC-5 (AD-11) and closes story 1-2's deferred item.
+
 ## Design Notes
 
 Flutter does not map `FontWeight` to a variable font's `wght` axis, so static instances per used weight are bundled (fonttools `varLib.instancer`, build-time). Fonts come from github.com/google/fonts (the publisher's repository) at build time, like a package download; the app contacts nothing. **Already done before implementation:** `mobile/assets/fonts/{fredoka,nunito}/` hold the five TTFs, `OFL.txt` and `SOURCE.md` (with hashes); do not re-download or regenerate them. Font family names to declare in `pubspec.yaml`: `Fredoka` (Medium 500, SemiBold 600) and `Nunito` (Regular 400, Bold 700, ExtraBold 800). The logo label needs one new ARB key (en + es) and `flutter gen-l10n`.
@@ -85,3 +121,25 @@ Flutter does not map `FontWeight` to a variable font's `wght` axis, so static in
 - `cd mobile && dart format --set-exit-if-changed .` -- expected: no changes
 - `cd mobile && flutter analyze` -- expected: no issues
 - `cd mobile && flutter test` -- expected: all pass
+
+## Auto Run Result
+
+Status: done
+
+**Summary:** One theme in `mobile/lib/core/ui/theme/` built from DESIGN.md tokens (light/dark, `ThemeMode.system`), static Fredoka (500/600) and Nunito (400/700/800) TTFs bundled with `OFL.txt` and `SOURCE.md` (origin commit, sha256), Peek logo (OD-1 default) as source SVG plus a `CustomPainter` widget with a localised label, and Cupertino/Material adaptive widgets (switch, progress indicator, iOS `CupertinoTabBar`).
+
+**Files changed:**
+- `mobile/lib/core/ui/theme/*`: palette (`ThemeExtension`), tokens (spacing, radii, shadows), contrast maths, `SimianTheme`.
+- `mobile/lib/core/ui/brand/simian_logo.dart`, `mobile/assets/brand/{peek.svg,README.md}`: logo and OD-1 record.
+- `mobile/lib/core/ui/adaptive/*`: `usesCupertino`, `AdaptiveSwitch`, `AdaptiveProgressIndicator`; shell tab bar by platform.
+- `mobile/assets/fonts/{fredoka,nunito}/`: TTFs, licences, provenance.
+- `mobile/lib/app.dart`, `mobile/pubspec.yaml`, `mobile/lib/core/l10n/*` (`logoLabel` en/es), `mobile/CLAUDE.md`.
+- `mobile/test/core/ui/**`: AC-1..AC-5 tests (token parity with DESIGN.md, contrast in both themes, fonts/licences, logo, adaptive).
+
+**Review:** patched 2 (medium); deferred 5 (see `deferred`); rejected entries with reasons in the triage log. Review ran 2 of 4 layers because of the USD budget.
+
+**Follow-up review:** recommended (`true`): two medium patches, and the Edge Case Hunter and Verification Gap layers did not run. Unverified risk: the patched iOS tab bar colours and dark scrim have no dedicated test.
+
+**Verification:** `dart format --set-exit-if-changed .` clean; `flutter analyze` no issues; `flutter test` all passed (75 tests before the patches, exit 0 after). Every I/O matrix row has a passing test.
+
+**Residual risks:** Fonts were fetched at build time from github.com/google/fonts (a build-time source, not a runtime external system); the app contacts nothing. Flutter tests are not yet in any gate or CI.

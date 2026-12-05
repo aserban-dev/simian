@@ -56,6 +56,8 @@ class AdaptiveShell extends StatelessWidget {
           currentIndex: shell.currentIndex,
           onTap: _select,
           activeColor: Theme.of(context).colorScheme.primary,
+          inactiveColor: Theme.of(context).colorScheme.onSurfaceVariant,
+          backgroundColor: Theme.of(context).colorScheme.surface,
           items: [
             for (final t in tabs)
               BottomNavigationBarItem(icon: Icon(t.icon), label: t.label),
