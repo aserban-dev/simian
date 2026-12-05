@@ -1,4 +1,4 @@
-# Rendered by Zamolxe (Orchestrator) from run 20261205-190841-full; do not edit.
+# Rendered by Zamolxe (Orchestrator); run 20261205-190841-full merged into main's file.
 generated: '2026-12-05T19:08:41Z'
 project: simian
 tracking_system: file-system
@@ -6,12 +6,12 @@ story_location: _bmad-output/implementation-artifacts
 development_status:
   epic-1: in-progress
   1-1-backend-scaffold: review
-  1-2-mobile-scaffold: in-progress
+  1-2-mobile-scaffold: done
   1-3-contract-catalogue: backlog
   1-4-catalogue-api: backlog
   1-5-seed-fixture-catalogue: backlog
   1-6-mobile-browse: backlog
-  1-7-brand-theme: backlog
+  1-7-brand-theme: in-progress
   epic-1-retrospective: optional
   epic-2: backlog
   2-1-contract-config: backlog
@@ -50,8 +50,8 @@ development_status:
   5-5-orders-api: backlog
   5-6-mobile-checkout: backlog
   epic-5-retrospective: optional
-  epic-6: backlog
-  6-1-delivery-functions: backlog
+  epic-6: in-progress
+  6-1-delivery-functions: in-progress
   6-2-mobile-orders: backlog
   6-3-map-tracking: backlog
   epic-6-retrospective: optional
@@ -100,6 +100,6 @@ development_status:
   epic-12-retrospective: optional
   epic-13: in-progress
   13-1-store-listings: backlog
-  13-2-privacy-declarations: in-progress
+  13-2-privacy-declarations: done
   13-3-e2e-accessibility: backlog
   epic-13-retrospective: optional

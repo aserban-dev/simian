@@ -27,8 +27,11 @@ The product is defined in `docs/initial-spec.md`. It is built by the BMAD agent 
 - CI: `.github/workflows/ci.yml`. The aggregate job `ci` is the one required check. Product jobs are added at stage 6.
 - Product code (Aglaia (Knowledge Keeper) adds each part here as it lands):
   - `web/`: static public pages (privacy policy, account deletion, support, index) and one local `styles.css`; no build step, scripts or external resources (story 9-4). See `web/README.md`.
-    - Tests: `python3 -m unittest discover -s web/tests -t web -v` (from the repo root). Not yet run by the `tests` gate or CI; adding it is an owner action.
+    - Tests: `python3 -m unittest discover -s web/tests -t web -v` (from the repo root). The `tests` gate runs them (`sdlc-commands` block below); CI does not yet.
     - `support@simian.example` is a placeholder; the owner must supply the real address before story 12-2 publishes the pages.
+  - `store/privacy/`: owner-ready store privacy answers (Apple App Privacy label, Play Data safety form) and the GDPR Art. 30 processing record, checked against NFR-P1/P3/P4/P6/P7 and the recipients in `web/privacy.html` (story 13-2). See `store/privacy/README.md`.
+    - Tests: `python3 -m unittest discover -s store/privacy/tests -t store/privacy -v` (from the repo root). Not yet run by the `tests` gate or CI; adding it is an owner action.
+    - Pitfall: a change to `web/privacy.html` (recipients, retention) or to the personal data the server holds must update these files in the same PR, or their tests fail. Legal bases stay `[ASSUMPTION]` until Veronel (Security & Compliance) checks them and the owner approves them.
 
 ## Running and verifying
 
