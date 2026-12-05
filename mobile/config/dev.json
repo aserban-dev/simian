@@ -1,0 +1,5 @@
+{
+  "SIMIAN_ENV": "dev",
+  "SIMIAN_API_BASE_URL": "https://api.dev.simian.example",
+  "SIMIAN_CDN_BASE_URL": "https://cdn.dev.simian.example"
+}
