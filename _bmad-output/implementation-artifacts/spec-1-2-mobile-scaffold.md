@@ -223,3 +223,5 @@ Status: done
 **Residual risks:**
 - The mobile tests run in no gate or CI until the owner adds the commands to `sdlc-commands`.
 - The staging and prod builds were not run.
+
+**Round 3 (run 20261205-190841-full):** the `ci_green` gate failed at the `merge_pr` step, not in the story code. The auto-merge request returned "Pull request is in clean status (enablePullRequestAutoMerge)". GitHub returns that when a PR can already be merged. No mobile change was needed. A factory fix is proposed in `orchestrator/src/sdlc/adapters/gh.py` for owner review: when GitHub reports clean status, the PR is merged directly, still with `--squash --match-head-commit`. Two stub tests cover it.
