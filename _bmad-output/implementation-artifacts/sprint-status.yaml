@@ -11,7 +11,7 @@ development_status:
   1-4-catalogue-api: backlog
   1-5-seed-fixture-catalogue: backlog
   1-6-mobile-browse: backlog
-  1-7-brand-theme: in-progress
+  1-7-brand-theme: review
   epic-1-retrospective: optional
   epic-2: backlog
   2-1-contract-config: backlog
@@ -51,7 +51,7 @@ development_status:
   5-6-mobile-checkout: backlog
   epic-5-retrospective: optional
   epic-6: in-progress
-  6-1-delivery-functions: in-progress
+  6-1-delivery-functions: done
   6-2-mobile-orders: backlog
   6-3-map-tracking: backlog
   epic-6-retrospective: optional

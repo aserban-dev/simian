@@ -119,7 +119,7 @@ Arrows are the only allowed dependency directions. `domain` depends on no other 
 
 - **Binds:** FR-24–FR-28, FR-37, NFR-M2
 - **Prevents:** a stored status drifting from the timestamps; server-side parcel state.
-- **Rule:** `POST /orders` sets all four stage timestamps once, from `domain::delivery::plan(order_id, created_at)` (deterministic, 2–5 days). The warehouse comes from `order_id`. Stage = `stage_at(timestamps, now)` and position = `position_at(origin, destination, shipped_at, delivered_at, now)`, as pure functions in `mobile/lib/core/delivery/`. Orders snapshot line title, unit price, image path, address text and coordinates.
+- **Rule:** `POST /orders` sets all four stage timestamps once, from `domain::delivery::plan(order_id, created_at)` (deterministic, 2–5 days). The warehouse comes from `order_id`. Stage = `stage_at(timestamps, now)` and position = `position_at(origin, destination, shipped_at, delivered_at, now)`, as pure functions in `mobile/lib/core/delivery/` (Dart names `stageAt`, `positionAt`, plus `formatDeliveryWindow`; story 6-1). Orders snapshot line title, unit price, image path, address text and coordinates.
 
 ### AD-9 — Order creation is idempotent and server-priced (ADR 0034)
 
