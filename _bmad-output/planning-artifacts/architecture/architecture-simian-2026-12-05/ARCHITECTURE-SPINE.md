@@ -101,20 +101,19 @@ Arrows are the only allowed dependency directions. `domain` depends on no other 
   2. Recompute the ratings of affected products (AD-18).
   3. Insert the deletion marker.
   4. Insert a `firebase_delete_user` job with no `user_id`.
-  5. For an Apple user, insert an `apple_revoke` job with no `user_id` (AD-20).
 
-  The `firebase_delete_user` payload is the only place the raw UID survives. Both jobs are at-least-once and retried until they succeed (AD-7). Each job row is deleted when it succeeds, and the marker expires 1 hour after the Firebase deletion succeeds.
+  Sign in with Apple revocation happens on the device before `DELETE /me` is called (AD-20); the server holds no Apple token and queues no Apple job. The `firebase_delete_user` payload is the only place the raw UID survives. The Firebase deletion and marker-expiry jobs are at-least-once and retried until they succeed (AD-7). Each job row is deleted when it succeeds, and the marker expires 1 hour after the Firebase deletion succeeds.
 
 ### AD-7 — One in-process job runner on a PostgreSQL `jobs` table (ADR 0032)
 
-- **Binds:** FR-10.AC-7, FR-10.AC-10, FR-37, FR-25.AC-4
-- **Prevents:** a second scheduler technology; duplicate notifications; a crash ending a deletion or revocation retry; stage progression becoming a job.
-- **Rule:** All deferred outbound work (delivery notifications, Firebase user deletion, Apple revocation, marker expiry) is a row in `jobs(kind, run_at, payload, attempts, state, claimed_at)`, written in the same transaction as its cause. The API process polls every 30 s with `FOR UPDATE SKIP LOCKED`, claims (`state=sending`), commits, calls the integration, then records the result. Each kind declares its delivery semantics in one place, `domain::jobs::semantics(kind)`, which both the runner and the reaper read:
+- **Binds:** FR-10.AC-10, FR-37, FR-25.AC-4
+- **Prevents:** a second scheduler technology; duplicate notifications; a crash ending a deletion retry; stage progression becoming a job.
+- **Rule:** All deferred outbound work (delivery notifications, Firebase user deletion, marker expiry) is a row in `jobs(kind, run_at, payload, attempts, state, claimed_at)`, written in the same transaction as its cause. The API process polls every 30 s with `FOR UPDATE SKIP LOCKED`, claims (`state=sending`), commits, calls the integration, then records the result. Each kind declares its delivery semantics in one place, `domain::jobs::semantics(kind)`, which both the runner and the reaper read:
   - **At most once:** only `push_stage` (FR-37.AC-2). On failure it is marked `failed` and never re-sent. The reaper marks it `failed` if it is still `sending` after 10 minutes.
-  - **At least once, until success:** `firebase_delete_user`, `apple_revoke`, `apple_exchange_revoke` (until success or the code's 5-minute expiry, AD-20) and `marker_expire`. On failure, and when the reaper finds one still `sending` after 10 minutes, the job goes back to `pending` with exponential backoff and full jitter (cap 1 h, or the outbound client's `retry_at`). There is no attempt cap. These handlers are idempotent: `USER_NOT_FOUND` from Identity Toolkit and Apple's 200 for a token already revoked both count as success.
+  - **At least once, until success:** `firebase_delete_user` and `marker_expire`. On failure, and when the reaper finds one still `sending` after 10 minutes, the job goes back to `pending` with exponential backoff and full jitter (cap 1 h, or the outbound client's `retry_at`). There is no attempt cap. These handlers are idempotent: `USER_NOT_FOUND` from Identity Toolkit counts as success.
   - A job whose system is switched off, held or blocked (AD-16, AD-19) goes back to `pending` without spending an attempt; a held one at `retry_at`.
 
-  The reaper logs `job_stuck` in both cases. Jobs tied to a user carry `user_id` with `ON DELETE CASCADE`. A `firebase_delete_user` or `apple_revoke` job still pending after 24 h logs `firebase_deletion_overdue` or `apple_revoke_overdue` once a day, and an alert rule mails the owner. `POST /orders` writes three `push_stage` jobs at `shipped_at`, `out_for_delivery_at` and `delivered_at`. The sender reads the user's preference and devices at send time. Jobs never change order data.
+  The reaper logs `job_stuck` in both cases. Jobs tied to a user carry `user_id` with `ON DELETE CASCADE`. A `firebase_delete_user` job still pending after 24 h logs `firebase_deletion_overdue` once a day, and an alert rule mails the owner. `POST /orders` writes three `push_stage` jobs at `shipped_at`, `out_for_delivery_at` and `delivered_at`. The sender reads the user's preference and devices at send time. Jobs never change order data.
 
 ### AD-8 — Order stage and parcel position are derived, never stored (ADR 0033)
 
@@ -172,12 +171,12 @@ Arrows are the only allowed dependency directions. `domain` depends on no other 
 
 - **Binds:** C-5, C-8, C-12, S-1, S-3, S-4, S-8, FR-60.AC-5, FR-61.AC-3
 - **Prevents:** adapters opening their own connections; calls to a system that is not `Approved`, in any environment; calls to a host other than the approved one; unbounded waits; ignoring `Retry-After`.
-- **Rule:** `integrations::http::OutboundClient` (reqwest) is the only HTTP client constructor in the backend and `simian-seed` (a lint test enforces it). Each call names a `System` variant. Each variant names exactly one `docs/source-register.md` row, and so one domain. The variants are `firebase_jwks` (`www.googleapis.com`), `appcheck_jwks` (`firebaseappcheck.googleapis.com`), `google_oauth_token` (`oauth2.googleapis.com`), `identity_toolkit` (`identitytoolkit.googleapis.com`), `fcm` (`fcm.googleapis.com`), `geocoding` (`maps.googleapis.com`), `apple_id` (`appleid.apple.com`), `r2_upload` (the account's `r2.cloudflarestorage.com`), `cdn_public` (the public R2 custom domain, used by `simian-seed verify`, FR-61.AC-4), one per public image source (`pixabay`, `openverse`, `pexels` only after OD-3, `burst` for manual banners), and the dev-only `dummyjson`, `fakestoreapi` and `lorem_picsum`, compiled only under the `dev-sources` cargo feature that public builds never enable (a CI check). Openverse results hosted outside every `Approved` image-source domain are skipped without a request and listed in the seed report. Before any I/O the client:
+- **Rule:** `integrations::http::OutboundClient` (reqwest) is the only HTTP client constructor in the backend and `simian-seed` (a lint test enforces it). Each call names a `System` variant. Each variant names exactly one `docs/source-register.md` row, and so one domain. The variants are `firebase_jwks` (`www.googleapis.com`), `appcheck_jwks` (`firebaseappcheck.googleapis.com`), `google_oauth_token` (`oauth2.googleapis.com`), `identity_toolkit` (`identitytoolkit.googleapis.com`), `fcm` (`fcm.googleapis.com`), `geocoding` (`maps.googleapis.com`), `r2_upload` (the account's `r2.cloudflarestorage.com`), `cdn_public` (the public R2 custom domain, used by `simian-seed verify`, FR-61.AC-4), one per public image source (`pixabay`, `openverse`, `pexels` only after OD-3, `burst` for manual banners), and the dev-only `dummyjson`, `fakestoreapi` and `lorem_picsum`, compiled only under the `dev-sources` cargo feature that public builds never enable (a CI check). Openverse results hosted outside every `Approved` image-source domain are skipped without a request and listed in the seed report. Before any I/O the client:
   1. **Checks approval.** It refuses a variant whose register row is missing or not `Approved`. The row comes from a table that `build.rs` embeds from the register, and the check runs in every environment.
   2. **Checks the switch, block and hold.** It refuses a variant whose `systems.<system>.enabled` is off (AD-15), that is blocked (AD-19), or that is held: `now < system_holds.hold_until` (returns `Throttled { retry_at }`). Block and hold are read from the database on every call, uncached.
   3. **Checks the host.** Each variant pins its host in code, and a build test checks that the host lies within its row's `Domain`. The register drops `www.`, so `firebase_jwks` pins `www.googleapis.com` under the row `googleapis.com`. The client refuses any URL that is not `https` on exactly the pinned host. Image sources and `r2_upload` are the exception: they allow subdomains of their row's domain. Redirects are never followed, no proxy is used, and the `User-Agent` is fixed and honest.
 
-  Every variant has a required, finite connect and request timeout (`Duration`, not `Option`). Retries cover connection errors, 408, 429 and 5xx, for idempotent requests only. They use exponential backoff with full jitter (base 500 ms, cap 30 s, 4 attempts). On 429 or 503 `Retry-After` is always honoured: the wait is the larger of `Retry-After` and the backoff. **Per-system hold:** every 429 or 503, on any request (idempotent or not; job, request path or seed), upserts `system_holds(system, hold_until)` to `max(hold_until, now + max(Retry-After, backoff))`, so no replica, job, request-path call (geocoding, Apple code exchange, JWKS) or seed run calls the system before it expires. Holds up to 60 s are waited in line by the call that got them; longer ones return `Throttled { retry_at }` at once. On `Throttled`, jobs go back to `pending` at `retry_at`; request-path features degrade as when switched off (address saves without coordinates; otherwise 503 `unavailable` with `Retry-After`; JWKS keeps its cached keys while their `Cache-Control` lifetime lasts); `simian-seed` aborts with exit code 3 (AD-19). Rate and concurrency limits per variant come from the register `Limits`. Every image URL in the manual-override CSV must match an `Approved` image-source host, or the seed fails before any network call. The client logs only C-9 fields, never URLs, headers or bodies. Mobile provider SDKs are gated the same way by AD-21.
+  Every variant has a required, finite connect and request timeout (`Duration`, not `Option`). Retries cover connection errors, 408, 429 and 5xx, for idempotent requests only. They use exponential backoff with full jitter (base 500 ms, cap 30 s, 4 attempts). On 429 or 503 `Retry-After` is always honoured: the wait is the larger of `Retry-After` and the backoff. **Per-system hold:** every 429 or 503, on any request (idempotent or not; job, request path or seed), upserts `system_holds(system, hold_until)` to `max(hold_until, now + max(Retry-After, backoff))`, so no replica, job, request-path call (geocoding, JWKS) or seed run calls the system before it expires. Holds up to 60 s are waited in line by the call that got them; longer ones return `Throttled { retry_at }` at once. On `Throttled`, jobs go back to `pending` at `retry_at`; request-path features degrade as when switched off (address saves without coordinates; otherwise 503 `unavailable` with `Retry-After`; JWKS keeps its cached keys while their `Cache-Control` lifetime lasts); `simian-seed` aborts with exit code 3 (AD-19). Rate and concurrency limits per variant come from the register `Limits`. Every image URL in the manual-override CSV must match an `Approved` image-source host, or the seed fails before any network call. The client logs only C-9 fields, never URLs, headers or bodies. Mobile provider SDKs are gated the same way by AD-21.
 
 ### AD-17 — Hosting: Azure Container Apps + PostgreSQL Flexible Server, per-environment resource groups (ADR 0041)
 
@@ -207,17 +206,13 @@ Arrows are the only allowed dependency directions. `domain` depends on no other 
 
   `blocked` is a row in `system_blocks(system, since, reason_code, announced_at)`, read on every call (uncached, with the hold) by the API and `simian-seed`. A blocked system is refused without I/O, and its feature degrades exactly as when its switch is off (AD-15). Owner alerts are driven by the database, so a block or hold set by `simian-seed` outside Azure is flagged too: on every poll the job runner logs `external_system_blocked {system, reason_code}` for each unannounced block (then sets `announced_at`) and `external_system_throttled {system, retry_at}` once per hold longer than 60 s, and Log Analytics alert rules on both mail the owner (ADR 0041 lists every alert rule; a test ties them to the backend's `alerts` event enum). Only the owner clears a block, with `simian-seed systems unblock <system>`. There is no automatic unblock, no switch to another source and no change of IP, User-Agent or credentials to get around a block. A `simian-seed` run that hits `Blocked`, `NotApproved` or `Throttled` aborts with exit code 3, names the system (and `retry_at`) and prints the event. Jobs for a blocked system wait as pending (AD-7).
 
-### AD-20 — Sign in with Apple tokens are revoked on the server for iOS and Android (ADR 0044)
+### AD-20 — Sign in with Apple is iOS-only and is revoked on the device through Firebase (ADR 0031; ADR 0044 rejected)
 
-- **Binds:** FR-4.AC-2, FR-10.AC-7, NFR-P1
-- **Prevents:** Android Apple users being deleted without revocation; revocation lost after a few client attempts or when the app is gone.
-- **Rule:**
-  - **Sign-in.** Both platforms sign in with the `sign_in_with_apple` package: native on iOS, web flow on Android, returning through the public `POST /auth/apple/callback`, which answers only with a 303 to the app's intent URL and stores nothing. The app then signs in to Firebase with the Apple ID token and nonce.
-  - **Capture.** After each Apple sign-in the app sends the authorization code to `POST /me/apple-authorization`. The server exchanges it at Apple (`System::AppleId`) and stores only the refresh token, AES-256-GCM encrypted under a Key Vault key, in `apple_tokens(user_id → users ON DELETE CASCADE)`.
-  - **Revocation.** `DELETE /me` moves the encrypted token into an `apple_revoke` job with no `user_id` (AD-6). The job revokes at least once, until success (AD-7).
-  - **Fallback.** With no stored token, the deletion screen gets a fresh Apple code and sends it in the `DELETE /me` body, and the server exchanges it before the transaction. If that fails, the transaction queues an `apple_exchange_revoke` job holding the encrypted code, which retries the exchange until it succeeds (then revokes) or the code's 5-minute lifetime ends; only then does `apple_revoke_unavailable` alert the owner. The runbook records the case; without a token, the only further steps are Apple developer support or revoking the Sign in with Apple key.
-  - **Key versions.** Every encrypted value is `key_id || nonce || ciphertext`. Rotating `apple_token_key` adds a version, runs `simian-seed apple-tokens reencrypt`, checks no value names the old version, then disables it.
-  - Revocation never blocks deletion.
+- **Binds:** FR-4.AC-1, FR-4.AC-2, FR-10.AC-7, NFR-P1
+- **Prevents:** Apple tokens or Apple credentials on the server; a second sign-in path (web flow) for Apple; an Apple callback endpoint.
+- **Rule:** Owner decision, 2026-12-05.
+  - **Sign-in.** Sign in with Apple is offered on iOS only, through the native flow; Android offers Google and Facebook only. The app signs in to Firebase with the Apple credential; Firebase issues the ID token (AD-5). The backend never receives, exchanges or stores an Apple token or code, and has no Apple endpoint or `System` variant.
+  - **Revocation.** On the deletion confirmation, an Apple user re-authenticates with Apple (native), and the app passes the fresh authorization code to FlutterFire `revokeTokenWithAuthorizationCode`, up to 3 attempts. It then always calls `DELETE /me` (AD-6). Revocation never blocks deletion; a failure is logged on the device without personal data.
 
 ### AD-21 — Every mobile provider SDK is gated on an `Approved` register row, in code (ADR 0045)
 
@@ -310,7 +305,7 @@ flowchart TB
   CA --> PG[("PostgreSQL Flexible Server")]
   CA --> KV["Key Vault (managed identity)"]
   CA --> LA["Log Analytics + alert rules -> owner email"]
-  CA -->|OutboundClient| EXT["Google JWKS + OAuth, Identity Toolkit, FCM, Geocoding, Apple ID"]
+  CA -->|OutboundClient| EXT["Google JWKS + OAuth, Identity Toolkit, FCM, Geocoding"]
   App --> R2["Cloudflare R2 public bucket (images)"]
   App --> SDKs["Firebase Auth/App Check, Maps SDK, StoreKit / Play Billing"]
   GH["GitHub Actions (OIDC)"] -->|push image| ACR["ACR Basic"] --> CA
@@ -321,14 +316,14 @@ flowchart TB
   Ansible --> KV
 ```
 
-Environments: `dev`, `staging` and `prod` each get their own resource group, database, Key Vault, Firebase project, Maps key, R2 bucket and tip product ids. Deploys run from GitHub Actions after a merge to `main`: to `dev` automatically, to `staging` and `prod` behind a manual environment approval (I-7).
+Environments: `dev`, `staging` and `prod` each get their own resource group, database, Key Vault, Firebase project, Maps key and R2 bucket. Tip product ids are the same in every environment (spec §21.3). Deploys run from GitHub Actions after a merge to `main`: to `dev` automatically, to `staging` and `prod` behind a manual environment approval (I-7).
 
 ## Capability → Architecture Map
 
 | Capability / Area | Lives in | Governed by |
 | --- | --- | --- |
 | Guest access, account prompt, resume action (FR-1–FR-7) | `mobile/features/onboarding_prompt`, `core/auth` | AD-5, AD-11 |
-| Token validation, deletion, Apple revocation (FR-8–FR-10) | `api` extractor, `domain::account`, jobs, `integrations::apple`, `features/profile` | AD-5, AD-6, AD-7, AD-20 |
+| Token validation, deletion, Apple revocation (FR-8–FR-10) | `api` extractor, `domain::account`, jobs, `features/profile` (on-device Apple revocation via `auth_apple`) | AD-5, AD-6, AD-7, AD-20 |
 | Catalogue, search, filters, sort, reviews (FR-11–FR-17) | `store::catalogue`, `store::reviews`, `features/catalogue,search,product,review` | AD-10, AD-4, AD-12, AD-18 |
 | Images (FR-18–FR-19, FR-60–FR-62) | R2 paths, `cached_network_image`, `seed::images` | AD-10, AD-16 |
 | Cart and checkout (FR-20–FR-23) | `features/cart,checkout`, `domain::orders` | AD-4, AD-9, AD-11 |
@@ -354,6 +349,5 @@ Environments: `dev`, `staging` and `prod` each get their own resource group, dat
 - **Secret rotation automation:** manual Ansible runs on a quarterly owner calendar. Automation can wait until there is more than one operator.
 - **Deleted users in backups:** restoring a backup up to 30 days old would bring back deleted accounts. The restore runbook and privacy-policy wording are an open question for Veronel (Security & Compliance) and the owner. Options: keep marker hashes for the backup retention period (this conflicts with the FR-10.AC-9 expiry), or record deletions in a restore-replay list.
 - **Source-register rows:** the register has no rows yet, so every `System` variant is refused until the owner approves its row (AD-16). Veronel (Security & Compliance) drafts the `Proposed` rows from the AD-16 variant list. Approval is the owner's alone.
-- **Apple refresh token as personal data:** AD-20 adds it to the server-side data. NFR-P1 needs that line, which is Onofrei (PM)'s to add.
 - **Exact rate-limit numbers** beyond the AD-14 defaults are tuned after the FR-56.AC-2 load test.
 - **Visual design tokens:** owned by `DESIGN.md`. The architecture only requires that they come in through one theme in `core/ui`.

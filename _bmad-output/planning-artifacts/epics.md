@@ -30,7 +30,7 @@ Conventions used below:
 
 The full text and acceptance criteria are in the PRD §5; this list is the index the coverage map uses.
 
-FR-1 Guest access · FR-2 Account-gated actions · FR-3 Account prompt · FR-4 Sign-in providers (Apple, Google, Facebook; per-provider kill switch; register-gated) · FR-5 Lazy account creation · FR-6 Resume the started action · FR-7 Carry device preferences · FR-8 Token validation · FR-9 Sign out · FR-10 Account deletion (incl. deletion marker, Firebase deletion retry, Apple revocation, web deletion page, Meta instructions URL) · FR-11 Category browsing · FR-12 Product listing · FR-13 Product detail · FR-14 Search · FR-15 Filters · FR-16 Sorting · FR-17 Reviews (write, report, moderate, block, hide, word filter, support contact) · FR-18 CDN delivery · FR-19 Client image handling · FR-20 Cart · FR-21 Checkout flow · FR-22 Play cards · FR-23 Order confirmation · FR-24 Order record · FR-25 Stage timestamps up front · FR-26 Current stage on device · FR-27 Map tracking · FR-28 Order history · FR-29 Language · FR-30 Currency · FR-31 Single currency service · FR-32 Identity display · FR-33 Saved addresses · FR-34 Wishlist · FR-35 Notification preferences · FR-36 Device registration · FR-37 Delivery notifications · FR-38 Deep link · FR-39 Contextual permission · FR-40 Cache-then-network · FR-41 Offline mode · FR-42 Error handling · FR-43 Empty states · FR-44 Guest empty-state actions · FR-45 Responsive layout · FR-46 Tip entry points · FR-47 Store products and prices · FR-48 Real-money wording and separation · FR-49 Purchase outcomes · FR-50 Purchase listener from launch · FR-51 No tip backend · FR-52 Photo credits · FR-53 Privacy policy and About · FR-54 App integrity once per session · FR-55 Per-user rate limits · FR-56 Edge rate limits · FR-57 Seed CLI · FR-58 Deterministic catalogue generation · FR-59 Seeded reviews · FR-60 Image pipeline · FR-61 Pipeline safety · FR-62 Image sources · FR-63 Store listings · FR-64 Brand application · FR-65 Build flavors and environments · FR-66 Infrastructure as code · FR-67 Ansible operations
+FR-1 Guest access · FR-2 Account-gated actions · FR-3 Account prompt · FR-4 Sign-in providers (Google and Facebook; Apple on iOS only; per-provider kill switch; register-gated) · FR-5 Lazy account creation · FR-6 Resume the started action · FR-7 Carry device preferences · FR-8 Token validation · FR-9 Sign out · FR-10 Account deletion (incl. deletion marker, Firebase deletion retry, Apple revocation, web deletion page, Meta instructions URL) · FR-11 Category browsing · FR-12 Product listing · FR-13 Product detail · FR-14 Search · FR-15 Filters · FR-16 Sorting · FR-17 Reviews (write, report, moderate, block, hide, word filter, support contact) · FR-18 CDN delivery · FR-19 Client image handling · FR-20 Cart · FR-21 Checkout flow · FR-22 Play cards · FR-23 Order confirmation · FR-24 Order record · FR-25 Stage timestamps up front · FR-26 Current stage on device · FR-27 Map tracking · FR-28 Order history · FR-29 Language · FR-30 Currency · FR-31 Single currency service · FR-32 Identity display · FR-33 Saved addresses · FR-34 Wishlist · FR-35 Notification preferences · FR-36 Device registration · FR-37 Delivery notifications · FR-38 Deep link · FR-39 Contextual permission · FR-40 Cache-then-network · FR-41 Offline mode · FR-42 Error handling · FR-43 Empty states · FR-44 Guest empty-state actions · FR-45 Responsive layout · FR-46 Tip entry points · FR-47 Store products and prices · FR-48 Real-money wording and separation · FR-49 Purchase outcomes · FR-50 Purchase listener from launch · FR-51 No tip backend · FR-52 Photo credits · FR-53 Privacy policy and About · FR-54 App integrity once per session · FR-55 Per-user rate limits · FR-56 Edge rate limits · FR-57 Seed CLI · FR-58 Deterministic catalogue generation · FR-59 Seeded reviews · FR-60 Image pipeline · FR-61 Pipeline safety · FR-62 Image sources · FR-63 Store listings · FR-64 Brand application · FR-65 Build flavors and environments · FR-66 Infrastructure as code · FR-67 Ansible operations
 
 ### NonFunctional Requirements
 
@@ -58,7 +58,7 @@ From the architecture spine (each is a story or an AC below):
 - AD-17 Azure Container Apps + PostgreSQL Flexible Server per environment; ACR by digest; Key Vault via managed identity; Log Analytics; `/healthz`, `/readyz`; Terraform state bootstrap.
 - AD-18 Review/rating/device tables, single `recompute_rating` writer, `reviewer_key`, unique device token reassignment.
 - AD-19 `system_blocks`, `system_throttle_events`, owner alerts, `simian-seed systems unblock`, seed exit code 3.
-- AD-20 Apple sign-in on both platforms, server-side refresh-token capture and revocation jobs, encrypted with key versions.
+- AD-20 Sign in with Apple on iOS only (native); revocation on the device through FlutterFire `revokeTokenWithAuthorizationCode` before `DELETE /me`; no Apple token, endpoint or job on the server (ADR 0046).
 - AD-21 `IntegrationGate` on mobile from generated `approvals.g.dart` and `contract/client-integrations.yaml`; no SDK self-start; manifest/Info.plist build test.
 - Conventions: UUID v7 ids, v5 product ids, `SIM-` order numbers, RFC 3339 UTC, C-9 log-field allowlist, forward-only sqlx migrations run at startup under an advisory lock.
 - Deploys from GitHub Actions: `dev` automatic, `staging`/`prod` behind manual approval (I-7).
@@ -564,7 +564,7 @@ A guest is asked to sign in only for gated actions, signs in with Apple, Google 
 
 ```yaml
 key: 4-1-contract-identity
-title: Contract for /me, Apple callback and authorization, and auth problem codes
+title: Contract for /me and auth problem codes
 depends_on: [1-3-contract-catalogue]
 touches: [backend/openapi/simian.yaml, mobile/packages/simian_api/]
 sources: []
@@ -574,7 +574,7 @@ As the developer team, I want the identity endpoints in the contract, so that si
 
 **Acceptance Criteria:**
 
-- AC-1: `GET /me`, `PATCH /me` (language, currency, notifications), `DELETE /me` (optional Apple code body), `POST /me/apple-authorization` and public `POST /auth/apple/callback` (303 only) are defined with bearer and `X-Firebase-AppCheck` security schemes.
+- AC-1: `GET /me`, `PATCH /me` (language, currency, notifications) and `DELETE /me` (no body) are defined with bearer and `X-Firebase-AppCheck` security schemes. There is no Apple endpoint (AD-20).
 - AC-2: 401 responses distinguish `unauthenticated` and `integrity_required`; 429 carries `Retry-After`.
 
 ### Story 4.2: Token validation and lazy provisioning
@@ -671,23 +671,23 @@ As a guest, I want to sign in with Facebook, so that I use the account I already
 - AC-2: The SDK is initialised only by `auth_facebook`, with automatic app events and advertiser-ID collection off (NFR-P6, AD-21).
 - AC-3: `auth.providers.facebook` off removes it from the sheet without affecting other users (FR-4.AC-5).
 
-### Story 4.7: Sign in with Apple on iOS and Android
+### Story 4.7: Sign in with Apple on iOS
 
 ```yaml
 key: 4-7-apple-sign-in
-title: Apple sign-in native and web flow, callback endpoint and refresh-token capture
+title: Native Sign in with Apple on iOS through Firebase
 depends_on: [4-5-account-sheet, 4-1-contract-identity]
-touches: [mobile/lib/core/integrations/auth_apple/, backend/crates/api/src/auth/apple.rs, backend/crates/integrations/src/apple/, backend/crates/store/src/users/apple_tokens.rs, backend/migrations/]
+touches: [mobile/lib/core/integrations/auth_apple/, mobile/ios/]
 sources: [appleid.apple.com]
 ```
 
-As a guest, I want to sign in with Apple on either platform, so that one account works on my iPhone and Android tablet.
+As a guest on an iPhone, I want to sign in with Apple, so that I can create an account without sharing more than I choose.
 
 **Acceptance Criteria:**
 
-- AC-1: iOS uses the native flow; Android uses the web flow returning through `POST /auth/apple/callback`, which only answers 303 and stores nothing (AD-20, FR-4.AC-1, FR-4.AC-2).
-- AC-2: After each Apple sign-in the app sends the authorization code to `POST /me/apple-authorization`; the server exchanges it and stores only the refresh token, AES-256-GCM encrypted as `key_id || nonce || ciphertext` in `apple_tokens` (cascade on user delete).
-- AC-3: The code and tokens never reach logs (NFR-S3).
+- AC-1: On iOS the sheet offers Sign in with Apple through the native flow; the app signs in to Firebase with the Apple credential and nonce, and Firebase issues the ID token (AD-20, FR-4.AC-1).
+- AC-2: On Android the sheet shows no Apple button, and the Android build contains no Apple sign-in code path (FR-4.AC-2).
+- AC-3: The backend has no Apple endpoint and stores no Apple token or code; Apple codes and tokens never reach logs (NFR-S3).
 
 ### Story 4.8: Sign out and preference carry-over
 
@@ -1096,9 +1096,9 @@ As a user, I want deleting my account to erase everything about me, so that I ca
 
 ```yaml
 key: 9-2-apple-revocation
-title: apple_revoke and apple_exchange_revoke jobs with key-versioned encryption
+title: On-device Sign in with Apple revocation before account deletion
 depends_on: [9-1-delete-account-api, 4-7-apple-sign-in]
-touches: [backend/crates/domain/src/account/, backend/crates/integrations/src/apple/, backend/crates/seed/src/apple_tokens/]
+touches: [mobile/lib/core/integrations/auth_apple/, mobile/lib/features/profile/]
 sources: [appleid.apple.com]
 ```
 
@@ -1106,9 +1106,9 @@ As an Apple user, I want my Sign in with Apple link revoked when I delete my acc
 
 **Acceptance Criteria:**
 
-- AC-1: `DELETE /me` moves the encrypted refresh token into an `apple_revoke` job revoked at least once until success; Apple's 200 for an already-revoked token counts as success (FR-10.AC-7, AD-20).
-- AC-2: With no stored token, a code in the `DELETE /me` body is exchanged first; on failure an `apple_exchange_revoke` job retries until success or the 5-minute expiry, then logs `apple_revoke_unavailable`.
-- AC-3: Revocation never blocks deletion; `simian-seed apple-tokens reencrypt` re-encrypts under a new key version.
+- AC-1: At the deletion confirmation, an Apple user (iOS) re-authenticates with Apple natively, and the app passes the fresh authorization code to FlutterFire `revokeTokenWithAuthorizationCode`, up to 3 attempts (FR-10.AC-7, AD-20).
+- AC-2: Whatever the revocation result, the app then calls `DELETE /me`; revocation never blocks deletion, and a failure is logged on the device without personal data.
+- AC-3: Non-Apple users and Android skip this step; the server receives no Apple code or token.
 
 ### Story 9.3: Mobile delete account
 
@@ -1125,7 +1125,7 @@ As a user, I want a clear delete-account flow in Profile.
 **Acceptance Criteria:**
 
 - AC-1: One confirmation dialog states what is erased and that it cannot be undone (FR-10.AC-1, UX-DR16).
-- AC-2: For Apple users without a stored token, a fresh Apple code is sent in the body (AD-20).
+- AC-2: For Apple users, the on-device revocation of story 9-2 runs before `DELETE /me` (AD-20).
 - AC-3: After deletion the app is in guest mode with user caches cleared and the catalogue intact (FR-10.AC-4).
 
 ### Story 9.4: Privacy, support and deletion web pages
@@ -1143,7 +1143,7 @@ As anyone, including someone who removed the app, I want public pages explaining
 **Acceptance Criteria:**
 
 - AC-1: The deletion page explains the in-app path and a contact address, the 30-day completion for mailed requests, and the Facebook note of FR-10.AC-6 (FR-10.AC-5, FR-10.AC-6, FR-10.AC-8).
-- AC-2: The privacy policy names every recipient of NFR-P3, the data of NFR-P1 (including the Apple refresh token) and backup ageing (NFR-P2, NFR-P5).
+- AC-2: The privacy policy names every recipient of NFR-P3, the data of NFR-P1 and backup ageing (NFR-P2, NFR-P5).
 - AC-3: A support contact address is published (FR-17.AC-10). Hosting is decided by Pacala (DevOps) in story 12-2.
 
 ## Epic 10: Support Simian (tips) and information screens
@@ -1216,7 +1216,7 @@ As a supporter, I want every tip I make finished and thanked exactly once, even 
 
 - AC-1: The listener subscribes in `main()` before `runApp` (FR-50.AC-1, AD-11).
 - AC-2: Completed purchases are finished (iOS) or consumed (Android) and thanked once, including ones completed while killed or via Ask to Buy; no transaction is thanked twice (FR-49.AC-1, FR-49.AC-2, FR-50.AC-2, FR-50.AC-3).
-- AC-3: Product IDs come from the flavor config; prod uses `simian.tip.3`, `simian.tip.5`, `simian.tip.10` (FR-47.AC-4).
+- AC-3: Every environment uses the fixed product IDs `simian.tip.3`, `simian.tip.5`, `simian.tip.10` (FR-47.AC-4); they are not flavor config.
 - AC-4: No API call is made for a tip and nothing beyond what the SDK needs is kept; a lint test fails if `features/tip` imports the API client (FR-51.AC-1, FR-51.AC-2).
 
 ### Story 10.5: Tip sheet and entry points
@@ -1422,7 +1422,7 @@ As the owner, I want to be mailed when a system is blocked or a deletion is over
 
 **Acceptance Criteria:**
 
-- AC-1: One rule per `alerts` event (`external_system_blocked`, `external_system_throttled`, `firebase_deletion_overdue`, `apple_revoke_overdue`, `apple_revoke_unavailable`, `job_stuck`); a test ties the rules to the enum (AD-19).
+- AC-1: One rule per `alerts` event (`external_system_blocked`, `external_system_throttled`, `firebase_deletion_overdue`, `job_stuck`); a test ties the rules to the enum (AD-19).
 
 ### Story 12.6: Backup and restore playbooks
 
@@ -1474,7 +1474,7 @@ As the owner, I want certificates and keys rotated safely.
 **Acceptance Criteria:**
 
 - AC-1: Renew or replace the API certificate, update the custom domain binding and report near-expiry certificates (FR-67.AC-4).
-- AC-2: Rotate Key Vault secrets and keys (including `apple_token_key` with re-encryption, AD-20), keep the previous version until the app switched, then disable it (FR-67.AC-5).
+- AC-2: Rotate Key Vault secrets and keys, keep the previous version until the app switched, then disable it (FR-67.AC-5).
 
 ## Epic 13: Store presence and release readiness
 

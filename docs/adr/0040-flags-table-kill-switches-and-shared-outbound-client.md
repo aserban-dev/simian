@@ -22,13 +22,12 @@ Every external integration needs a kill switch that the app and API reload witho
 
 Option C. There are two families of keys, and both are complete by construction:
 
-1. **Server: one key per backend `System` variant**, `systems.<system>.enabled`, read by `OutboundClient` before every call. A test enumerates the `System` enum and fails if a variant has no key and default. The variants are `firebase_jwks`, `appcheck_jwks`, `google_oauth_token`, `identity_toolkit`, `fcm`, `geocoding`, `apple_id`, `r2_upload` (seed) and one per image source (seed). An off system is refused without network I/O, and its feature degrades for that feature only:
+1. **Server: one key per backend `System` variant**, `systems.<system>.enabled`, read by `OutboundClient` before every call. A test enumerates the `System` enum and fails if a variant has no key and default. The variants are `firebase_jwks`, `appcheck_jwks`, `google_oauth_token`, `identity_toolkit`, `fcm`, `geocoding`, `r2_upload` (seed) and one per image source (seed). An off system is refused without network I/O, and its feature degrades for that feature only:
    - `firebase_jwks` off: authenticated endpoints return 503 `unavailable`; public reads still work.
    - `appcheck_jwks` off: gated endpoints return 503 `unavailable` while integrity is on.
    - `identity_toolkit` or `google_oauth_token` off: `firebase_delete_user` and `push_stage` jobs wait as pending. Simian data deletion still completes, and overdue alerts still fire.
    - `fcm` off: no push is sent.
    - `geocoding` off: address save works without coordinates.
-   - `apple_id` off: Apple token capture returns 503 and `apple_revoke` jobs wait as pending.
    - `r2_upload` or an image source off: the seed run aborts and names the system.
 2. **Client: one key per mobile adapter** in `core/integrations/`, served by `GET /config`: `auth.enabled`, `auth.providers.{google,facebook,apple}`, `maps.enabled`, `push.enabled`, `tips.enabled`, `reviews.write_enabled`, `images.enabled` and `integrity.enabled`. A test fails if an adapter has no key. Each adapter is also gated on its register rows (ADR 0045).
    - `auth.enabled` off: the app runs as a guest, with no Firebase Auth call and no token refresh; the `user` scope is kept, not cleared (ADR 0045).

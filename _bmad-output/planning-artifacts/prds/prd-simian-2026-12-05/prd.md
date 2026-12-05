@@ -125,9 +125,9 @@ Each FR has acceptance criteria `FR-n.AC-m`. "Guest" means no signed-in account;
 - FR-3.AC-2: The sheet lists every provider available on the platform (FR-4); sign-up and sign-in are the same step and the sheet says so for returning users.
 - FR-3.AC-3: When the guest dismisses the sheet, it closes, the guest stays on the same screen and nothing else changes.
 
-**FR-4 Sign-in providers.** Google, Facebook and Sign in with Apple.
+**FR-4 Sign-in providers.** Google and Facebook on both platforms; Sign in with Apple on iOS only.
 - FR-4.AC-1: On iOS the sheet offers Sign in with Apple, Google and Facebook (guideline 4.8).
-- FR-4.AC-2: On Android the sheet offers Google and Facebook, and also Sign in with Apple. [ASSUMPTION] Offering Apple on Android lets an iOS user sign in to the same account on Android.
+- FR-4.AC-2: On Android the sheet offers Google and Facebook only; Sign in with Apple is iOS-only (owner decision, 2026-12-05). Firebase issues the ID token for every provider (FR-8).
 - FR-4.AC-3: When a provider fails or the user cancels it, the sheet stays open with an inline message (cancel: no message) and the user can retry or pick another provider.
 - FR-4.AC-4: Each provider is an external system (§8); a provider is shipped only after its `docs/source-register.md` row is `Approved` (OD-6). On iOS, Google or Facebook ship only together with Sign in with Apple (guideline 4.8).
 - FR-4.AC-5: Each provider can be switched off by configuration without an app release; a disabled provider disappears from the sheet and existing users of the other providers are unaffected (S-8).
@@ -164,7 +164,7 @@ Each FR has acceptance criteria `FR-n.AC-m`. "Guest" means no signed-in account;
 - FR-10.AC-4: After deletion the app is in guest mode with user caches cleared (as FR-9).
 - FR-10.AC-5: A public web page explains how to request deletion; its URL is entered in both store listings. [ASSUMPTION] The page explains the in-app path and gives a contact address; it is not a self-service web app.
 - FR-10.AC-6: Meta's data-deletion requirement for Facebook Login is met: the Facebook app settings carry a "User data deletion" instructions URL pointing to the FR-10.AC-5 page, and that page explains how a user who signed in with Facebook gets all their Simian data deleted (in-app path or contact address) and that removing Simian in their Facebook settings does not by itself delete it. [ASSUMPTION] Instructions URL, not a data-deletion callback endpoint; the stage-4 ADR may choose the callback instead.
-- FR-10.AC-7: For a user who signed in with Apple, deletion revokes the user's Sign in with Apple token through Apple's token-revocation endpoint (App Store guideline 5.1.1(v)); a failed revocation is retried and does not stop the deletion of Simian data.
+- FR-10.AC-7: For a user who signed in with Apple (iOS), deletion revokes Sign in with Apple on the device (App Store guideline 5.1.1(v)): at the confirmation the app re-authenticates with Apple and passes the fresh authorization code to Firebase (`revokeTokenWithAuthorizationCode`), up to 3 attempts. A failed revocation does not stop the deletion of Simian data. The backend never receives or stores an Apple token or code.
 - FR-10.AC-8: Deletion requests made through the FR-10.AC-5 contact address are completed within 30 days. [ASSUMPTION]
 - FR-10.AC-9: Given an account deleted through FR-10.AC-2, when any request arrives with a token for the deleted UID that passes FR-8.AC-1 (for example an unexpired token on a second signed-in device), then the API returns 401, creates no row and stores no data. This is achieved with a deletion marker written in the same transaction as FR-10.AC-2: a keyed hash (HMAC-SHA-256 with a server-side secret) of the UID plus the deletion time, nothing else. Token validation checks the marker before FR-5.AC-1 runs. The marker is kept until the Firebase Authentication deletion (FR-10.AC-3) has succeeded plus the maximum Firebase ID token lifetime (1 hour), then removed automatically.
 - FR-10.AC-10: Given the Firebase Authentication deletion (FR-10.AC-3) fails, then the Simian data is still deleted, the deletion marker stays (so tokens minted later for that UID are refused too), the Firebase deletion is retried with backoff until it succeeds, and a failure that persists beyond 24 hours raises an alert to the owner (logged without the UID in clear text, NFR-S3). While the retry is pending, every request with a token for that UID gets 401 and creates no row (FR-10.AC-9).
@@ -390,7 +390,7 @@ Each FR has acceptance criteria `FR-n.AC-m`. "Guest" means no signed-in account;
 - FR-47.AC-1: The app loads the three product IDs from the store and shows each store-localised price string as returned (for example "€3,49").
 - FR-47.AC-2: No hard-coded price is shown; tip prices are never converted by the app.
 - FR-47.AC-3: If the products cannot be loaded, the entry points show "Tips are unavailable right now" (localised) with a retry, and no prices.
-- FR-47.AC-4: Each build environment uses its configured product IDs (FR-65); prod uses exactly the three IDs above.
+- FR-47.AC-4: Every build environment uses exactly the three IDs above (spec §21.3); they are not per-environment configuration.
 
 **FR-48 Real-money wording and separation.** The tip sheet looks and reads as a real payment, distinct from play cards.
 - FR-48.AC-1: The sheet states: "This is a real payment through the App Store / Google Play. It's optional and unlocks nothing." (platform-appropriate store name, localised).
@@ -499,7 +499,7 @@ Each FR has acceptance criteria `FR-n.AC-m`. "Guest" means no signed-in account;
 ### 5.16 Environments, infrastructure and operations (§2.1, §2.3, §2.5)
 
 **FR-65 Build flavors and environments.** `ios` and `android` flavors, each buildable for `dev`, `staging` and `prod`.
-- FR-65.AC-1: Each environment configures its own API base URL, Firebase project, Maps API key and tip product IDs; no value from one environment is compiled into another.
+- FR-65.AC-1: Each environment configures its own API base URL, Firebase project and Maps API key; no value from one environment is compiled into another.
 - FR-65.AC-2: Dev-only sources and debug integrity providers are absent from prod builds (FR-54.AC-5, FR-62.AC-2).
 
 **FR-66 Infrastructure as code.** Every Azure resource is defined in Terraform.
@@ -593,7 +593,7 @@ Every external system below needs an owner-`Approved` row in `docs/source-regist
 | Firebase Authentication | Accounts, token issue | Runtime | Yes (identity) | FR-4, FR-5, FR-8, FR-10 |
 | Google Sign-In (Google identity) | Sign-in provider | Runtime | Yes: Google account identity, name, email, avatar | FR-4 |
 | Facebook Login (Meta Platforms) | Sign-in provider | Runtime | Yes: Facebook user ID, name, email, avatar; Meta also receives app-event data from its SDK unless disabled | FR-4, FR-10.AC-6 |
-| Sign in with Apple (Apple), including the web-based flow on Android | Sign-in provider | Runtime | Yes: Apple user ID, name and email (possibly a relay address) | FR-4, FR-10.AC-7 |
+| Sign in with Apple (Apple), iOS only, native flow | Sign-in provider | Runtime | Yes: Apple user ID, name and email (possibly a relay address) | FR-4, FR-10.AC-7 |
 | FCM / APNs | Delivery notifications | Runtime | Push token | FR-36, FR-37 |
 | Google Maps SDK and Geocoding API | Map, address coordinates | Runtime | Delivery address (geocoding) | FR-27, FR-33 |
 | Cloudflare R2 | Image hosting | Runtime, seed | No | FR-18, FR-60 |

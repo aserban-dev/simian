@@ -26,19 +26,17 @@ Option C. `jobs(id, kind, run_at, payload jsonb, state, attempts, last_error_cod
 |---|---|---|---|
 | `push_stage` (three per order) | at most once (FR-37.AC-2) | `failed`, never re-sent | `failed`, logs `job_stuck` |
 | `firebase_delete_user` | at least once, until success (FR-10.AC-10) | back to `pending`, `run_at` + backoff | back to `pending` with backoff, logs `job_stuck` |
-| `apple_revoke` (ADR 0044) | at least once, until success (FR-10.AC-7) | back to `pending`, `run_at` + backoff | back to `pending` with backoff, logs `job_stuck` |
-| `apple_exchange_revoke` (ADR 0044, round 3) | at least once, until success or the code's 5-minute expiry; then `apple_revoke_unavailable` | back to `pending`, `run_at` + backoff | back to `pending` with backoff, logs `job_stuck` |
 | `marker_expire` | at least once (local, idempotent) | back to `pending` | back to `pending` |
 
 A job whose system is held (`Throttled`, ADR 0043) goes back to `pending` at `retry_at` without spending an attempt. The runner also prunes `system_throttle_events` older than 24 h and announces new blocks and long holds (ADR 0043).
 
-At-least-once kinds have no attempt cap. Their backoff is exponential with full jitter, capped at 1 h, or later when the outbound client returns a `retry_at` (ADR 0043). They must be idempotent: Identity Toolkit `USER_NOT_FOUND` counts as success, and Apple answers 200 for a token already revoked. A job whose system is switched off or blocked goes back to `pending` without spending an attempt. The sender re-reads the preference and devices at send time. Deleting a user cascades away their pending `push_stage` jobs. A `firebase_delete_user` or `apple_revoke` job older than 24 h and not done logs `firebase_deletion_overdue` or `apple_revoke_overdue` once a day, and a Log Analytics alert rule mails the owner.
+At-least-once kinds have no attempt cap. Their backoff is exponential with full jitter, capped at 1 h, or later when the outbound client returns a `retry_at` (ADR 0043). They must be idempotent: Identity Toolkit `USER_NOT_FOUND` counts as success. A job whose system is switched off or blocked goes back to `pending` without spending an attempt. The sender re-reads the preference and devices at send time. Deleting a user cascades away their pending `push_stage` jobs. A `firebase_delete_user` job older than 24 h and not done logs `firebase_deletion_overdue` once a day, and a Log Analytics alert rule mails the owner.
 
 ## Consequences
 
 - Stage progression stays pure (ADR 0033); jobs never write order data.
 - FCM sends need the FCM HTTP v1 API service account in Key Vault.
-- A crash between send and commit can drop one notification. That is accepted over sending it twice. A crash during a deletion or revocation job only delays it: the reaper returns it to `pending`.
+- A crash between send and commit can drop one notification. That is accepted over sending it twice. A crash during a deletion job only delays it: the reaper returns it to `pending`.
 - A test asserts every job kind has an entry in `semantics(kind)`, and that the reaper never marks an at-least-once kind `failed`.
 
 ## Compliance

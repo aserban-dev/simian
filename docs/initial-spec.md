@@ -1,7 +1,7 @@
 # Simian: initial specification
 
 **App name:** Simian
-**Version:** 0.5
+**Version:** 0.6
 **Date:** 5 December 2026
 **Status:** approved by the owner on 5 December 2026. This file is the input to stage 1 (Pompiliu (Analyst), product brief).
 
@@ -12,6 +12,8 @@
 **Changes from 0.3:** OD-7 decided: app integrity (App Attest, Play Integrity) checked once per session plus per-user and edge rate limits is a requirement; DPoP is deferred to v2 (§22.1, §23, §25).
 
 **Changes from 0.4:** tip implementation details (§21.3, §21.5, §22): fixed product IDs on both stores, prices shown from the store, purchase listener from app launch, pending purchases, the 3-day Android consume deadline, review submission and testing setup, and the store privacy declaration for tips.
+
+**Changes from 0.5:** Sign in with Apple is iOS-only and is revoked on the device through Firebase; the backend holds no Apple token (§3.4, ADR 0046). The tip product IDs are no longer listed as per-environment configuration (§2.1); they are fixed in §21.3.
 
 ---
 
@@ -55,7 +57,7 @@ No real money moves for purchases. No real cards are stored. No goods are shippe
 
 ### 2.1 Build flavors
 
-Two flavors, `ios` and `android`, plus environment configuration (`dev`, `staging`, `prod`) for API base URL, Firebase project, Maps API key, and the in-app product IDs for tips.
+Two flavors, `ios` and `android`, plus environment configuration (`dev`, `staging`, `prod`) for API base URL, Firebase project and Maps API key. The tip product IDs are not per environment: they are fixed in §21.3 and identical everywhere.
 
 ### 2.2 API contract
 
@@ -149,7 +151,9 @@ The same sheet offers "Sign in" for returning users; for social providers, sign-
 
 - Google Sign-In
 - Facebook Login
-- Sign in with Apple (mandatory on iOS when other social logins are offered: App Store guideline 4.8)
+- Sign in with Apple, **iOS only** (mandatory on iOS when other social logins are offered: App Store guideline 4.8). Android offers Google and Facebook only.
+
+Firebase issues the ID token for every provider (§3.5); the backend never receives or stores an Apple token. When an Apple user deletes their account, the app revokes Sign in with Apple **on the device**: it re-authenticates with Apple, passes the fresh authorization code to Firebase (`revokeTokenWithAuthorizationCode`), then deletes the account (guideline 5.1.1(v)). The Apple key Firebase needs for revocation is entered in the Firebase console, not on the backend.
 
 ### 3.5 Token flow
 
