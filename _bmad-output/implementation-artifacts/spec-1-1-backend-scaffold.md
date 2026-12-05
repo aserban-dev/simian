@@ -191,3 +191,9 @@ Status: done (round 2; round 1 timed out, so this round restored its discarded p
 **Residual risks:**
 - Backend checks are not yet in `sdlc-commands` or CI. That is the owner's step-12 change.
 - The DB-backed tests have never run.
+
+**Round 3 (ci_green feedback):** The `merge_pr` blocker was not caused by the story code. CI was green, and that is why GitHub answered `gh pr merge --auto` with "Pull request is in clean status": it refuses auto-merge on a PR that can be merged right away. The fix belongs to the orchestrator, a protected path (AD-26), so it is proposed for owner review:
+- `orchestrator/src/sdlc/adapters/gh.py`: on that one refusal, merge directly. The merge is still `--squash`, still pinned with `--match-head-commit`, and never uses `--admin`.
+- Tests: `test_real_merge_clean_status_merges_directly`, plus a `merge_auto_error` option in the `gh` stub.
+
+The story code under `backend/` is unchanged.
