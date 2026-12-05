@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Delete your Simian account</title>
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<header>
+<nav aria-label="Simian">
+<a href="index.html">Home</a>
+<a href="privacy.html">Privacy policy</a>
+<a href="support.html">Support</a>
+</nav>
+</header>
+<main>
+<h1>Delete your Simian account</h1>
+<p>You can delete your Simian account and all the data we hold about you. There are two ways to do it.</p>
+
+<h2>Delete in the app</h2>
+<ol>
+<li>Open Simian and sign in.</li>
+<li>Go to Profile, then choose Delete account.</li>
+<li>Read what will be erased and confirm. This cannot be undone.</li>
+</ol>
+<p>Your profile, delivery addresses, orders, wishlist, reviews, device push tokens and preferences are erased from our server at once. Afterwards the app returns to guest mode.</p>
+
+<h2>Delete by email, without the app</h2>
+<p>If you have already removed the app, email
+<a href="mailto:support@simian.example">support@simian.example</a>
+from the address on your Simian account and ask us to delete your account. Include the name shown on your profile and how you signed in (Google, Facebook or Apple) so we can find it. If you used Apple's Hide My Email or your account has no email address, say so and give the name on your profile. We may ask you to confirm the request before we delete anything, and we reply when it is done. We complete requests received by email within 30 days.</p>
+
+<h2>If you signed in with Facebook</h2>
+<p class="note">Your data is deleted through the in-app path above or by emailing us. Removing Simian in your Facebook settings does not by itself delete your Simian data.</p>
+
+<h2>If you signed in with Apple</h2>
+<p>Deleting in the app also revokes Sign in with Apple for Simian. If you ask us by email instead, you can also stop using your Apple ID with Simian in your Apple ID settings.</p>
+
+<h2>What remains after deletion</h2>
+<p>Only a temporary deletion marker remains. It is a keyed hash of your account identifier and the deletion time and holds no personal data. It is removed shortly after your sign-in account is deleted.</p>
+
+<h2>Backups</h2>
+<p>Deletion is immediate in our live database and in Firebase Authentication. Database backups age out on their own schedule: the built-in point-in-time restore keeps 7 days and our scheduled backup copies are kept for 30 days. Your data can remain in these backups until they age out. Our server logs are kept for 30 days and are designed to exclude personal data.</p>
+</main>
+<footer>
+<p>Questions? Contact <a href="mailto:support@simian.example">support@simian.example</a>.</p>
+</footer>
+</body>
+</html>
