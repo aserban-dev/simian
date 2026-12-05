@@ -13,7 +13,7 @@
 
 ## Register
 
-Veronel (Security & Compliance) drafts rows at stage 3 (PRD) and stage 7 (each story diff). The CR-9.4 rows cover the page content only: hosting and the final URLs come in story 12-2, the store listings in 13-1. `support@simian.example` is a placeholder until the owner supplies the real support address. The web tests are not yet run by the story gate or CI; adding them to the `sdlc-commands` block is proposed to the owner.
+Veronel (Security & Compliance) drafts rows at stage 3 (PRD) and stage 7 (each story diff). The CR-9.4 rows cover the page content only: hosting and the final URLs come in story 12-2, the store listings in 13-1. `support@simian.example` is a placeholder until the owner supplies the real support address. The web tests are not yet run by the story gate or CI; adding them to the `sdlc-commands` block is proposed to the owner. The same holds for the Flutter tests that are the evidence for the CR-1.7 rows.
 
 | ID | Requirement | Control | Enforced in | Evidence | Status |
 |---|---|---|---|---|---|
@@ -28,3 +28,4 @@ Veronel (Security & Compliance) drafts rows at stage 3 (PRD) and stage 7 (each s
 | CR-13.2-2 | NFR-P1, NFR-P4: Apple privacy label declares only NFR-P1 data; tips not declared; no analytics, advertising, crash data, location or tracking | Content check, S-9, T-1 | `store/privacy/apple-privacy-label.md` | `store/privacy/tests/test_declarations.py` | Implemented |
 | CR-13.2-3 | NFR-P1, NFR-P4, NFR-P6: Play Data safety declares only NFR-P1 data, identity data shared with the sign-in providers, tips not declared | Content check, S-9, T-1 | `store/privacy/play-data-safety.md` | `store/privacy/tests/test_declarations.py` | Implemented |
 | CR-13.2-4 | NFR-P7: Target audience 13+ in the App Store and Play declarations | Content check, T-1 | `store/privacy/apple-privacy-label.md`, `store/privacy/play-data-safety.md` | `store/privacy/tests/test_declarations.py` | Implemented |
+| CR-1.7-1 | FR-64.AC-2 (PRD §7 Licences): every bundled font's licence permits app bundling and is recorded with the app (SIL OFL; origin and sha256 in `SOURCE.md`; the sha256 values are not yet checked by a test) | Asset check, T-1 | `mobile/assets/fonts/{fredoka,nunito}/` (`OFL.txt`, `SOURCE.md`), `mobile/pubspec.yaml` | `mobile/test/core/ui/assets_test.dart` | Implemented |
