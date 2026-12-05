@@ -14,7 +14,7 @@
 - **C-6** **TBD** (Loredan (Architect), stage 4): the domain rule that matters most for this product's correctness.
 - **C-7** **TBD** (Loredan (Architect), stage 4): how missing, invalid or unknown values are represented, so they are never shown as real data.
 - **C-8** Each call to an external system has its own timeout and its own error handling. When one dependency fails, the product degrades for that feature only and reports the failure clearly.
-- **C-9** Logs never contain personal data, tokens or secrets. **TBD** (Loredan (Architect), stage 4): the allowlist of fields that may be logged.
+- **C-9** Logs never contain personal data, tokens or secrets. Only these fields may be logged: `ts`, `level`, `target`, `event`, `request_id`, `route`, `method`, `status`, `duration_ms`, `system`, `attempt`, `error_code`, `job_kind`, `job_id`, `reason_code`, `retry_at`. `route` is the route template (axum `MatchedPath`), never the raw path or query string. User ids, emails, push tokens, auth codes, URLs, headers and bodies are never logged; a token never goes in a URL path or query. (Architecture spine, ADR 0043.)
 - **C-10** Keep diffs small and focused. Don't leave dead code, commented-out code or TODOs without a story reference.
 - **C-11** Before editing a folder, read its `CLAUDE.md` if it has one.
 - **C-12** Every outbound call to an external system goes through one shared client per protocol, which enforces the rules in `security-compliance.md`. Adapters never open their own connections.
