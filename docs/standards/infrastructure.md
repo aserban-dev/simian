@@ -4,8 +4,8 @@
 - **Verified by:** Veronel (Security & Compliance), plus `terraform plan` in CI
 - **Status:** seed. The deployment target is not decided yet. Loredan (Architect) decides it at stage 4 (ADR) and completes every rule marked **TBD**.
 
-- **I-1** Every cloud resource is defined as code (Terraform or OpenTofu) under `infra/`. Nothing is created or changed by hand in a console.
-- **I-2** Every PR that touches `infra/` runs `fmt -check`, `validate` and `plan`, and the plan is attached to the PR. **Only a human runs `apply`.** Agents never do.
+- **I-1** Every cloud resource is defined as code (Terraform or OpenTofu) under `terraform/`. Nothing is created or changed by hand in a console.
+- **I-2** Every PR that touches `terraform/` runs `fmt -check`, `validate` and `plan`, and the plan is attached to the PR. **Only a human runs `apply`.** Agents never do.
 - **I-3** **TBD**: the deployment target (provider, region, compute model) and the network rules (which ports are public).
 - **I-4** Infrastructure state is kept in a remote backend with locking. State files are never committed.
 - **I-5** GitHub Actions authenticates to the cloud provider through OIDC. No long-lived cloud credentials are stored anywhere.

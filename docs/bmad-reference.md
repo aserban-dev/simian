@@ -107,7 +107,7 @@ The Orchestrator runs every step as a fresh headless session (`claude -p`). For 
 | 3 Design | UX Designer, and Security & Compliance in parallel | `bmad-ux`; security-compliance-reviewer on the PRD | The PRD | `ux-designs/…/`, findings as JSON | Both outputs exist, with no blocker findings |
 | 4 Architecture | Architect, then Security & Compliance | `bmad-architecture -H`; security-compliance-reviewer | PRD, UX | `architecture/…/`, `docs/adr/` | No blockers. Otherwise back to the Architect |
 | 5 Breakdown | PM, then Architect | `bmad-create-epics-and-stories` (no `-H`, but it runs without a chat; see the results below); then `bmad-sprint-planning -H` | PRD, UX, architecture | `epics.md`, `implementation-readiness.md`, `sprint-status.yaml` | Readiness is PASS. Otherwise back to the PM |
-| 6 Infrastructure | DevOps | devops-release | The architecture | `infra/` (Terraform), `.github/workflows/` | `terraform plan` succeeds |
+| 6 Infrastructure | DevOps | devops-release | The architecture | `terraform/` (Terraform), `.github/workflows/` | `terraform plan` succeeds |
 | 7 Build, per story | Developer → QA → Code Reviewer and Security & Compliance in parallel → fixes | `bmad-build-auto`, given the story key and `epics.md` in the prompt; `bmad-testarch-automate`; `bmad-code-review` and code-reviewer; security-compliance-reviewer | The story, the architecture | Code, tests, findings as JSON | Tests pass, no blockers, at most N fix rounds; otherwise escalate |
 | 8 Integrate | CI | GitHub Actions | The PR | Merge into `main` | CI is green |
 | 9 Learn | Knowledge Keeper | knowledge-keeper after each story; `bmad-retrospective -H` after each epic | The merged diff | Docs, ADR index, registers, retrospective | Docs and registers are updated |
