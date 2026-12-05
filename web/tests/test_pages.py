@@ -48,31 +48,31 @@ class TestAC1DeletionPage(unittest.TestCase):
         self.page = load("delete-account.html")
         self.text = self.page.text
 
-    def test_in_app_path(self):
+    def test_ac1_in_app_path(self):
         self.assertIn("Profile", self.text)
         self.assertIn("Delete account", self.text)
 
-    def test_mailto_support_address(self):
+    def test_ac1_mailto_support_address(self):
         self.assertIn(f"mailto:{SUPPORT}", self.page.attr("a", "href"))
 
-    def test_thirty_days_for_emailed_requests(self):
+    def test_ac1_thirty_days_for_emailed_requests(self):
         self.assertRegex(self.text, r"within 30 days")
 
-    def test_facebook_note(self):
+    def test_ac1_facebook_note(self):
         self.assertIn("Facebook", self.text)
         self.assertRegex(
             self.text, r"(?i)removing Simian in (your )?Facebook settings does not (by itself )?delete"
         )
 
-    def test_backup_ageing_stated(self):
+    def test_ac1_backup_ageing_stated(self):
         self.assertIn("point-in-time restore keeps 7 days", self.text)
         self.assertIn("backup copies are kept for 30 days", self.text)
 
-    def test_relay_and_apple_guidance(self):
+    def test_ac1_relay_and_apple_guidance(self):
         self.assertIn("Hide My Email", self.text)
         self.assertIn("Apple ID settings", self.text)
 
-    def test_no_restore_promise(self):
+    def test_ac1_no_restore_promise(self):
         self.assertNotRegex(self.text.lower(), r"re-appl|reapply|re-appli")
 
 
@@ -81,7 +81,7 @@ class TestAC2PrivacyPage(unittest.TestCase):
         self.page = load("privacy.html")
         self.text = self.page.text
 
-    def test_all_nfr_p3_recipients(self):
+    def test_ac2_all_nfr_p3_recipients(self):
         for name in [
             "Firebase Authentication",
             "Firebase Cloud Messaging",
@@ -95,7 +95,7 @@ class TestAC2PrivacyPage(unittest.TestCase):
             self.assertIn(name, self.text)
         self.assertIn("iOS only", self.text)
 
-    def test_every_data_item(self):
+    def test_ac2_every_data_item(self):
         for item in [
             "Firebase UID",
             "display name",
@@ -116,26 +116,26 @@ class TestAC2PrivacyPage(unittest.TestCase):
         ]:
             self.assertIn(item.lower(), self.text.lower(), item)
 
-    def test_backup_ageing(self):
+    def test_ac2_backup_ageing(self):
         self.assertIn("point-in-time restore keeps 7 days", self.text)
         self.assertIn("backup copies are kept for 30 days", self.text)
 
-    def test_rights_age_and_date(self):
+    def test_ac2_rights_age_and_date(self):
         self.assertIn("Your rights", self.text)
         self.assertIn("13 and over", self.text)
         self.assertIn("Last updated", self.text)
 
-    def test_cloudflare_not_a_recipient(self):
+    def test_ac2_cloudflare_not_a_recipient(self):
         self.assertNotIn("cloudflare", self.text.lower())
 
-    def test_links_deletion_page_and_support(self):
+    def test_ac2_links_deletion_page_and_support(self):
         hrefs = self.page.attr("a", "href")
         self.assertIn("delete-account.html", hrefs)
         self.assertIn(f"mailto:{SUPPORT}", hrefs)
 
 
 class TestAC3SupportAndAllPages(unittest.TestCase):
-    def test_same_support_address_everywhere(self):
+    def test_ac3_same_support_address_everywhere(self):
         for name in PAGES:
             page = load(name)
             self.assertIn(SUPPORT, page.text, name)
@@ -145,7 +145,7 @@ class TestAC3SupportAndAllPages(unittest.TestCase):
             }
             self.assertEqual(addresses, {SUPPORT}, name)
 
-    def test_no_external_resources_or_links(self):
+    def test_ac3_no_external_resources_or_links(self):
         for name in PAGES + ["styles.css"]:
             source = (WEB / name).read_text(encoding="utf-8")
             if name.endswith(".css"):
@@ -155,12 +155,12 @@ class TestAC3SupportAndAllPages(unittest.TestCase):
             for tag, attr, value in load(name).attrs:
                 self.assertIsNone(EXTERNAL.search(value), f"{name} {tag}[{attr}]={value}")
 
-    def test_no_scripts_images_frames(self):
+    def test_ac3_no_scripts_images_frames(self):
         for name in PAGES:
             tags = set(load(name).tags)
             self.assertFalse(tags & {"script", "img", "iframe", "object", "embed", "video", "audio", "source", "picture", "svg", "style", "form"}, name)
 
-    def test_accessibility_basics(self):
+    def test_ac3_accessibility_basics(self):
         for name in PAGES:
             page = load(name)
             self.assertIn(("html", "lang", "en"), page.attrs, name)
@@ -172,17 +172,17 @@ class TestAC3SupportAndAllPages(unittest.TestCase):
             ]
             self.assertTrue(viewport, name)
 
-    def test_local_stylesheet_only(self):
+    def test_ac3_local_stylesheet_only(self):
         for name in PAGES:
             self.assertEqual(load(name).attr("link", "href"), ["styles.css"], name)
 
-    def test_dark_scheme_tokens(self):
+    def test_ac3_dark_scheme_tokens(self):
         css = (WEB / "styles.css").read_text(encoding="utf-8").lower()
         self.assertIn("prefers-color-scheme: dark", css)
         for token in ["#fff8ee", "#231c16", "#1d6b50", "#17130f", "#f6efe5", "#74d3af"]:
             self.assertIn(token, css)
 
-    def test_internal_links_resolve(self):
+    def test_ac3_internal_links_resolve(self):
         for name in PAGES:
             for href in load(name).attr("a", "href"):
                 if href.startswith("mailto:"):
