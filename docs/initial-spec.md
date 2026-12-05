@@ -1,63 +1,671 @@
-# simian: initial spec
+# Simian: initial specification
 
-> **TEMPLATE — replace every `TODO` before starting a run.** Stage 1 (Pompiliu (Analyst), product brief) starts from this file, and every later stage traces back to it. Keep it short: what and why, not how. Anything you leave open goes in §11 and is decided by the PRD (stage 3) or the architecture (stage 4).
+**App name:** Simian
+**Version:** 0.2 (draft)
+**Date:** 5 December 2026
+**Status:** awaiting owner approval. Once approved, this file is the input to stage 1 (Pompiliu (Analyst), product brief). Do not start the SDLC run before the owner approves it.
 
-- **Owner:** Adrian
-- **Version:** TODO (for example v1)
-- **Date:** TODO
+**Changes from 0.1:** backend in Rust instead of Python/FastAPI (§2); guests browse without an account, and an account is created only when they want to buy (§3); optional real-money tips to the developer, for guests too, proposed after each order at $3 / $5 / $10 (§21); branding requirements for the team (§20); a recommended plan for the initial catalogue and its images (§17–§19); a section for security and compliance (§22) and a list of external systems (§23).
 
-## 1. Context
+---
 
-TODO: why this product exists, and what this project is for (a real product, a POC, a demo, a learning exercise). This decides how agents settle ambiguity.
+## 1. Overview
 
-## 2. Problem and value
+A Temu-style mobile shopping application that **simulates** the full e-commerce experience without processing real transactions. Users browse a large product catalogue organised by category, add items to a basket, "pay" at checkout using pre-filled play cards, and track a simulated delivery to their address.
 
-TODO: the problem, who has it, and what changes for them when the product exists.
+No real money moves for purchases. No real cards are stored. No goods are shipped. The single exception is the optional tip jar (§21), which takes real money through the App Store or Google Play and is kept visibly separate from the pretend checkout.
 
-## 3. Users
+### 1.1 Goals
 
-TODO: the user types, with one line on what each one needs. Say if there are accounts, roles or admins.
+- Provide a realistic, polished end-to-end shopping UX, positioned as a shopping playground (entertainment), not a demo
+- Exercise a complete mobile stack: guest browsing, accounts, catalogue, cart, checkout, order history, delivery tracking, push notifications, in-app purchase
+- Avoid regulatory scope (PCI-DSS, GDPR obligations around payment data) by never handling payment instruments ourselves: pretend checkout uses hardcoded play cards, and real tips are handled entirely by the platform stores
 
-## 4. External systems
+### 1.2 Explicit non-goals
 
-TODO: every third-party service the product calls at runtime (APIs, identity, payments, maps, AI, websites). For each: what it is used for, and whether you have already chosen it. Each one needs a row in `docs/source-register.md` that only you can set to `Approved`. Write "none" if the product calls nothing external.
+- Real payment processing for products
+- Real fulfilment or logistics integration
+- Storing user-entered credit card data (deliberately excluded, see §6.3)
+- Our own payment flow for tips: tips use only the platform stores' in-app purchase (§21)
 
-## 5. User journeys
+---
 
-TODO: the main journeys, step by step, from the user's point of view. The first one is the MVP.
+## 2. Technology Stack
 
-## 6. Functional requirements
-
-TODO: numbered (FR-1, FR-2, …), each one testable.
-
-## 7. Non-functional requirements
-
-TODO: numbered (NFR-1, …): performance, availability, accessibility, supported platforms and browsers, languages.
-
-## 8. Security, privacy and compliance
-
-TODO: what personal data is stored (or "none"), authentication, retention, any regulation that applies, and limits on how external systems may be used. Veronel (Security & Compliance) turns this section into the TBD rules in `docs/standards/security-compliance.md`.
-
-## 9. Out of scope
-
-TODO: what the first release deliberately does not do.
-
-## 10. Technical decisions already made
-
-TODO: anything fixed before architecture, such as language, framework, cloud provider, hosting, database or mobile platforms. Everything not listed here is decided by Loredan (Architect) at stage 4. Write "none" to leave it all open.
-
-| Area | Decision | Why |
+| Layer | Choice | Notes |
 |---|---|---|
-| TODO | TODO | TODO |
+| Mobile client | Flutter (latest stable) | iOS + Android flavors |
+| Authentication | Firebase Authentication | Google, Facebook, Apple sign-in; used only when a guest creates an account (§3) |
+| Push notifications | Firebase Cloud Messaging | APNs key configured for iOS; signed-in users only |
+| Backend | **Rust (stable toolchain)** | REST API, acts as an OAuth2 resource server. Proposed crates: `axum` + `tokio` (HTTP), `sqlx` (Postgres, compile-time checked queries), `jsonwebtoken` (Firebase ID-token validation), `tracing` (structured logs). Loredan (Architect) confirms or changes the crates in an ADR at stage 4 |
+| Seed and admin tooling | **Rust** | A CLI binary in the same Cargo workspace as the API, sharing its data model (§16) |
+| Database | PostgreSQL | Catalogue, users, orders, addresses |
+| Image CDN | Cloudflare R2 | Public URLs, no backend proxying |
+| Maps | Google Maps (Flutter SDK) | Mobile map SDK is free; geocoding metered |
+| Tips | Apple StoreKit 2 and Google Play Billing, through Flutter's `in_app_purchase` plugin | Consumable in-app products; the stores are merchant of record (§21) |
+| Backend hosting | Azure | Keep image traffic off the backend |
 
-## 11. Open questions
+### 2.1 Build flavors
 
-TODO: what you know is undecided, and who should decide it (PRD or architecture).
+Two flavors, `ios` and `android`, plus environment configuration (`dev`, `staging`, `prod`) for API base URL, Firebase project, Maps API key, and the in-app product IDs for tips.
 
-## 12. Success criteria
+### 2.2 API contract
 
-TODO: how you will know the first release works, as observable checks.
+The API is contract-first: an OpenAPI document is written first and both the Rust server types and the Flutter client are generated or checked from it (`docs/standards/coding.md` C-3). How the Rust side is generated or verified against the contract is decided at stage 4.
 
-## 13. Budget and constraints
+---
 
-TODO: hosting cost ceiling, deadline, and anything else that limits the design.
+## 3. Access, Accounts and Authentication
+
+### 3.1 Guest access (no account)
+
+Anyone can open the app and use it without signing in. A guest can:
+
+- Browse categories, search, filter and sort products
+- Open product detail pages and read reviews
+- Change language and currency (stored on the device only)
+- Tip the developer (§21)
+- Read the photo credits, privacy policy and about screens
+
+The app never asks for an account on launch.
+
+### 3.2 Actions that need an account
+
+These actions open the account prompt (§3.3) instead of running, for a guest:
+
+| Action | Why it needs an account |
+|---|---|
+| Add to basket | The basket belongs to a user, and every next step (checkout, orders) needs one |
+| Open checkout or place an order | Orders and delivery addresses are stored per user |
+| Save to wishlist | Stored per user |
+| Write a review | Reviews are attributed to a user |
+| Add a delivery address | Stored per user |
+| Delivery notifications | Tied to a user's orders and devices |
+
+The basket and orders tabs stay visible to guests; opening them shows a friendly empty state with a "Create an account" action (§13).
+
+### 3.3 Account prompt and sign-up flow
+
+1. A guest triggers an action from §3.2, for example taps "Add to basket".
+2. A bottom sheet explains why an account is needed in one line ("Create a free account to fill your basket") and offers the providers (§3.4). It can be dismissed; the guest keeps browsing.
+3. The first successful sign-in with a provider **creates** the account: the backend provisions the user row lazily on the first authenticated call (§3.5). There is no separate registration form.
+4. After sign-in the app **completes the action the guest started** (the product lands in the basket) and returns to the same screen.
+5. The guest's device preferences (language, currency) are copied to the new profile.
+
+The same sheet offers "Sign in" for returning users; for social providers, sign-up and sign-in are the same step.
+
+### 3.4 Providers
+
+- Google Sign-In
+- Facebook Login
+- Sign in with Apple (mandatory on iOS when other social logins are offered: App Store guideline 4.8)
+
+### 3.5 Token flow
+
+1. The client authenticates through the Firebase SDK
+2. The client obtains a Firebase ID token
+3. The client sends it as `Authorization: Bearer <token>` on every call to an endpoint that needs an account; public endpoints (§15) are called without a token
+4. The Rust backend validates the token: RS256 signature against Google's published Firebase signing keys (cached, refreshed per their cache headers), issuer `https://securetoken.google.com/<project-id>`, audience `<project-id>`, expiry and issued-at; then extracts the Firebase UID
+5. On the first successful authenticated call, the backend provisions a user row keyed by the Firebase UID
+
+### 3.6 Notes
+
+- The backend never issues its own session tokens; the Firebase UID is the canonical user identity
+- Token refresh is handled by the Firebase SDK on the device
+- Sign-out returns the app to guest mode: it clears user-scoped caches (basket, orders, addresses, wishlist) but keeps the public catalogue cache
+- **In-app account deletion is required** (App Store guideline 5.1.1(v); Google Play's account deletion policy): from the profile, a user deletes their account and all their data in the app, with a web URL for the same request listed in the stores (§22)
+
+---
+
+## 4. Product Catalogue
+
+### 4.1 Data model (conceptual)
+
+**Category**
+- `id`, `slug`, `name` (localised), `parent_id` (nullable, supports nesting), `sort_order`, `image_url`
+
+**Product**
+- `id`, `sku`, `title` (localised), `description` (localised), `category_id`
+- `base_price` (stored in a single base currency, see §8.2), `discount_percentage` (nullable)
+- `rating_average`, `rating_count`, `stock_status`
+- `created_at`, `updated_at`
+
+**ProductImage**
+- `id`, `product_id`, `cdn_path`, `sort_order`, `alt_text`
+- `source`, `source_url`, `creator_name`, `license` (for the credits screen, §18.5)
+- Multiple images per product; the first is the primary/thumbnail
+
+**Review**
+- `id`, `product_id`, `user_id`, `rating` (1–5), `comment`, `created_at`
+- Seeded reviews for demo realism; signed-in users may add their own
+
+### 4.2 Browsing features (guests and users)
+
+- Category grid on home, drill-down into subcategories
+- Product listing with pagination / infinite scroll
+- Product detail page: image carousel, title, price, description, rating summary, review list
+- **Search**: full-text across title and description (Postgres `tsvector` is sufficient at this scale)
+- **Filters**: category, price range, minimum rating
+- **Sorting**: price ascending/descending, rating, newest
+
+---
+
+## 5. Images and CDN
+
+### 5.1 Approach
+
+Images live in **Cloudflare R2** and are served over **public URLs**. The Flutter client fetches them directly. The backend stores only the path/URL reference and never proxies image bytes, which keeps bandwidth off the Azure-hosted API.
+
+### 5.2 Access control: accepted trade-off
+
+Public URLs are, by definition, accessible outside the app. This is **accepted** for a simulation app with non-sensitive stock imagery.
+
+Options deliberately **not** taken (documented for future reference):
+- Signed URLs with expiry: reintroduces a token round-trip per image
+- Referer/hotlink protection: trivially spoofed, and awkward for native mobile clients
+
+If protection becomes necessary later, Cloudflare signed URLs are the upgrade path.
+
+### 5.3 Client-side handling
+
+- Images cached on disk (`cached_network_image` or equivalent)
+- Per-image placeholder and error fallback: a single failed image must never break a grid
+- Appropriately sized variants (thumbnail and detail, produced by the seed pipeline, §19)
+
+---
+
+## 6. Cart and Simulated Checkout
+
+All of §6 needs an account (§3.2).
+
+### 6.1 Cart
+
+- Add / remove / change quantity
+- Cart persisted locally and (optionally) synced server-side per user
+- Running subtotal in the user's active currency
+
+### 6.2 Checkout flow
+
+1. Review basket
+2. Select delivery address (from saved addresses, or add new)
+3. Select a play card
+4. Confirm → backend creates an `Order`
+5. Confirmation screen with order number, estimated delivery window, and the line "No real money moved"
+6. The optional tip sheet ($3 / $5 / $10) is proposed on top of the confirmation (§21.3)
+
+Checkout **requires connectivity**: it is not queued offline. The user is told so explicitly if offline.
+
+### 6.3 Play cards (demo payment cards)
+
+**No user-entered card data is ever collected or stored.** The app ships with a small set of hardcoded play cards, purely cosmetic:
+
+- e.g. `4242 4242 4242 4242`, any name, any future expiry
+- A "declined" play card to exercise the failure path
+
+Play cards are styled as toys so they can never be mistaken for the real-money tip sheet (§21), even when the tip sheet appears right after an order.
+
+Rationale: avoids PCI-DSS scope and GDPR obligations around payment data entirely.
+
+---
+
+## 7. Orders and Delivery Tracking
+
+### 7.1 Order model
+
+**Order**
+- `id`, `user_id`, `created_at`, `total`, `currency`
+- `delivery_address_id`
+- `origin_lat`, `origin_lng` (fake warehouse assigned at checkout)
+- `destination_lat`, `destination_lng` (geocoded delivery address)
+- Status stage timestamps: `processing_at`, `shipped_at`, `out_for_delivery_at`, `delivered_at`
+
+**OrderItem**
+- `id`, `order_id`, `product_id`, `quantity`, `unit_price_at_purchase`, `title_snapshot`, `image_snapshot`
+
+> Line items snapshot title/price/image so historical orders stay correct even if the catalogue changes.
+
+### 7.2 Simulated delivery progression
+
+At checkout the backend assigns **timestamps to all four stages up front**, spread across a plausible window. No background jobs, no cron, no live courier feed.
+
+The client compares the current time against the stored timestamps to determine the present stage. This is deterministic, trivially testable, and looks entirely convincing.
+
+### 7.3 Map tracking
+
+- Backend returns `origin`, `destination`, and the delivery time window
+- Client interpolates the parcel's position **along a straight line** between the two points based on the elapsed fraction of the window
+- Google Maps widget renders the route polyline plus an animated marker
+- All motion is computed **on-device**: the server stays stateless with respect to parcel position
+
+**Future enhancement:** swap the straight line for a real road route (Directions API) without changing the data model.
+
+### 7.4 Order history
+
+- List of past orders, newest first
+- Tap through to order detail: line items, totals, address, current delivery status, map
+- Cached locally for offline viewing
+
+---
+
+## 8. Localisation, Currency, and Language
+
+### 8.1 Language
+
+- Detected automatically from the **device locale** via Flutter's built-in localisation
+- Falls back to English if no translation exists
+- User can override language in settings (guests: on the device; users: on the profile)
+
+### 8.2 Currency
+
+- **Default** derived from the device locale (Spain → EUR, US → USD)
+- **Overridable**: for guests on the device, for users on their profile. Locale and currency preference are not always the same (e.g. an American living in Madrid)
+- Prices stored **once** in a base currency in Postgres; conversion applied at display time
+- Tip prices are **not** converted by the app: the stores show them in the user's store currency (§21)
+
+### 8.3 Exchange rates
+
+- **Phase 1:** hardcoded fixed conversion rates
+- **Phase 2:** live rates from an exchange-rate API
+
+Implementation requirement: all conversion goes through a **single currency service** with a stable interface. The rest of the app is blind to whether the rate is hardcoded or fetched, so the upgrade is a one-file change.
+
+---
+
+## 9. User Profile (signed-in users)
+
+- Display name and avatar (from the auth provider; the mascot face as placeholder)
+- **Multiple saved delivery addresses**, with one marked default
+- Address fields geocoded to lat/lng **once at save time** and stored, which avoids repeat Geocoding API calls
+- Wishlist / favourites: save products for later, accessible from profile
+- Notification preferences
+- Language and currency overrides
+- Sign out (back to guest mode); **delete account** in the app (§3.6)
+
+---
+
+## 10. Push Notifications
+
+- Firebase Cloud Messaging for both platforms; signed-in users only
+- **iOS setup:** create an APNs authentication key in the Apple Developer account and upload it to the Firebase project; Firebase then talks to APNs on our behalf
+- Triggers: delivery stage changes (shipped, out for delivery, delivered), plus optional promotional messages
+- Tapping a notification deep-links to the relevant order detail screen
+- Permission requested contextually (after the first order), not on first launch
+
+---
+
+## 11. Offline Behaviour and Caching
+
+### 11.1 Strategy: cache-then-network
+
+Show cached content **immediately**, then refresh from the backend in the background and update the UI. Applies to guests and users alike.
+
+### 11.2 What is cached
+
+| Data | Store | Behaviour |
+|---|---|---|
+| Catalogue (categories, products) | Drift or Hive | Cache-first, background refresh; guests and users |
+| Product images | Disk cache | Previously viewed images load offline |
+| Order history | Drift or Hive | Last known state viewable offline; users only |
+| Cart | Local, authoritative | Fully usable offline; users only |
+| Checkout | Not cached | Requires connectivity; user told explicitly |
+| Tips | Not cached | Requires connectivity and the store; user told explicitly |
+
+### 11.3 Cache invalidation
+
+- Time-based TTL on catalogue data
+- Pull-to-refresh forces a fetch
+- User-scoped caches cleared on sign-out and account deletion
+
+---
+
+## 12. Error States
+
+**Principle:** never surface a raw error; always explain what happened and offer a next step.
+
+- **Distinguish** failure types: no internet connection, backend unreachable, backend error response, single image failed to load, store purchase failed or cancelled
+- **Always offer retry**: never a dead end
+- **Degrade gracefully**: one broken image shows a placeholder, it does not break the grid
+- **Prefer inline, gentle messaging** over modal alert dialogs
+- Show a persistent but unobtrusive offline banner when connectivity is lost
+- Loading states use skeletons/shimmer rather than bare spinners where a layout is predictable
+- A cancelled tip is not an error: return quietly to the previous screen
+
+---
+
+## 13. Empty States
+
+Every empty state is **helpful, not blank**: a mascot illustration (§20), a friendly line of copy, and a clear action out.
+
+| Screen | Message | Action |
+|---|---|---|
+| Basket, guest | "Make an account to start filling a basket" | Create an account |
+| Empty basket | "Your basket's feeling lonely" | Browse products |
+| Orders, guest | "Your pretend parcels will show up here" | Create an account |
+| No orders yet | "No orders yet" | Start shopping |
+| Empty wishlist | "Nothing saved yet" | Browse products |
+| No search results | "Nothing matched that search" | Clear filters / suggestions |
+| No addresses | "Add a delivery address" | Add address |
+
+---
+
+## 14. Responsive and Adaptive Layout
+
+The same app reflows by screen size rather than stretching a fixed phone design.
+
+- **Breakpoints** drive layout switching, not just scaling
+- Product grid: ~2 columns on phone, 4–5 on tablet
+- Tablet may use **master–detail** (list left, product right); phone navigates between separate screens
+- Both portrait and landscape supported on tablets
+- Respect safe areas, notches, and dynamic island
+
+### 14.1 Accessibility
+
+- Scalable text honouring the OS font-size setting (no hardcoded font sizes that break at 200%)
+- Sufficient colour contrast (WCAG AA for every text/background pair of the palette, §20); do not rely on colour alone
+- Semantic labels on interactive elements and images for screen readers
+- Minimum touch target sizes
+
+---
+
+## 15. Backend API (indicative)
+
+Endpoints marked **public** are callable without a token (guests). All others require a valid Firebase ID token.
+
+| Method | Path | Access | Purpose |
+|---|---|---|---|
+| GET | `/categories` | public | Category tree |
+| GET | `/products` | public | List; supports `category`, `q`, `min_price`, `max_price`, `min_rating`, `sort`, pagination |
+| GET | `/products/{id}` | public | Product detail incl. images |
+| GET | `/products/{id}/reviews` | public | Reviews, paginated |
+| POST | `/products/{id}/reviews` | account | Add a review |
+| GET | `/me` | account | Profile (provisions the user on first call) |
+| PATCH | `/me` | account | Update preferences (language, currency) |
+| DELETE | `/me` | account | Delete the account and all of the user's data |
+| GET/POST/PATCH/DELETE | `/me/addresses` | account | Saved addresses (geocoded on write) |
+| GET/POST/DELETE | `/me/wishlist` | account | Wishlist |
+| POST | `/orders` | account | Create order: assigns stage timestamps and origin warehouse |
+| GET | `/orders` | account | Order history |
+| GET | `/orders/{id}` | account | Order detail incl. tracking payload |
+| POST | `/me/devices` | account | Register FCM token |
+| GET | `/credits` | public | Image sources and creators for the credits screen |
+
+Tips need no backend endpoint in phase 1 (§21.4).
+
+---
+
+## 16. Admin and Data Seeding
+
+### 16.1 Phase 1: seed tool
+
+A **Rust CLI** (`simian-seed`, in the backend's Cargo workspace) that:
+- Ingests and normalises product data (§17)
+- Resolves, processes and uploads images to Cloudflare R2 and writes back the public paths (§18, §19)
+- Generates plausible seeded reviews and ratings
+- Is run by a human or CI job, never by the API at runtime
+
+### 16.2 Phase 2: admin web interface
+
+Deferred. A simple web UI for CRUD on categories, products and images, served by the same Rust backend with a separate admin auth path.
+
+---
+
+## 17. Initial Catalogue: Product Data
+
+Target catalogue shape, using Temu as the reference: broad, cheap, non-perishable consumer goods. **No food or beverages.** Target size for the first public release: **2,000–5,000 products** across 8 top-level categories, enough to exercise infinite scroll, search and filters.
+
+### 17.1 Recommended approach
+
+Real retailer data carries real brand names and copyrighted product photos, which a public app must not show. So the catalogue is built in two layers:
+
+| Layer | Source | Used for | In public builds? |
+|---|---|---|---|
+| Templates | **DummyJSON** (`dummyjson.com/products`, ~200 products, 24 categories, no key) | Field shapes, category mix, price bands, review style | Its records: no. Its structure: yes |
+| Generated catalogue | **Deterministic generator** in `simian-seed`: per category, titles from templates (attribute + material + item + variant, e.g. "Ribbed Cotton Crew Socks, 5-Pack"), templated descriptions, synthesised prices (§17.3) and ratings | The actual 2,000–5,000 products | **Yes** |
+| Dev fixtures | DummyJSON records with their own images; FakeStoreAPI (~20 products) | Local development and tests | No |
+
+Generated titles contain **no real brand names**. The generator is seeded per product ID, so every run produces the same catalogue.
+
+### 17.2 Category map
+
+| App category | DummyJSON template categories | Gaps filled by the generator |
+|---|---|---|
+| Clothing | `mens-shirts`, `womens-dresses`, `tops` | Underwear, socks, loungewear |
+| Shoes | `mens-shoes`, `womens-shoes` | Slippers, kids' shoes |
+| Phones & accessories | `smartphones`, `mobile-accessories` | Cases, cables, chargers (generic) |
+| Computers | `laptops`, `tablets` | Peripherals |
+| Sport | `sports-accessories` | Sports apparel |
+| Bags & accessories | `womens-bags`, `sunglasses`, `mens-watches`, `womens-watches`, `womens-jewellery` | |
+| Beauty | `beauty`, `fragrances`, `skin-care` | |
+| Home | `furniture`, `home-decoration`, `kitchen-accessories` | Storage, textiles |
+
+**Excluded on ingest:** `groceries` (food), `vehicle`, `motorcycle`.
+
+### 17.3 Price synthesis rules
+
+Prices are generated deterministically so seeds are reproducible:
+
+- Assign a plausible band per category (e.g. underwear €4–15, t-shirts €6–25, trainers €15–60, smartphones €90–900, laptops €250–1,500)
+- Bias toward the low end of each band to match the Temu feel
+- Use "charm pricing" endings (`.99`, `.49`)
+- Give a subset a `discount_percentage` and a struck-through original price
+- Seed the RNG with the product ID so repeated runs produce identical data
+
+### 17.4 Sources not used
+
+| Source | Why not |
+|---|---|
+| Kaggle "Fashion Product Images" and similar scraped retail datasets | Real brands and retailer photography; licence unclear for a public app |
+| Datafiniti electronics pricing | Real brands; only useful for price bands, which §17.3 already covers |
+| Open Food Facts | Food is out of scope |
+
+---
+
+## 18. Initial Catalogue: Images
+
+The seed tool downloads images once, processes them and re-hosts them on R2 (§5), so a source must **allow downloading and re-hosting**.
+
+### 18.1 Recommended sources
+
+| Source | Role | Why | To verify before use |
+|---|---|---|---|
+| **Pixabay API** | Primary product images | Its API docs forbid permanent hotlinking and tell apps to **download images to their own server**, which is exactly our R2 model. Free key, permissive content licence | Rate limit and caching rules; ban on systematic mass downloads (keep pools small, §19.2); attribution where results are shown |
+| **Pexels API** | Secondary pool where Pixabay is thin | Large library, free key, attribution requested ("Photo by … on Pexels") | Whether its API terms allow re-hosting on our CDN (not confirmed) |
+| **Openverse** | Gap filler | Search across openly licensed images | Use **only CC0 and Public Domain Mark** results, to avoid attribution and share-alike duties per image |
+| **Burst by Shopify** | Hand-picked category banners and home hero images | Purpose-made e-commerce photography | No API; the site appears to be in maintenance mode: download a small set by hand, keep the licence page |
+| **Lorem Picsum** | Placeholders | No key; for layout and skeleton testing in dev only | Never in public builds |
+
+### 18.2 Sources not used
+
+| Source | Why not |
+|---|---|
+| Unsplash API | Its API guidelines require hotlinking from Unsplash's CDN, which conflicts with re-hosting on R2 |
+| DummyJSON and Kaggle images | Licence unclear for a public app; dev fixtures only |
+
+### 18.3 Optional: generated product images
+
+If stock pools look too generic for some categories, product shots can be generated with an image model in one consistent style (white background, soft shadow). The owner decides; it costs money per image and needs a short ADR on the model's terms. Not part of phase 1.
+
+### 18.4 Image rules
+
+- Product shots only: no visible brand logos, no recognisable people where avoidable (queries favour "product, white background")
+- One primary image per product, plus 0–2 extra images from the same category pool. Stock libraries do not have several angles of the same item, so the carousel shows related shots, not the same product from other sides
+- Every image keeps its source, source URL, creator and licence (§4.1)
+
+### 18.5 Attribution in-app
+
+A **"Photo credits"** screen under Settings lists the sources and, per image, the creator with a link, served from `/credits` (§15). This meets Pexels' and Pixabay's attribution requests and costs one static screen.
+
+---
+
+## 19. Image-to-Product Mapping Pipeline
+
+Products are generated and images come from stock pools, so the seed tool binds them deterministically and stores the result as `ProductImage` rows (§4.1).
+
+### 19.1 Strategy
+
+Resolve images by **category-keyed search**, never by product title: searching "Ribbed Cotton Crew Socks, 5-Pack" returns little; "socks product white background" returns usable shots.
+
+### 19.2 Category → search-query map
+
+Maintain an explicit lookup so results stay on-brief and repeatable:
+
+| Category | Query |
+|---|---|
+| `mens-shirts` | `mens shirt flat lay white background` |
+| `underwear` | `folded underwear product photography` |
+| `womens-shoes` | `womens shoes product white background` |
+| `sportswear` | `activewear clothing flat lay` |
+| `smartphones` | `smartphone product shot white background` |
+| `laptops` | `laptop product photography white background` |
+
+Fetch a **pool** of 30–60 images per sub-category, then deal them out to products in that sub-category round-robin. This avoids every t-shirt sharing one photo while keeping API calls in the low hundreds.
+
+### 19.3 Pipeline steps
+
+1. **Generate** product records (§17) into a staging table
+2. **Normalise** into the schema in §4.1: map categories, drop excluded ones, synthesise prices
+3. **Resolve images** per §19.1–19.2
+4. **Process**: resize to a standard set (thumbnail 300 px, detail 1200 px), convert to WebP, strip EXIF
+5. **Upload** to R2 under a deterministic key: `products/{product_id}/{index}.webp`
+6. **Persist** `ProductImage` rows with `cdn_path`, `sort_order`, attribution fields and `alt_text` (generated from category and title for screen readers, §14.1)
+7. **Verify**: assert every product has at least one image and every `cdn_path` returns HTTP 200; fail the run loudly if not
+
+### 19.4 Implementation requirements
+
+- **Idempotent**: re-running must not duplicate rows or re-upload unchanged images; key on source ID
+- **Cached downloads**: keep a local copy of fetched images so re-runs do not hit the image APIs again
+- **Deterministic**: seed the RNG with the product ID so the same product always gets the same photos
+- **Attribution captured** for the credits screen (§18.5)
+- **Rate-limit aware**: throttle to each source's limits, recorded in `docs/source-register.md`
+- **Manual override**: a simple CSV of `product_id, image_url` that wins over automatic resolution, for fixing the handful of comically wrong matches that always appear
+
+---
+
+## 20. Branding
+
+The team generates the branding as part of the run. Safta (UX Designer) owns it at stage 2, in `DESIGN.md` and the brand assets it references. The owner chooses among the proposed variants.
+
+| Element | Requirement |
+|---|---|
+| Name | **Simian** |
+| Logo | A monkey. Propose **several variants** (at least three, with different concepts), each shown as an app icon at small sizes (24–60 px) on light and dark backgrounds. Original artwork only; note a trademark check for the name and mark before launch |
+| Colours | A full palette for light and dark themes, with every text/background pair meeting WCAG AA (§14.1) |
+| Fonts | Typefaces for titles and body, licensed for bundling in a mobile app (for example SIL Open Font License) |
+| Store presence | App Store texts (name, subtitle, promotional text, keywords, description) and Google Play texts (title, short description, full description), each within the store's character limit. The texts present Simian as a complete app where purchases are pretend (§22), and mention that tips are optional real payments (§21) |
+| Voice | Tone of voice for in-app copy, with examples; anything near a "pay" button makes clear it is pretend; no fake urgency |
+| Store assets | App icons per platform (iOS 1024 px, Android adaptive icon), Android notification icon, Google Play feature graphic, screenshot plan |
+
+---
+
+## 21. Support Simian: Optional Tips
+
+### 21.1 Requirement
+
+Anyone, **including guests**, can give the app owner a small, optional tip. A tip unlocks nothing.
+
+### 21.2 Feasibility analysis
+
+| Question | Finding | Consequence |
+|---|---|---|
+| Can tips use an external link (PayPal, Ko-fi, Stripe)? | Apple: tips to a developer that is not an approved nonprofit go through In-App Purchase. App Review has rejected an external "Tips" link (guideline 3.1.1; the nonprofit exception in 3.2.1(vi) does not apply to an individual). Google: donations to a recipient that is not tax-exempt must use Google Play Billing or be removed; Google relaxed its billing rules in late 2025, but how that applies to tips is not confirmed | **Use the stores' in-app purchase on both platforms.** No external donation links in the app |
+| Can guests tip without an app account? | Yes. In-app purchase is tied to the device's Apple ID or Google account, not to our account system. The purchase needs no user ID from us | Guests and users see the same tip jar |
+| Does it bring real-payment compliance into scope? | No card data reaches the app or backend. The stores process the payment, act as merchant of record, collect VAT/sales tax and handle refunds | PCI-DSS stays out of scope; only the stores' developer agreements apply |
+| What does it cost? | The stores keep a commission on each tip (15% under both stores' small-business programmes, if enrolled) | Net tip is about 85% of the price |
+| Is a tip tax-deductible for the giver? | No: the owner is not a charity. Copy must say "tip" or "support", never "donation to a cause" | Copy rule in §21.3 |
+| Does a real-money feature clash with a pretend-payment app? | It could confuse users and App Review if the two look alike | The tip jar uses only the native store sheet and real-money wording; play cards never appear there (§6.3) |
+
+**Verdict: feasible for guests and users**, with platform in-app purchase as the only payment path. Veronel (Security & Compliance) re-checks the current guideline text at stage 3.
+
+### 21.3 Behaviour
+
+- **After an order is created**, the app proposes the tip screen: once the order confirmation (§6.2 step 5) is shown, a tip sheet offers **$3, $5 and $10**. It has a clear "Not now" that closes it at once; it never blocks the order confirmation or the order itself
+- Other entry points, for guests and users: Settings → "Support Simian", and the About screen
+- Three **consumable** in-app products at **$3, $5 and $10** (USD reference prices); the stores show the equivalent price in each user's store currency
+- Screen copy states: "This is a real payment through the App Store / Google Play. It's optional and unlocks nothing."
+- After a successful purchase: a thank-you screen with the mascot; the purchase is acknowledged/finished per store rules
+- Cancel returns quietly; a failure shows an inline message with retry (§12)
+- Needs connectivity; offline, the entry point explains why it is unavailable
+
+### 21.4 Backend
+
+None in phase 1: the app verifies and finishes the purchase on the device and stores nothing about it. Server-side receipt validation or a "supporters" count is a later option and would need an ADR (personal data, §22).
+
+### 21.5 Owner prerequisites
+
+- Apple: Paid Apps Agreement accepted, banking and tax forms completed, three consumable products created in App Store Connect
+- Google: payments profile set up in Play Console, three in-app products created
+- Both: enrol in the small-business commission programmes if eligible
+
+---
+
+## 22. Security, Privacy and Compliance
+
+Veronel (Security & Compliance) turns this section into the TBD rules of `docs/standards/security-compliance.md` at stage 3.
+
+- **Personal data stored:** for users only: Firebase UID, display name, email and avatar URL from the provider, delivery addresses with coordinates, orders, wishlist, reviews, device push tokens, preferences. Guests: none on the server.
+- **Not stored:** card data (none collected), tip purchases (§21.4), IP addresses in logs.
+- **GDPR:** EU users are expected. Needs a privacy policy (URL in both stores), in-app account deletion that erases the user's data (§3.6), data minimisation, and a data processing record covering Firebase, Google Maps and Azure.
+- **Store declarations:** Apple privacy "nutrition label" and Google Play Data safety form, consistent with the list above.
+- **Store positioning risk:** App Store guideline 2.2 rejects "demos, betas and trial versions". Simian must be presented as a complete entertainment app (a shopping playground), never as a demo or test app, in the listing and in the app.
+- **Pretend payments:** every checkout screen says no real money moves; listing texts say the same (§20).
+- **Age rating:** no user-generated content beyond reviews (moderation: report and remove), no real purchases except tips. Expected rating: 4+ / Everyone; confirm in the store questionnaires.
+- **Licences:** image licences and attributions tracked per image (§18); fonts licensed for app bundling; logo is original work (trademark search before launch, §20).
+
+---
+
+## 23. External Systems
+
+Each system below needs a row in `docs/source-register.md`. Only the owner sets it to `Approved`; until then, stories that use it stay blocked.
+
+| System | Used for | When | Personal data sent |
+|---|---|---|---|
+| Firebase Authentication | Accounts | Runtime | Yes (identity) |
+| Firebase Cloud Messaging / APNs | Delivery notifications | Runtime | Push token |
+| Google Maps SDK and Geocoding API | Map, address coordinates | Runtime | Delivery address (geocoding) |
+| Cloudflare R2 | Image hosting | Runtime (client), seed (upload) | No |
+| Azure | Backend hosting, Postgres | Runtime | Yes (hosts user data) |
+| Apple App Store / StoreKit | Tips | Runtime | Handled by Apple |
+| Google Play Billing | Tips | Runtime | Handled by Google |
+| Pixabay API, Pexels API, Openverse | Product images | Seed only | No |
+| Burst by Shopify | Hand-picked banners | Manual, once | No |
+| DummyJSON, FakeStoreAPI | Templates, dev fixtures | Seed and dev only | No |
+| Exchange-rate API | Live rates | Phase 2 | No |
+
+---
+
+## 24. Cost Notes
+
+- **Google Maps mobile SDK**: free for rendering maps in the app
+- **Geocoding API**: metered with a monthly free cap; mitigated by geocoding each address **once** on save
+- **Cloudflare R2**: no egress fees, which is why images bypass the backend
+- **Firebase Auth / FCM**: free at demo scale
+- **Store commission on tips**: 15–30% of each tip (§21.2)
+- **Developer accounts**: Apple Developer Program (yearly fee) and Google Play (one-time fee)
+- **Generated images** (§18.3), if chosen: per-image cost
+
+Verify current pricing before launch; Google's Maps Platform pricing model changed in 2025 to per-SKU free caps.
+
+---
+
+## 25. Open Questions and Owner Decisions
+
+Decisions the owner makes before or during the run:
+
+| # | Decision | Default if not decided |
+|---|---|---|
+| OD-1 | Which logo variant, from those Safta (UX Designer) proposes at stage 2 | The UX Designer's recommendation |
+| OD-2 | Tip amounts | **Decided: $3 / $5 / $10**, proposed after each order (§21.3) |
+| OD-3 | Use Pexels if re-hosting is confirmed, or Pixabay + Openverse only | Pixabay + Openverse only |
+| OD-4 | Generated product images (§18.3) | No |
+| OD-5 | Store category: Entertainment, Lifestyle or Games › Simulation | Entertainment |
+| OD-6 | Approve each external system in `docs/source-register.md` | Nothing is approved by default |
+
+Future work:
+
+- Real road-following delivery routes via Directions API
+- Live exchange-rate API integration
+- Admin web interface
+- Signed CDN URLs if image protection becomes a requirement
+- Server-side cart sync across devices
+- Analytics / crash reporting (Firebase Crashlytics)
+- Server-side tip receipt validation (§21.4)
