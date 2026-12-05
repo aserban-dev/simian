@@ -1,13 +1,15 @@
 # Simian: initial specification
 
 **App name:** Simian
-**Version:** 0.3
+**Version:** 0.4
 **Date:** 5 December 2026
 **Status:** approved by the owner on 5 December 2026. This file is the input to stage 1 (Pompiliu (Analyst), product brief).
 
 **Changes from 0.1:** backend in Rust instead of Python/FastAPI (§2); guests browse without an account, and an account is created only when they want to buy (§3); optional real-money tips to the developer, for guests too, proposed after each order at $3 / $5 / $10 (§21); branding requirements for the team (§20); a recommended plan for the initial catalogue and its images (§17–§19); a section for security and compliance (§22) and a list of external systems (§23).
 
 **Changes from 0.2:** the backend is deployed to Azure Container Apps in a named subscription, with 1 replica by default (§2, §2.3); Terraform is the infrastructure-as-code tool (§2.3); DPoP and app integrity checks for the mobile app are added as a brainstorming item, not a requirement (§22.1, OD-7); all code lives in this repository under `mobile/`, `backend/`, `terraform/` and `ansible/` (§2.4); Ansible runs database maintenance and TLS and Key Vault rotation (§2.5).
+
+**Changes from 0.3:** OD-7 decided: app integrity (App Attest, Play Integrity) checked once per session plus per-user and edge rate limits is a requirement; DPoP is deferred to v2 (§22.1, §23, §25).
 
 ---
 
@@ -658,15 +660,23 @@ Veronel (Security & Compliance) turns this section into the TBD rules of `docs/s
 - **Age rating:** no user-generated content beyond reviews (moderation: report and remove), no real purchases except tips. Expected rating: 4+ / Everyone; confirm in the store questionnaires.
 - **Licences:** image licences and attributions tracked per image (§18); fonts licensed for app bundling; logo is original work (trademark search before launch, §20).
 
-### 22.1 Brainstorming item: mobile app protection (DPoP and app integrity)
+### 22.1 Mobile app protection: app integrity (DPoP deferred to v2)
 
-**Status: brainstorming item, not a requirement.** The team explores it during planning and presents options; nothing here is built unless the owner decides to include it (OD-7).
+**Decided by the owner (OD-7, 5 December 2026)**, after a brainstorming session (`_bmad-output/brainstorming/brainstorm-dpop-vs-app-integrity-2026-12-05/`).
 
-Ideas to explore:
+**Threat model.** Simian holds no money (purchases are pretend; tips go through the stores), so the threat is abuse, not theft: request floods and scripted or multi-account abuse of the API.
 
-- **DPoP (RFC 9449, proof of possession):** the app holds a device-bound key pair (Secure Enclave / Android Keystore) and signs a proof for each API call, so a stolen token cannot be replayed from another device. Open question: Firebase ID tokens are plain bearer tokens and cannot be DPoP-bound, so true binding would need the backend to issue its own short-lived tokens, which conflicts with §3.6 ("the backend never issues its own session tokens"). Options to compare: backend-issued DPoP-bound tokens, or a DPoP proof checked alongside the Firebase token.
-- **App integrity:** the backend accepts calls only from genuine, unmodified Simian apps, using **Apple App Attest / DeviceCheck** on iOS and the **Google Play Integrity API** on Android, either directly or through **Firebase App Check**. To decide: whether public guest endpoints (§15) are covered too, behaviour on rooted/jailbroken devices, and the cost and quota of each service.
-- Each service adopted becomes a new external system in §23 and needs a source-register row.
+**Requirements (v1):**
+
+- **App integrity, checked once per session:** the app proves it is a genuine, unmodified Simian build on a genuine device using **Apple App Attest** on iOS and the **Google Play Integrity API** on Android, then uses a short-lived integrity token on its API calls. Integrity is not checked on every request (Play Integrity quotas and latency).
+- **Per-user rate limits** on the API; app integrity cannot tell a bot driving a genuine app from a person.
+- **Rate limiting at the edge** in front of Container Apps for the public guest endpoints (§15): they need no token, so a flood needs neither the app nor an account.
+
+**Decided at stage 4 by Loredan (Architect) with Veronel (Security & Compliance), in an ADR:** whether to use App Attest and Play Integrity directly or through **Firebase App Check**; the integrity token lifetime; whether write calls (`POST /orders`, `POST /reviews`) use single-use (replay-protected) tokens; behaviour on rooted or jailbroken devices; and the rate-limit values.
+
+**Accepted risk until v2:** the token issued after the integrity check is a bearer token, so it can be replayed from another machine until it expires. A short lifetime and the rate limits keep this small.
+
+**Each service adopted** is an external system in §23 and needs a source-register row.
 
 ---
 
@@ -686,6 +696,9 @@ Each system below needs a row in `docs/source-register.md`. Only the owner sets 
 | Pixabay API, Pexels API, Openverse | Product images | Seed only | No |
 | Burst by Shopify | Hand-picked banners | Manual, once | No |
 | DummyJSON, FakeStoreAPI | Templates, dev fixtures | Seed and dev only | No |
+| Apple App Attest | App integrity on iOS (§22.1) | Runtime | No (device attestation only) |
+| Google Play Integrity API | App integrity on Android (§22.1) | Runtime | No (device attestation only) |
+| Firebase App Check | Only if chosen at stage 4 to wrap the two above (§22.1) | Runtime | No |
 | Exchange-rate API | Live rates | Phase 2 | No |
 
 ---
@@ -716,7 +729,7 @@ Decisions the owner makes before or during the run:
 | OD-4 | Generated product images (§18.3) | No |
 | OD-5 | Store category: Entertainment, Lifestyle or Games › Simulation | Entertainment |
 | OD-6 | Approve each external system in `docs/source-register.md` | Nothing is approved by default |
-| OD-7 | Brainstorming item §22.1: adopt DPoP and/or app integrity checks (App Attest, Play Integrity, Firebase App Check) | Not built; stays a brainstorming item |
+| OD-7 | Mobile app protection (§22.1) | **Decided: app integrity (App Attest, Play Integrity) checked once per session, plus rate limits; DPoP deferred to v2** |
 
 Future work:
 
@@ -727,3 +740,4 @@ Future work:
 - Server-side cart sync across devices
 - Analytics / crash reporting (Firebase Crashlytics)
 - Server-side tip receipt validation (§21.4)
+- **v2 TODO: DPoP (RFC 9449)** so the token issued after the integrity check cannot be replayed from another machine (§22.1). Preferred design from the brainstorming session: generate the DPoP key in the Secure Enclave / Android Keystore and attest it once with App Attest / Play Integrity, so each key stands for one genuine install; the key's thumbprint then also serves as a rate-limit key that is expensive to multiply. Firebase ID tokens cannot be DPoP-bound, so this needs backend-issued short-lived tokens and a change to §3.6
