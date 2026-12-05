@@ -205,3 +205,8 @@ The story code under `backend/` is unchanged.
 The branch is rebased on `origin/main` (`2f821b3`). On the rebased tree:
 - The gate commands pass: orchestrator pytest (453 passed, 1 skipped) and the `web/tests` unittests (39 OK).
 - The backend checks pass: `cargo fmt --check`, `clippy -D warnings` and `cargo test --workspace`.
+
+**Round 4 (re-run):** `origin/main` moved to `203e91c` (stories 1-2 learn, 6-1, 1-7). Those commits touch only `mobile/` and other stories' artifacts, so they share no file with this branch. The branch is rebased onto `203e91c` with no conflicts. On the rebased tree:
+- The gate commands pass: orchestrator pytest (453 passed, 1 skipped) and the `web/tests` unittests (OK).
+- The backend checks pass: `cargo fmt --check`, `clippy -D warnings` and `cargo test --workspace` (2 DB-gated tests ignored).
+- AC-1 to AC-5 each have tests whose names start with `acN_` (T-1). No new tests were needed.
