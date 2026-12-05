@@ -13,6 +13,7 @@
 - `issue`: the JSON printed by `issue view`
 - `graphql`: the JSON printed by `api graphql`
 - `timeline`: the items `api --paginate .../timeline` prints, one JSON object per line
+- `merge_auto_error`: `pr merge --auto` prints this to stderr and exits 1
 """
 
 from __future__ import annotations
@@ -87,6 +88,9 @@ def main() -> int:
         print(json.dumps(cfg.get("issues", [])))
     elif cmd == ["issue", "create"]:
         print("https://github.com/example/repo/issues/7")
+    elif cmd == ["pr", "merge"] and "--auto" in args and "merge_auto_error" in cfg:
+        print(cfg["merge_auto_error"], file=sys.stderr)
+        return 1
     elif cmd in (
         ["pr", "merge"],
         ["pr", "edit"],

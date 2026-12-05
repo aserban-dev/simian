@@ -20,6 +20,7 @@ OWNER_REVIEW_DESCRIPTION = "Factory change proposed by an agent; only the owner 
 _PASS = frozenset({"pass", "skipping"})
 _FAIL = frozenset({"fail", "cancel"})
 _RUN_FAILED = frozenset({"failure", "timed_out", "startup_failure"})
+_CLEAN_STATUS = "is in clean status"  # `gh pr merge --auto` on a PR that can merge now
 _NO_SHA_POLLS = 3  # polls to wait for the merge commit SHA after the PR reports MERGED
 _DEFAULTS = Settings(run_budget_usd=1)
 # AD-27: one query, so the text, the state and its last editor are read together.
@@ -208,9 +209,15 @@ class GhCli:
         if state != "MERGED":
             if state == "CLOSED":
                 return None
-            await self._gh(
-                "pr", "merge", str(pr), "--auto", "--squash", "--match-head-commit", head_sha
-            )
+            pinned = ("--squash", "--match-head-commit", head_sha)
+            res = await self._gh("pr", "merge", str(pr), "--auto", *pinned, check=False)
+            if not res.ok:
+                # GitHub refuses auto-merge on a PR that is already mergeable ("clean status");
+                # the checks are green, so merge it now, still pinned to the head SHA.
+                if res.timed_out or _CLEAN_STATUS not in res.tail(500):
+                    what = "timed out" if res.timed_out else f"exit {res.returncode}"
+                    raise AdapterError(f"gh pr merge {what}: {res.tail(500)}")
+                await self._gh("pr", "merge", str(pr), *pinned)
         deadline = time.monotonic() + self.merge_timeout_min * 60
         no_sha = 0
         while True:

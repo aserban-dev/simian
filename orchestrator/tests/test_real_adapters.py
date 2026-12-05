@@ -427,6 +427,25 @@ async def test_real_merge(stubs, tmp_path, monkeypatch):
     assert len(_gh(log, "pr", "view")) == 3  # a failed poll is tolerated
 
 
+async def test_real_merge_clean_status_merges_directly(stubs, tmp_path, monkeypatch):
+    """GitHub refuses auto-merge on a PR that can merge now; merge it, still pinned."""
+    _, log = stubs
+    merged = {"state": "MERGED", "mergeCommit": {"oid": "abc123"}}
+    clean = "GraphQL: Pull request Pull request is in clean status (enablePullRequestAutoMerge)"
+    gh_config(tmp_path, monkeypatch, view=[{"state": "OPEN"}, merged], merge_auto_error=clean)
+    assert await GhCli(tmp_path, poll_s=0.01).merge(9, "deadbeef", paths=[]) == "abc123"
+    auto, direct = _gh(log, "pr", "merge")
+    assert auto[3] == "--auto"
+    assert direct == ["pr", "merge", "9", "--squash", "--match-head-commit", "deadbeef"]
+
+
+async def test_real_merge_other_auto_error_raises(stubs, tmp_path, monkeypatch):
+    gh_config(tmp_path, monkeypatch, merge_auto_error="GraphQL: something else")
+    with pytest.raises(AdapterError, match="something else"):
+        await GhCli(tmp_path, poll_s=0.01).merge(9, "deadbeef", paths=[])
+    assert len(_gh(stubs[1], "pr", "merge")) == 1
+
+
 async def test_real_merge_already_merged_on_resume(stubs, tmp_path, monkeypatch):
     gh_config(tmp_path, monkeypatch, view=[{"state": "MERGED", "mergeCommit": {"oid": "abc"}}])
     assert await GhCli(tmp_path, poll_s=0.01).merge(9, "deadbeef", paths=[]) == "abc"
