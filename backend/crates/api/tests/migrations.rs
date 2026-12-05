@@ -2,6 +2,9 @@
 
 use std::collections::BTreeSet;
 use std::path::Path;
+use std::time::Duration;
+
+use sqlx::postgres::{PgConnectOptions, PgPoolOptions};
 
 fn migration_files() -> Vec<String> {
     let dir = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../migrations");
@@ -65,13 +68,15 @@ fn ac3_naming_rule_rejects_bad_names() {
     }
 }
 
-#[cfg_attr(not(simian_db), ignore = "set SIMIAN_TEST_DATABASE_URL to run")]
-#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
-async fn ac3_concurrent_migrations_apply_each_version_once() {
-    use std::time::Duration;
-    let url = std::env::var("SIMIAN_TEST_DATABASE_URL").expect("SIMIAN_TEST_DATABASE_URL");
-    let a = simian_store::connect(&url, Duration::from_secs(10)).unwrap();
-    let b = simian_store::connect(&url, Duration::from_secs(10)).unwrap();
+/// Needs PostgreSQL in `DATABASE_URL` (C-B1). `sqlx::test` gives a fresh, unmigrated
+/// database, so both pools race to apply every version for real.
+#[sqlx::test(migrations = false)]
+async fn ac3_concurrent_migrations_apply_each_version_once(
+    opts: PgPoolOptions,
+    connect: PgConnectOptions,
+) {
+    let a = opts.clone().connect_with(connect.clone()).await.unwrap();
+    let b = opts.connect_with(connect).await.unwrap();
     let limit = Duration::from_secs(60);
     let (ra, rb) = tokio::join!(
         simian_store::migrate(&a, limit),
@@ -79,12 +84,17 @@ async fn ac3_concurrent_migrations_apply_each_version_once() {
     );
     ra.expect("first migrate");
     rb.expect("second migrate");
-    let rows: Vec<(i64, i64)> =
-        sqlx::query_as("SELECT version, count(*) FROM _sqlx_migrations GROUP BY version")
-            .fetch_all(&a)
-            .await
-            .expect("read _sqlx_migrations");
-    let expected = simian_store::MIGRATOR.iter().count();
-    assert_eq!(rows.len(), expected);
-    assert!(rows.iter().all(|(_, n)| *n == 1), "{rows:?}");
+    let rows: Vec<(i64, i64, bool)> = sqlx::query_as(
+        "SELECT version, count(*), bool_and(success) FROM _sqlx_migrations GROUP BY version",
+    )
+    .fetch_all(&a)
+    .await
+    .expect("read _sqlx_migrations");
+    let expected: BTreeSet<i64> = simian_store::MIGRATOR.iter().map(|m| m.version).collect();
+    let applied: BTreeSet<i64> = rows.iter().map(|(v, _, _)| *v).collect();
+    assert_eq!(applied, expected);
+    assert!(rows.iter().all(|(_, n, ok)| *n == 1 && *ok), "{rows:?}");
+    // Close both pools so `sqlx::test` can drop its database.
+    a.close().await;
+    b.close().await;
 }

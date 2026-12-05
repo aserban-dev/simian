@@ -18,9 +18,11 @@ pub struct Config {
 }
 
 /// A config problem; names the variable, never its value.
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq, thiserror::Error)]
 pub enum ConfigError {
+    #[error("missing environment variable {0}")]
     Missing(&'static str),
+    #[error("invalid environment variable {0}")]
     Invalid(&'static str),
 }
 

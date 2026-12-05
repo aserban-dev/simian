@@ -15,11 +15,13 @@ use simian_domain as _;
 pub static MIGRATOR: Migrator = sqlx::migrate!("../../migrations");
 
 /// Why a store call failed. Carries no URL or driver message, so it is safe to log as a code.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, thiserror::Error)]
 pub enum StoreError {
     /// The call did not finish within its timeout (C-8).
+    #[error("database call timed out")]
     Timeout,
     /// The database rejected the call or could not be reached.
+    #[error("database unavailable")]
     Unavailable,
 }
 
@@ -43,8 +45,10 @@ pub fn connect(database_url: &str, timeout: Duration) -> Result<PgPool, StoreErr
 }
 
 /// Checks the database answers `SELECT 1` within `timeout`.
+/// Checked query (C-B5); its offline metadata is in `backend/.sqlx/`.
 pub async fn ping(pool: &PgPool, timeout: Duration) -> Result<(), StoreError> {
-    match tokio::time::timeout(timeout, sqlx::query("SELECT 1").execute(pool)).await {
+    let query = sqlx::query_scalar!(r#"SELECT 1 AS "one!""#).fetch_one(pool);
+    match tokio::time::timeout(timeout, query).await {
         Ok(Ok(_)) => Ok(()),
         Ok(Err(sqlx::Error::PoolTimedOut)) | Err(_) => Err(StoreError::Timeout),
         Ok(Err(_)) => Err(StoreError::Unavailable),

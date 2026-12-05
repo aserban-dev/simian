@@ -71,10 +71,13 @@ async fn ac2_readyz_is_503_when_db_does_not_answer_in_time() {
     assert_unavailable(response).await;
 }
 
-#[cfg_attr(not(simian_db), ignore = "set SIMIAN_TEST_DATABASE_URL to run")]
-#[tokio::test]
-async fn ac2_readyz_is_200_with_live_db() {
-    let url = std::env::var("SIMIAN_TEST_DATABASE_URL").expect("SIMIAN_TEST_DATABASE_URL");
-    let response = get(state(&url, Duration::from_secs(5)), "/readyz").await;
+/// Needs PostgreSQL in `DATABASE_URL` (C-B1); `sqlx::test` gives it a fresh database.
+#[sqlx::test(migrations = false)]
+async fn ac2_readyz_is_200_with_live_db(pool: simian_store::PgPool) {
+    let state = AppState {
+        pool,
+        db_timeout: Duration::from_secs(5),
+    };
+    let response = get(state, "/readyz").await;
     assert_eq!(response.status(), StatusCode::OK);
 }

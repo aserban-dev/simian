@@ -14,7 +14,7 @@ deferred:
   - summary: >-
       Backend fmt, clippy and tests are not run by the story gate or CI, and the DB-backed AC-2 (200 with live DB) and AC-3 (concurrent migrate) tests are always ignored.
     evidence: |-
-      AGENTS.md sdlc-commands runs only the orchestrator pytest; .github/workflows has no cargo job; nothing sets SIMIAN_TEST_DATABASE_URL. Owner step-12 PR and Epic 12 should add the cargo commands and a Postgres-backed job.
+      AGENTS.md sdlc-commands runs only the orchestrator pytest; .github/workflows has no cargo job; nothing sets DATABASE_URL (round 5: DB tests use sqlx::test). Owner step-12 PR and Epic 12 should add the cargo commands and a Postgres-backed job.
     location: >-
       AGENTS.md sdlc-commands; .github/workflows/ci.yml
     severity: medium
@@ -78,7 +78,7 @@ deferred:
 - `backend/crates/api` -- `Config` from env, `telemetry` JSON layer with allowlist, `app()` router with probes and request-log middleware, `main` -- AC-2, AC-3, AC-4
 - `backend/crates/seed` -- `simian-seed` stub binary on `domain`, `store`, `integrations` -- AC-1
 - `backend/migrations/0001_baseline.sql` -- first forward-only numbered migration (no tables) -- AC-3
-- `backend/crates/api/tests/` -- dependency-direction test (via `cargo metadata`, plus synthetic violation cases), probe tests, log-field tests, migration naming test; DB-backed tests `#[ignore]` unless `SIMIAN_TEST_DATABASE_URL` is set -- AC-1..AC-4
+- `backend/crates/api/tests/` -- dependency-direction test (via `cargo metadata`, plus synthetic violation cases), probe tests, log-field tests, migration naming test; DB-backed tests are `#[sqlx::test]` against `DATABASE_URL` (C-B1, round 5) -- AC-1..AC-4
 - `backend/CLAUDE.md` -- build, lint, test commands and crate rules -- AC-5
 
 **Acceptance Criteria:**
@@ -130,6 +130,15 @@ deferred:
   - `low` `reject` (intent) AC-4 guards the writer, not call sites — the output can only carry C-9 keys, and the tests fail on any other key; the filter part is patched above.
   - `low` `reject` (intent) `backend/.gitignore` is outside `touches` — it is needed to keep `target/` out of git, and it lives under `backend/`.
 
+### Round 5 (review blockers CL-1..CL-3)
+
+- CL-1 (C-B1) patch: `crates/api/build.rs` and the `cfg(simian_db)` gate removed; `ac2_readyz_is_200_with_live_db` and `ac3_concurrent_migrations_apply_each_version_once` are `#[sqlx::test(migrations = false)]`; the AC-3 test now migrates a fresh database from two pools, checks the applied version set equals `MIGRATOR` and that each applied once and succeeded.
+- CL-2 (C-B5) patch: `ping` uses `sqlx::query_scalar!(r#"SELECT 1 AS "one!""#)`; offline metadata committed at `backend/.sqlx/`.
+- CL-3 (C-B6) patch: `StoreError`, `ConfigError`, `StartupError` derive `thiserror::Error`; `StartupError` variants carry the `StoreError` source.
+- Follow-up review (4 layers) patches: close the two extra pools in the AC-3 test; `.sqlx/` at the workspace root so `cargo sqlx prepare --workspace` updates it; `backend/CLAUDE.md` documents `--no-fail-fast` and `SQLX_OFFLINE=true` for test runs.
+- `defer`: no gate or CI runs cargo or provides `DATABASE_URL` (owner step-12 PR / Epic 12). The `_sqlx_migrations` query in the AC-3 test stays an unchecked test-only `query_as`: it reads sqlx's own bookkeeping table, which does not exist in the unmigrated `sqlx::test` server, so a checked macro could not be verified online. Logging the inner `StoreError` code at startup and a `prepare()`-level migration test are left for a later story.
+- `reject`: rerun-if-changed for `.sqlx` (sqlx macros track their inputs); exact-cause assertion in the AC-4 startup test (refused vs timed-out depends on the OS).
+
 ## Design Notes
 
 Log shape: `{"ts":"2026-12-05T10:00:00.000Z","level":"INFO","target":"simian_api::http","event":"http_request","request_id":"…","route":"/healthz","method":"GET","status":200,"duration_ms":1}`. Code logs with `info!(event = "…", …)`; `message` is dropped so free text cannot leak data. sqlx's `Migrator::run` takes `pg_advisory_lock` itself when `locking` is true (default); a test asserts it stays on.
@@ -139,7 +148,7 @@ Log shape: `{"ts":"2026-12-05T10:00:00.000Z","level":"INFO","target":"simian_api
 **Commands:**
 - `cargo fmt --all --check` (in `backend/`) -- expected: clean
 - `cargo clippy --workspace --all-targets -- -D warnings` -- expected: no warnings
-- `cargo test --workspace` -- expected: all pass; DB tests reported ignored without `SIMIAN_TEST_DATABASE_URL`
+- `DATABASE_URL=… SQLX_OFFLINE=true cargo test --workspace --no-fail-fast` -- expected: all pass; without `DATABASE_URL` the 2 `sqlx::test` tests fail (round 5)
 
 ## Auto Run Result
 
@@ -210,3 +219,7 @@ The branch is rebased on `origin/main` (`2f821b3`). On the rebased tree:
 - The gate commands pass: orchestrator pytest (453 passed, 1 skipped) and the `web/tests` unittests (OK).
 - The backend checks pass: `cargo fmt --check`, `clippy -D warnings` and `cargo test --workspace` (2 DB-gated tests ignored).
 - AC-1 to AC-5 each have tests whose names start with `acN_` (T-1). No new tests were needed.
+
+### Round 5 result
+
+Status: done. Verified locally against a throwaway PostgreSQL 18 on 127.0.0.1 (no external system): `cargo fmt --all --check`, `cargo clippy --workspace --all-targets -- -D warnings` (online query check), `cargo test --workspace`: 27 passed, 0 failed, 0 ignored, including both `sqlx::test` tests. Offline build (no `DATABASE_URL`) compiles from `.sqlx/`.

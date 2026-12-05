@@ -38,17 +38,19 @@ pub fn app(state: AppState) -> Router {
 }
 
 /// Why startup stopped; `code` goes to the `error_code` log field.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, thiserror::Error)]
 pub enum StartupError {
-    Connect,
-    Migration,
+    #[error("could not connect to the database")]
+    Connect(#[source] simian_store::StoreError),
+    #[error("could not apply migrations")]
+    Migration(#[source] simian_store::StoreError),
 }
 
 impl StartupError {
     pub fn code(self) -> &'static str {
         match self {
-            StartupError::Connect => "db_connect_failed",
-            StartupError::Migration => "migration_failed",
+            StartupError::Connect(_) => "db_connect_failed",
+            StartupError::Migration(_) => "migration_failed",
         }
     }
 }
@@ -63,13 +65,13 @@ pub async fn prepare(config: &Config) -> Result<AppState, StartupError> {
         e
     };
     let pool = simian_store::connect(&config.database_url, config.db_timeout)
-        .map_err(|_| fail(StartupError::Connect))?;
+        .map_err(|e| fail(StartupError::Connect(e)))?;
     simian_store::ping(&pool, config.db_timeout)
         .await
-        .map_err(|_| fail(StartupError::Connect))?;
+        .map_err(|e| fail(StartupError::Connect(e)))?;
     simian_store::migrate(&pool, MIGRATION_TIMEOUT)
         .await
-        .map_err(|_| fail(StartupError::Migration))?;
+        .map_err(|e| fail(StartupError::Migration(e)))?;
     info!(event = "migrations_applied");
     Ok(AppState {
         pool,

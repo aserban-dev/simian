@@ -1135,6 +1135,7 @@ dependencies = [
  "simian-integrations",
  "simian-store",
  "sqlx",
+ "thiserror",
  "time",
  "tokio",
  "tower",
@@ -1169,6 +1170,7 @@ version = "0.1.0"
 dependencies = [
  "simian-domain",
  "sqlx",
+ "thiserror",
  "tokio",
 ]
 

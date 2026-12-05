@@ -156,7 +156,10 @@ async fn ac4_startup_failure_logs_code_not_db_url() {
     })
     .unwrap();
     let result = simian_api::prepare(&config).await;
-    assert_eq!(result.err(), Some(simian_api::StartupError::Connect));
+    assert!(
+        matches!(result.err(), Some(simian_api::StartupError::Connect(_))),
+        "expected a connect failure"
+    );
     let lines = logs.lines();
     assert_only_c9_keys(&lines);
     let failed = lines
