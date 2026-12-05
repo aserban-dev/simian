@@ -60,7 +60,6 @@ The product is defined in `docs/initial-spec.md`. It is built by the BMAD agent 
   ```yaml sdlc-commands
   tests:
     - uv run --directory orchestrator pytest -q
-    - python3 -m unittest discover -s web/tests -t web
   ```
 
   - **Owner TODO before stories run** (`docs/agent-team-reuse.md` §3 step 12): after the planning PR (stage 5) merges and the product scaffold is on `main`, add the product's build, lint and test commands to `tests`, and a `terraform_plan` list once `terraform/` exists, through an owner PR. Until then the `terraform_plan` gate fails closed ("no terraform_plan commands"), and story gates check only the orchestrator.

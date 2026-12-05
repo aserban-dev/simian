@@ -13,7 +13,7 @@ deferred:
   - summary: >-
       Web page tests are not run by the story gate or CI.
     evidence: |-
-      The gate runs only the origin/main sdlc-commands block (orchestrator pytest); ci.yml has no web job. Fix needs AGENTS.md sdlc-commands (proposed in this diff) and a ci.yml web job (review_paths, owner).
+      The gate runs only the origin/main sdlc-commands block (orchestrator pytest); ci.yml has no web job. Fix needs AGENTS.md sdlc-commands (owner PR; not editable on a story branch, ADR 0004) and a ci.yml web job (review_paths, owner).
     location: >-
       AGENTS.md sdlc-commands block; .github/workflows/ci.yml
     severity: medium
@@ -89,7 +89,7 @@ deferred:
 - `web/styles.css` -- design tokens, light/dark.
 - `web/README.md` -- what the folder is, the test command, placeholder note, hosting by 12-2.
 - `docs/compliance-register.md` -- rows for FR-10.AC-5, FR-10.AC-6, FR-10.AC-8, NFR-P2, NFR-P3 (policy part), NFR-P5, FR-17.AC-10 with evidence `web/tests/test_pages.py`.
-- `AGENTS.md` sdlc-commands block -- propose adding `python3 -m unittest discover -s web/tests -t web` so the gate runs these tests (captured as owner-review proposal).
+- `AGENTS.md` sdlc-commands block -- not edited on this branch (ADR 0004); adding `python3 -m unittest discover -s web/tests -t web` to the gate is an owner action (deferred).
 
 **Acceptance Criteria:**
 - Given the deletion page, when read, then it names the in-app path, a `mailto:` support address, 30-day completion for emailed requests, and states that removing Simian in Facebook settings does not by itself delete Simian data (AC-1).
@@ -97,6 +97,12 @@ deferred:
 - Given any page, when parsed, then the same support address appears and no element loads or links an external `http(s)` URL (AC-3, sources: []).
 
 ## Spec Change Log
+
+### 2026-12-05 — Round 2 (gate fix)
+- Trigger: the r1 tests gate failed (AD-18, ADR 0004): the `AGENTS.md` sdlc-commands edit was committed on the story branch, not reverted, so the worktree block differed from the branch point `2815b4cc03819e13ac9df377aa815676b47f569d`.
+- Amended: `AGENTS.md` restored byte-for-byte from the branch point; the earlier "Blind/Edge: AGENTS.md edit fails the gate" rejections were wrong. The web-test gate line stays a deferred owner action (frontmatter `deferred`), not an edit on this branch.
+- Known-bad state avoided: any change to the `sdlc-commands` block on a story branch.
+- KEEP: all `web/` pages, tests and compliance-register rows unchanged.
 
 ## Review Triage Log
 
@@ -159,7 +165,7 @@ Status: done
 - `web/tests/test_pages.py`, `web/tests/__init__.py` -- content tests named by AC.
 - `web/README.md` -- test command, placeholder note, hosting in 12-2.
 - `docs/compliance-register.md` -- CR-9.4 rows and preamble.
-- `AGENTS.md` -- sdlc-commands proposal (reverted on the branch by the orchestrator).
+- `AGENTS.md` -- unchanged from the branch point (round 2 removed the committed sdlc-commands edit that failed the gate).
 
 **Review:** 35 findings; 15 patched (medium 5, low 10; applied directly by the parent session instead of re-engaging the implementation subagent, to stay within budget); 5 deferred (frontmatter `deferred`); 15 rejected with reasons in the triage log.
 
