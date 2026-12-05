@@ -26,6 +26,9 @@ The product is defined in `docs/initial-spec.md`. It is built by the BMAD agent 
 - How this factory was copied, and what to tune: `docs/agent-team-reuse.md`
 - CI: `.github/workflows/ci.yml`. The aggregate job `ci` is the one required check. Product jobs are added at stage 6.
 - Product code (Aglaia (Knowledge Keeper) adds each part here as it lands):
+  - `mobile/`: the Flutter app (iOS and Android, Flutter pinned in `mobile/.fvmrc`) with flavors `dev`/`staging`/`prod`, environment values only in `mobile/config/<env>.json`, `lib/core/` layers, one Drift store with `catalogue` and `user` scopes, a `go_router` four-tab shell and en/es ARB strings (story 1-2, ADR 0036). Commands and layout rules: `mobile/CLAUDE.md`.
+    - Tests: `flutter test` (from `mobile/`). Neither the `tests` gate nor CI runs them yet; adding `flutter analyze` and `flutter test` to the `sdlc-commands` block and CI is an owner action.
+    - Pitfall: the app fails at startup when the `--flavor` and the `--dart-define-from-file` config name different environments, or when a config key is missing. Only the `dev` flavor builds were verified; base iOS configurations and the `Runner` scheme are unflavored, and release builds still use debug signing.
   - `web/`: static public pages (privacy policy, account deletion, support, index) and one local `styles.css`; no build step, scripts or external resources (story 9-4). See `web/README.md`.
     - Tests: `python3 -m unittest discover -s web/tests -t web -v` (from the repo root). The `tests` gate runs them (`sdlc-commands` block below); CI does not yet.
     - `support@simian.example` is a placeholder; the owner must supply the real address before story 12-2 publishes the pages.

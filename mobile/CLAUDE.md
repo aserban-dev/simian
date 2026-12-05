@@ -5,6 +5,7 @@ The Flutter app (iOS and Android). Flutter is pinned in `.fvmrc` (3.35.7); packa
 ## Commands
 
 - Get packages: `flutter pub get`
+- Format check: `dart format --set-exit-if-changed .` (C-M1)
 - Analyze: `flutter analyze` (expected: no issues)
 - Test: `flutter test` (in-memory Drift, no network, T-3)
 - Regenerate code after changing Drift tables: `dart run build_runner build --delete-conflicting-outputs`
@@ -14,6 +15,13 @@ The Flutter app (iOS and Android). Flutter is pinned in `.fvmrc` (3.35.7); packa
 - Run: `flutter run --flavor dev --dart-define-from-file=config/dev.json`
 
 Replace `dev` with `staging` or `prod`. The flavor and the config file must name the same environment; the app fails at startup otherwise.
+
+## Known pitfalls
+
+- Always pass `--flavor`. The base iOS `Debug`/`Release`/`Profile` configurations and the `Runner` scheme are unflavored and use the prod bundle id; a build without a flavor has an empty display name and fails at startup.
+- Release builds of every flavor still use the debug signing config, and only the debug and profile Android manifests declare `INTERNET`. Both are deferred to later stories (1-3/1-6 and a release story).
+- Only the `dev` flavor has been built on each platform; `staging` and `prod` builds are not yet verified.
+- No gate or CI runs `flutter analyze` or `flutter test` yet. Run them yourself before you push.
 
 ## Flavors and config (AD-1)
 
