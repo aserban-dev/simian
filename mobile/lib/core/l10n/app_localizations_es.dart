@@ -22,4 +22,7 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get tabProfile => 'Perfil';
+
+  @override
+  String get logoLabel => 'Logotipo de Simian';
 }

@@ -19,5 +19,9 @@
   "tabProfile": "Profile",
   "@tabProfile": {
     "description": "Navigation tab for the profile and settings."
+  },
+  "logoLabel": "Simian logo",
+  "@logoLabel": {
+    "description": "Screen reader label of the Simian logo (a monkey peeking over a shopping basket)."
   }
 }

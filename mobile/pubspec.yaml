@@ -27,3 +27,21 @@ dev_dependencies:
 flutter:
   generate: true
   uses-material-design: true
+  # assets/brand/peek.svg is source artwork, not bundled: the app draws the
+  # logo with SimianLogo (assets/brand/README.md).
+  # Bundled static instances, licences beside them (assets/fonts/*/OFL.txt).
+  fonts:
+    - family: Fredoka
+      fonts:
+        - asset: assets/fonts/fredoka/Fredoka-Medium.ttf
+          weight: 500
+        - asset: assets/fonts/fredoka/Fredoka-SemiBold.ttf
+          weight: 600
+    - family: Nunito
+      fonts:
+        - asset: assets/fonts/nunito/Nunito-Regular.ttf
+          weight: 400
+        - asset: assets/fonts/nunito/Nunito-Bold.ttf
+          weight: 700
+        - asset: assets/fonts/nunito/Nunito-ExtraBold.ttf
+          weight: 800
