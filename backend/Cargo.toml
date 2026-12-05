@@ -1,0 +1,25 @@
+[workspace]
+resolver = "3"
+members = ["crates/domain", "crates/store", "crates/integrations", "crates/api", "crates/seed"]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.100"
+publish = false
+
+[workspace.dependencies]
+simian-domain = { path = "crates/domain" }
+simian-store = { path = "crates/store" }
+simian-integrations = { path = "crates/integrations" }
+
+axum = "0.8.9"
+serde_json = "1.0.154"
+sqlx = { version = "0.9.1", default-features = false, features = ["runtime-tokio", "tls-rustls", "postgres", "migrate", "macros"] }
+time = { version = "0.3.55", features = ["formatting", "macros"] }
+tokio = { version = "1.54.1", features = ["macros", "rt-multi-thread", "net", "time", "signal"] }
+tower = { version = "0.5.3", features = ["util"] }
+tracing = "0.1"
+tracing-subscriber = { version = "0.3.23", default-features = false, features = ["std", "registry", "fmt"] }
+uuid = { version = "1.29.3", features = ["v7"] }
+http-body-util = "0.1.5"

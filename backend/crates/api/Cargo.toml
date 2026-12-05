@@ -1,0 +1,23 @@
+[package]
+name = "simian-api"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+
+[dependencies]
+simian-domain.workspace = true
+simian-store.workspace = true
+simian-integrations.workspace = true
+axum.workspace = true
+serde_json.workspace = true
+time.workspace = true
+tokio.workspace = true
+tracing.workspace = true
+tracing-subscriber.workspace = true
+uuid.workspace = true
+
+[dev-dependencies]
+http-body-util.workspace = true
+sqlx.workspace = true
+tower.workspace = true

@@ -1,0 +1,133 @@
+//! HTTP API: router, probes, request logging and startup.
+
+pub mod config;
+pub mod telemetry;
+
+use std::time::{Duration, Instant};
+
+use axum::Router;
+use axum::extract::{MatchedPath, Request, State};
+use axum::http::{StatusCode, header};
+use axum::middleware::{self, Next};
+use axum::response::{IntoResponse, Response};
+use axum::routing::get;
+use simian_store::PgPool;
+use tracing::{error, info, warn};
+use uuid::Uuid;
+
+use crate::config::Config;
+
+// Declared per AD-1 so the dependency direction is fixed before code uses them.
+use simian_domain as _;
+use simian_integrations as _;
+
+#[derive(Clone)]
+pub struct AppState {
+    pub pool: PgPool,
+    /// Timeout of each DB call (C-8).
+    pub db_timeout: Duration,
+}
+
+/// Builds the router with the probes and the request-log middleware.
+pub fn app(state: AppState) -> Router {
+    Router::new()
+        .route("/healthz", get(healthz))
+        .route("/readyz", get(readyz))
+        .route_layer(middleware::from_fn(log_request))
+        .with_state(state)
+}
+
+/// Why startup stopped; `code` goes to the `error_code` log field.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum StartupError {
+    Connect,
+    Migration,
+}
+
+impl StartupError {
+    pub fn code(self) -> &'static str {
+        match self {
+            StartupError::Connect => "db_connect_failed",
+            StartupError::Migration => "migration_failed",
+        }
+    }
+}
+
+/// Upper bound for applying all pending migrations, lock wait included (C-8).
+pub const MIGRATION_TIMEOUT: Duration = Duration::from_secs(300);
+
+/// Connects to the database and applies pending migrations under the advisory lock.
+pub async fn prepare(config: &Config) -> Result<AppState, StartupError> {
+    let fail = |e: StartupError| {
+        error!(event = "startup_failed", error_code = e.code());
+        e
+    };
+    let pool = simian_store::connect(&config.database_url, config.db_timeout)
+        .map_err(|_| fail(StartupError::Connect))?;
+    simian_store::ping(&pool, config.db_timeout)
+        .await
+        .map_err(|_| fail(StartupError::Connect))?;
+    simian_store::migrate(&pool, MIGRATION_TIMEOUT)
+        .await
+        .map_err(|_| fail(StartupError::Migration))?;
+    info!(event = "migrations_applied");
+    Ok(AppState {
+        pool,
+        db_timeout: config.db_timeout,
+    })
+}
+
+async fn healthz() -> StatusCode {
+    StatusCode::OK
+}
+
+async fn readyz(State(state): State<AppState>) -> Response {
+    match simian_store::ping(&state.pool, state.db_timeout).await {
+        Ok(()) => StatusCode::OK.into_response(),
+        Err(e) => {
+            warn!(event = "readiness_failed", error_code = e.code());
+            problem(
+                StatusCode::SERVICE_UNAVAILABLE,
+                "unavailable",
+                "Service Unavailable",
+            )
+        }
+    }
+}
+
+/// An `application/problem+json` error body `{type, title, status, code}`.
+fn problem(status: StatusCode, code: &str, title: &str) -> Response {
+    let body = serde_json::json!({
+        "type": "about:blank",
+        "title": title,
+        "status": status.as_u16(),
+        "code": code,
+    });
+    (
+        status,
+        [(header::CONTENT_TYPE, "application/problem+json")],
+        body.to_string(),
+    )
+        .into_response()
+}
+
+/// Logs one `http_request` line per routed request; `route` is the `MatchedPath` template.
+async fn log_request(request: Request, next: Next) -> Response {
+    let start = Instant::now();
+    let method = request.method().clone();
+    let route = request
+        .extensions()
+        .get::<MatchedPath>()
+        .map(|p| p.as_str().to_owned());
+    let response = next.run(request).await;
+    info!(
+        target: "simian_api::http",
+        event = "http_request",
+        request_id = %Uuid::now_v7(),
+        route = route.as_deref().unwrap_or("unmatched"),
+        method = method.as_str(),
+        status = response.status().as_u16(),
+        duration_ms = u64::try_from(start.elapsed().as_millis()).unwrap_or(u64::MAX),
+    );
+    response
+}
