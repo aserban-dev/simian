@@ -1,6 +1,6 @@
 # 0047. Put the shared ACR in its own root and keep every secret out of Terraform state
 
-- **Status:** Proposed
+- **Status:** Proposed; the shared-ACR root is superseded by [0048](0048-one-prod-environment-on-shared-creative-sounds-resources.md), which keeps secrets out of state and the OIDC identities in `bootstrap`
 - **Date:** 2026-12-05
 - **Deciders:** Pacala (DevOps); Loredan (Architect) and the owner to accept
 - **Stage / story:** stage infra, run 20261205-190841-full

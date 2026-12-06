@@ -181,7 +181,7 @@ As the developer team, I want the Flutter app skeleton with flavors and core ser
 
 **Acceptance Criteria:**
 
-- AC-1: Flavors `ios`/`android` × `dev`/`staging`/`prod` build, each reading `config/<env>.json` via `--dart-define-from-file`; no environment value is compiled into another (FR-65.AC-1).
+- AC-1: Flavors `ios`/`android` × `dev`/`staging`/`prod` build (since spec v0.7 only `dev` and `prod` are needed; `staging` is removed by a follow-up), each reading `config/<env>.json` via `--dart-define-from-file`; no environment value is compiled into another (FR-65.AC-1).
 - AC-2: `core/` holds api, store (Drift with `catalogue` and `user` scopes, AD-11), config, errors, l10n and `ui/adaptive`; `go_router` owns navigation; Riverpod holds state.
 - AC-3: Strings live only in ARB files for English and Spanish, with English fallback; a test fails on a hard-coded user-facing string (NFR-L1).
 - AC-4: The four-tab shell (Shop, Basket, Orders, Profile) exists (UX-DR2).
@@ -1336,24 +1336,25 @@ As a developer, I want quick placeholder data in dev only.
 
 Pacala (DevOps) defines every environment in Terraform, ships the API from GitHub Actions and gives the owner day-2 playbooks. Only the owner runs `terraform apply` and real playbooks (I-2).
 
-### Story 12.1: Terraform Azure modules and environments
+### Story 12.1: Terraform for Simian on the shared Creative Sounds resources
 
 ```yaml
 key: 12-1-terraform-azure
-title: Terraform bootstrap, modules and dev/staging/prod environments on Azure
+title: Rework Terraform to one prod root on the shared Creative Sounds resources
 depends_on: [1-1-backend-scaffold]
 touches: [terraform/, terraform/CLAUDE.md]
 sources: [management.azure.com]
 ```
 
-As the owner, I want every Azure resource in code, so that environments are reproducible (FR-66).
+As the owner, I want Simian's Azure resources in code next to Creative Sounds without touching it (FR-66, ADR 0048).
 
 **Acceptance Criteria:**
 
-- AC-1: Modules `api`, `database`, `registry`, `keyvault`, `observability` define the resources of FR-66.AC-1 per AD-17 in `westeurope`, one resource group per environment.
-- AC-2: `api_replicas` (default 1) sets min and max (FR-66.AC-2); probes `/healthz` and `/readyz`.
-- AC-3: PostgreSQL B1ms requires TLS with the firewall per AD-17; Key Vault is read through a user-assigned managed identity (NFR-S2).
-- AC-4: `bootstrap/` defines state storage with lease locking; `terraform plan` succeeds per environment (FR-66.AC-3).
+- AC-1: The Terraform merged in PR #24 is reworked to ADR 0048: the roots `envs/dev`, `envs/staging`, `envs/shared` and the `registry` module are removed; the roots are `bootstrap/` and `envs/prod/`; `AGENTS.md` `terraform_plan` commands are updated through an owner PR.
+- AC-2: `cs-dev-rg`, `csdevpg`, `cs-dev-cae`, `creativesounds-dev-kv`, `creativesoundsacr`, `cs-dev-vnet` and `creativesoundstfstate` are `data` sources only; a test or check fails if any of them is a managed `resource`.
+- AC-3: Simian owns the `simian` database on `csdevpg`, the container app `simian-api` in `cs-dev-cae` (`api_replicas` default 1 sets min and max, FR-66.AC-2; probes `/healthz` and `/readyz`), its identity `simian-api-id` with AcrPull on `creativesoundsacr` and Key Vault Secrets User per `simian-*` secret, all tagged `project=simian`, `env=prod` (I-8); no PostgreSQL firewall rule (private endpoint).
+- AC-4: The backend is `azurerm` in container `simian-tfstate` of `creativesoundstfstate`, key `prod.tfstate`; `bootstrap/` creates that container and the OIDC identities; `terraform fmt`, `validate` and `plan` succeed (FR-66.AC-3).
+- AC-5: Log Analytics and every alert rule are behind `enable_log_analytics` (default `false`); `terraform/CLAUDE.md` documents the owner's `cs-dev-cae` log-destination step for when it is turned on, and the VPN requirement for secret values and Ansible.
 
 ### Story 12.2: Edge, CDN domain and web pages hosting
 
@@ -1394,7 +1395,7 @@ As the developer team, I want every product change checked in CI under the aggre
 
 ```yaml
 key: 12-4-deploy-workflows
-title: Build API image, push by digest to ACR, deploy dev automatically and staging/prod on approval
+title: Build API image, push to the shared ACR and deploy prod by digest on approval
 depends_on: [12-1-terraform-azure, 12-3-ci-product-jobs]
 touches: [.github/workflows/deploy.yml, backend/Dockerfile]
 sources: [management.azure.com]
@@ -1404,9 +1405,9 @@ As the owner, I want merges to `main` deployed safely.
 
 **Acceptance Criteria:**
 
-- AC-1: Images are tagged with the git SHA and deployed by digest via GitHub OIDC (AD-17).
-- AC-2: `dev` deploys automatically; `staging` and `prod` wait for manual environment approval (I-7).
-- AC-3: Mobile flavor builds per environment are produced as artifacts with no value crossing environments (FR-65.AC-1).
+- AC-1: Images go to `creativesoundsacr` as `simian/api`, tagged with the git SHA and deployed by digest via GitHub OIDC (AD-17).
+- AC-2: `prod` deploys after a merge to `main` behind a manual environment approval (I-7); there is no other Azure environment.
+- AC-3: Mobile flavor builds for `dev` and `prod` are produced as artifacts with no value crossing environments (FR-65.AC-1).
 
 ### Story 12.5: Alert rules
 
@@ -1423,6 +1424,7 @@ As the owner, I want to be mailed when a system is blocked or a deletion is over
 **Acceptance Criteria:**
 
 - AC-1: One rule per `alerts` event (`external_system_blocked`, `external_system_throttled`, `firebase_deletion_overdue`, `job_stuck`); a test ties the rules to the enum (AD-19).
+- AC-2: All rules and the workspace are created only when `enable_log_analytics = true` (default `false`, ADR 0048); with the flag off, `terraform plan` creates none of them.
 
 ### Story 12.6: Backup and restore playbooks
 
@@ -1439,8 +1441,8 @@ As the owner, I want backups proven restorable before launch (NFR-R3).
 **Acceptance Criteria:**
 
 - AC-1: Playbooks back up to Azure storage with 30-day retention, restore into a new or existing database and run a restore test (FR-67.AC-1).
-- AC-2: One inventory per environment, schedule and retention variables, `--check` where supported; `ansible-lint` and `--syntax-check` pass (FR-67.AC-6).
-- AC-3: Playbooks use only Azure APIs and PostgreSQL, never SSH; no secret in repo, inventories or logs (FR-67.AC-7).
+- AC-2: One inventory, `prod`, schedule and retention variables, `--check` where supported; `ansible-lint` and `--syntax-check` pass (FR-67.AC-6). Playbooks act only on the `simian` database on `csdevpg`, its roles and `simian-*` secrets, never on Creative Sounds' database `cs`.
+- AC-3: Playbooks use only Azure APIs and PostgreSQL over the owner's VPN into `cs-dev-vnet`, never SSH; no secret in repo, inventories or logs (FR-67.AC-7).
 
 ### Story 12.7: Database roles and password rotation playbooks
 
@@ -1457,7 +1459,7 @@ As the owner, I want read-only users and password rotation without downtime.
 **Acceptance Criteria:**
 
 - AC-1: Create, list and remove read-only roles limited to named tables (FR-67.AC-2).
-- AC-2: Rotate app and read-only passwords, write them to Key Vault and refresh the container app with no downtime (FR-67.AC-3).
+- AC-2: Rotate app and read-only passwords, write them to the `simian-*` secrets in Key Vault and refresh the container app with no downtime (FR-67.AC-3).
 
 ### Story 12.8: TLS and Key Vault rotation playbooks
 

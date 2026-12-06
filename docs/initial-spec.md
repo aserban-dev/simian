@@ -1,7 +1,7 @@
 # Simian: initial specification
 
 **App name:** Simian
-**Version:** 0.6
+**Version:** 0.7
 **Date:** 5 December 2026
 **Status:** approved by the owner on 5 December 2026. This file is the input to stage 1 (Pompiliu (Analyst), product brief).
 
@@ -14,6 +14,8 @@
 **Changes from 0.4:** tip implementation details (§21.3, §21.5, §22): fixed product IDs on both stores, prices shown from the store, purchase listener from app launch, pending purchases, the 3-day Android consume deadline, review submission and testing setup, and the store privacy declaration for tips.
 
 **Changes from 0.5:** Sign in with Apple is iOS-only and is revoked on the device through Firebase; the backend holds no Apple token (§3.4, ADR 0046). The tip product IDs are no longer listed as per-environment configuration (§2.1); they are fixed in §21.3.
+
+**Changes from 0.6:** one Azure environment, `prod` (§2.1, §2.3, §2.5). Simian reuses the Creative Sounds resources in the subscription (resource group, PostgreSQL server, Container Apps environment, Key Vault, container registry, Terraform state storage) and adds only its own database, container app, `simian-*` secrets and a dedicated state container `simian-tfstate`; it never changes the shared resources (§2.3, owner decision 6 December 2026).
 
 ---
 
@@ -57,7 +59,7 @@ No real money moves for purchases. No real cards are stored. No goods are shippe
 
 ### 2.1 Build flavors
 
-Two flavors, `ios` and `android`, plus environment configuration (`dev`, `staging`, `prod`) for API base URL, Firebase project and Maps API key. The tip product IDs are not per environment: they are fixed in §21.3 and identical everywhere.
+Two flavors, `ios` and `android`, plus environment configuration for API base URL, Firebase project and Maps API key: `prod` (the Azure environment, §2.3) and `dev` (a local backend on the developer's machine; no Azure resources). The tip product IDs are not per environment: they are fixed in §21.3 and identical everywhere.
 
 ### 2.2 API contract
 
@@ -66,10 +68,26 @@ The API is contract-first: an OpenAPI document is written first and both the Rus
 ### 2.3 Deployment and infrastructure
 
 - **Target:** the Rust backend is packaged as a container image and deployed to **Azure Container Apps** in the Azure subscription **`CREATIVE-SOUNDS`** (ID `70368780-188c-47cf-b9f8-5263c0cfa9dd`).
-- **Replicas:** **1 replica** by default. The count is a Terraform input variable (for example `api_replicas`, default `1`), so it can be changed per environment without code changes. Minimum and maximum replicas are both set from it unless the architecture adds autoscaling later.
-- **IaC:** **Terraform** defines every Azure resource: resource group, Container Apps environment, the container app, the container registry, PostgreSQL, Azure Key Vault (secrets, keys and certificates), and logging. Nothing is created by hand in the portal.
+- **One environment:** Simian has a single Azure environment, **`prod`**. There is no Azure `dev` or `staging`; development and tests run locally and in CI.
+- **Shared resources (owner decision, 6 December 2026):** the subscription already hosts the Creative Sounds app. Simian **reuses** its resources and adds only its own items to them. It creates no resource group, PostgreSQL server, Container Apps environment, Key Vault, container registry or state storage account of its own.
+
+| Existing resource (Creative Sounds) | Name | Simian adds |
+|---|---|---|
+| Resource group | `cs-dev-rg` (region `westeurope`) | Simian's own resources below go into this group |
+| PostgreSQL Flexible Server 16 (Burstable `Standard_B1ms`, private endpoint, public access disabled, password auth) | `csdevpg` | A new database `simian` and Simian's own database roles. The existing database `cs` is never touched |
+| Container Apps environment (Consumption profile, VNet-integrated) | `cs-dev-cae` | A new container app for the Simian API, 1 replica |
+| Key Vault (RBAC authorization, private endpoint, public access disabled) | `creativesounds-dev-kv` | New secrets, all named with the prefix `simian-` |
+| Container registry (Basic, admin user disabled) | `creativesoundsacr` (`creativesoundsacr.azurecr.io`) | Simian image repositories, for example `simian/api` |
+| Terraform remote state: storage account in `cs-tfstate-rg` | `creativesoundstfstate` (existing containers `tfstate` and `medai-tfstate`) | A dedicated blob container **`simian-tfstate`** for Simian's state |
+| Log Analytics workspace | none exists | See "Logs and alerts" below |
+
+- **Ownership rule:** Simian's Terraform reads the shared resources only as `data` sources and never creates, changes, imports or destroys them. Simian's state holds only Simian's own resources (the `simian` database, the container app and its identity, role assignments scoped to Simian, `simian-*` secrets, Simian alerts). A `terraform destroy` of Simian must leave Creative Sounds untouched.
+- **Private networking:** PostgreSQL and Key Vault accept traffic only through private endpoints in `cs-dev-vnet`. Anything that writes Key Vault secrets or connects to the database (Terraform for secret values, Ansible, migrations from outside the app) must run from inside that network (for example over the existing VPN) or use a path the architecture defines. Migrations at API startup run inside the environment and are not affected.
+- **Logs and alerts (deferred, owner decision 6 December 2026):** the shared Container Apps environment has no log destination and the subscription has no Log Analytics workspace. The Terraform includes a Log Analytics workspace and the alert rules behind a flag that is **off** (`enable_log_analytics = false`); nothing of it is deployed now. When the owner turns it on, the owner also points `cs-dev-cae`'s logs at that workspace (Creative Sounds' logs then flow there too). Until then, monitoring is the scheduled `/readyz` health check. Any change to a shared resource is made by the owner only.
+- **Replicas:** **1 replica** by default. The count is a Terraform input variable (for example `api_replicas`, default `1`). Minimum and maximum replicas are both set from it unless the architecture adds autoscaling later.
+- **IaC:** **Terraform** defines every resource Simian owns. Nothing Simian owns is created by hand in the portal. The bootstrap of the state container `simian-tfstate` is the only owner step outside the main configuration.
 - **Who does what:** Pacala (DevOps) writes the Terraform and runs `terraform plan` only. Applying the plan is done by the owner (repo policy: agents never run `terraform apply` or `destroy`).
-- **Decided at stage 4 by Loredan (Architect), each in an ADR:** the PostgreSQL offering inside the subscription, the container registry, where Terraform state is stored, the region, and how secrets reach the container app.
+- **Recorded in ADR 0048**, which replaces the earlier per-environment design of ADR 0041 (own resource group, server, environment, Key Vault and registry per environment).
 
 ### 2.4 Repository layout
 
@@ -97,11 +115,11 @@ Terraform creates the Azure resources (§2.3); **Ansible** runs the recurring op
 | **Database password rotation** | Rotate the application's and the read-only users' database passwords, write the new values to Azure Key Vault, and restart or refresh the container app so it picks them up without downtime |
 | **TLS certificate rotation** | Renew or replace the API's TLS certificates and update the Container Apps custom domain binding; report certificates close to expiry |
 | **Key Vault secret and key rotation** | Rotate secrets and keys held in Key Vault (database credentials, third-party API keys where the provider allows it), keep the previous version until the app has switched, then disable it |
-| **Related** | An inventory per environment (`dev`, `staging`, `prod`), variables for schedules and retention, and a dry-run (`--check`) mode where the modules support it |
+| **Related** | One inventory, `prod` (§2.3), variables for schedules and retention, and a dry-run (`--check`) mode where the modules support it. Playbooks act only on Simian's database `simian`, its roles and its `simian-*` secrets, never on Creative Sounds' |
 
 Rules:
 
-- Ansible connects to Azure APIs and to PostgreSQL only; it does not SSH into hosts (there are none: the API runs on Container Apps).
+- Ansible connects to Azure APIs and to PostgreSQL only; it does not SSH into hosts (there are none: the API runs on Container Apps). PostgreSQL and Key Vault are private (§2.3), so playbooks run from inside `cs-dev-vnet` (for example over the existing VPN).
 - Secrets come from Key Vault at run time; none are stored in the repo, in inventories or in logs (`docs/standards/coding.md` C-4).
 - Agents write the playbooks and check them with `ansible-lint` and `ansible-playbook --syntax-check`. **Only the owner runs playbooks against a real environment**, the same as `terraform apply`.
 - Whether rotations run on a schedule (for example from GitHub Actions) or by hand is decided at stage 4 by Loredan (Architect) in an ADR, together with the backup retention and the rotation intervals.

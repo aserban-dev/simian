@@ -1,6 +1,6 @@
 # 0041. Host each environment in its own Azure resource group: Container Apps, PostgreSQL Flexible Server, ACR, Key Vault and Log Analytics
 
-- **Status:** Accepted
+- **Status:** Superseded by [0048](0048-one-prod-environment-on-shared-creative-sounds-resources.md)
 - **Date:** 2026-12-05
 - **Deciders:** Loredan (Architect)
 - **Stage / story:** stage 4
