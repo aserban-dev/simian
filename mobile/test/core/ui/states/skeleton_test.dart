@@ -65,6 +65,22 @@ void main() {
     expect(tester.hasRunningAnimations, isFalse);
   });
 
+  testWidgets('FR-42.AC-6 a null width fills a loose parent width', (
+    tester,
+  ) async {
+    await pumpState(
+      tester,
+      const SizedBox(
+        width: 180,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [SkeletonBlock(height: 14)],
+        ),
+      ),
+    );
+    expect(tester.getSize(find.byType(SkeletonBlock)), const Size(180, 14));
+  });
+
   testWidgets('FR-42.AC-6 skeletons are hidden from screen readers', (
     tester,
   ) async {

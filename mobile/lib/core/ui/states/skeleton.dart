@@ -15,7 +15,8 @@ class SkeletonBlock extends StatefulWidget {
     this.radius = SimianRadii.sm,
   });
 
-  /// Null fills the parent's constraint in that direction.
+  /// Null height fills a tight parent constraint (or is zero under a loose
+  /// one); null width fills the parent's maximum width, which must be bounded.
   final double? height;
   final double? width;
   final double radius;
@@ -33,10 +34,14 @@ class _SkeletonBlockState extends State<SkeletonBlock>
     duration: SkeletonBlock.period,
   );
 
+  /// Set from `MediaQuery.disableAnimationsOf` in [didChangeDependencies].
+  bool _still = false;
+
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    if (MediaQuery.disableAnimationsOf(context)) {
+    _still = MediaQuery.disableAnimationsOf(context);
+    if (_still) {
       _controller.stop();
     } else if (!_controller.isAnimating) {
       _controller.repeat();
@@ -53,14 +58,13 @@ class _SkeletonBlockState extends State<SkeletonBlock>
   Widget build(BuildContext context) {
     final base = context.palette.surfaceSunken;
     final highlight = Color.lerp(base, context.palette.surfaceBase, 0.6)!;
-    final still = MediaQuery.disableAnimationsOf(context);
     return ExcludeSemantics(
       child: SizedBox(
         height: widget.height,
-        width: widget.width,
+        width: widget.width ?? double.infinity,
         child: ClipRRect(
           borderRadius: BorderRadius.circular(widget.radius),
-          child: still
+          child: _still
               ? ColoredBox(color: base)
               : AnimatedBuilder(
                   animation: _controller,

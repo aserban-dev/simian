@@ -40,13 +40,15 @@ void main() {
     });
 
     test(
-      'unknown code, no body, non-JSON body and non-Dio errors → unknown',
+      'unknown code, no body, non-JSON body (4xx) and non-Dio errors → unknown',
       () {
-        expect(appErrorCodeOf(_bad({'code': 'teapot'})), AppErrorCode.unknown);
-        expect(appErrorCodeOf(_bad(null)), AppErrorCode.unknown);
-        expect(appErrorCodeOf(_bad('<html>oops</html>')), AppErrorCode.unknown);
-        expect(appErrorCodeOf(_bad({'code': 42})), AppErrorCode.unknown);
-        expect(appErrorCodeOf(_bad([1, 2])), AppErrorCode.unknown);
+        AppErrorCode of4xx(Object? body) =>
+            appErrorCodeOf(_bad(body, status: 418));
+        expect(of4xx({'code': 'teapot'}), AppErrorCode.unknown);
+        expect(of4xx(null), AppErrorCode.unknown);
+        expect(of4xx('<html>oops</html>'), AppErrorCode.unknown);
+        expect(of4xx({'code': 42}), AppErrorCode.unknown);
+        expect(of4xx([1, 2]), AppErrorCode.unknown);
         expect(appErrorCodeOf(StateError('boom')), AppErrorCode.unknown);
         expect(appErrorCodeOf('text'), AppErrorCode.unknown);
         expect(
@@ -55,6 +57,25 @@ void main() {
         );
       },
     );
+
+    test('a 5xx without a known problem code is a backend error', () {
+      for (final status in [500, 502, 503, 504]) {
+        expect(
+          appErrorCodeOf(_bad('<html>Bad Gateway</html>', status: status)),
+          AppErrorCode.unavailable,
+        );
+      }
+      expect(appErrorCodeOf(_bad(null, status: 503)), AppErrorCode.unavailable);
+      expect(
+        appErrorCodeOf(_bad({'code': 'teapot'}, status: 502)),
+        AppErrorCode.unavailable,
+      );
+      // A known code still wins over the status.
+      expect(
+        appErrorCodeOf(_bad({'code': 'rate_limited'}, status: 503)),
+        AppErrorCode.rateLimited,
+      );
+    });
 
     test('a connection error is offline unless the device is online', () {
       final e = DioException.connectionError(

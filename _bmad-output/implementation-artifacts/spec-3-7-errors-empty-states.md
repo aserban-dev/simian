@@ -2,7 +2,7 @@
 title: 'Story 3.7: core/errors mapper, inline error panels, mascot empty states and skeletons'
 type: 'feature'
 created: '2026-12-06'
-status: 'in-review'
+status: 'done'
 baseline_revision: '33bca05a65c5efeb950a61e662ed50ce7ed359b4'
 review_loop_iteration: 0
 followup_review_recommended: false
@@ -73,7 +73,17 @@ deferred: []
 
 ## Spec Change Log
 
+- Round 2: I/O matrix gains "5xx without a known problem code → `unavailable` (backend-error copy)" (CR-2).
+
 ## Review Triage Log
+
+Round 2 (stage 7 review of r1, 99ee3f9):
+- Gate blocker `code_review-outcome` (AD-16): the reviewer's own probe file `mobile/test/zz_tmp_review_probe_test.dart` was never committed and is not in the tree; nothing to change in code.
+- CR-1 (major, fixed): `SkeletonBlock` with a null width now fills the parent's maximum width (`width ?? double.infinity`), so the first `ProductCardSkeleton` title bar is visible; test `a null width fills a loose parent width`.
+- CR-2 (major, fixed): a 5xx response without a known problem code (for example an HTML 502) maps to `AppErrorCode.unavailable` (backend-error copy); a known code still wins. Matrix test added.
+- CR-3 (minor, fixed): `SkeletonBlock` decides Reduce Motion once, in `didChangeDependencies` (`_still`).
+- CL-2 (minor, fixed): the error icon size is `ErrorPanel.iconSize`.
+- CL-1 (minor, deferred): spinners on home, subcategory and product detail screens are outside this story's scope; a later story converts them to skeletons.
 
 ## Design Notes
 
@@ -89,6 +99,8 @@ Offline vs unreachable without a connectivity service: a `connectionError` (DNS/
 
 ## Auto Run Result
 
-Status: in-review
+Status: done (round 2: review findings CR-1, CR-2, CR-3, CL-2 fixed; `flutter analyze` no issues, `flutter test` 219 passed)
+
+Round 1: in-review
 Implemented and verified: `dart format` clean, `flutter analyze` no issues, `flutter test` all passed (205 tests), I/O matrix rows covered by `test/core/errors/error_mapper_test.dart` and `test/core/ui/states/error_panel_test.dart`.
 The build-auto review step (step-04) did not run because the run's USD budget was nearly used up; the stage 7 reviews (Filofteia (Code Reviewer), Veronel (Security & Compliance)) cover it.

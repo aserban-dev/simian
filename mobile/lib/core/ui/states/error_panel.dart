@@ -33,6 +33,9 @@ class ErrorPanel extends ConsumerWidget {
   /// The route "Go to Home" opens.
   static const homeRoute = '/shop';
 
+  /// Size of the error icon above the message.
+  static const iconSize = 40.0;
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
@@ -49,7 +52,7 @@ class ErrorPanel extends ConsumerWidget {
         children: [
           Icon(
             Icons.error_outline,
-            size: 40,
+            size: iconSize,
             color: context.palette.danger,
             semanticLabel: l10n.errorIconLabel,
           ),

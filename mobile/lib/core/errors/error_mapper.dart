@@ -7,7 +7,8 @@ import 'app_error_code.dart';
 
 /// Maps any thrown [error] to an [AppErrorCode] (AD-12). Never throws.
 ///
-/// A problem+json response maps by its `code`. Without a connectivity service
+/// A problem+json response maps by its `code`; a 5xx without a known code
+/// maps to [AppErrorCode.unavailable]. Without a connectivity service
 /// a `connectionError` is taken as no internet and a timeout as an unreachable
 /// backend; [deviceOnline], when known, overrides that guess.
 AppErrorCode appErrorCodeOf(Object error, {bool? deviceOnline}) {
@@ -25,7 +26,16 @@ AppErrorCode appErrorCodeOf(Object error, {bool? deviceOnline}) {
           ? AppErrorCode.offline
           : AppErrorCode.unreachable;
     case DioExceptionType.badResponse:
-      return AppErrorCode.fromProblemCode(_problemCode(error.response?.data));
+      final code = AppErrorCode.fromProblemCode(
+        _problemCode(error.response?.data),
+      );
+      // A 5xx without a known problem code (for example an HTML 502 from a
+      // proxy) is still a backend error.
+      if (code == AppErrorCode.unknown &&
+          (error.response?.statusCode ?? 0) >= 500) {
+        return AppErrorCode.unavailable;
+      }
+      return code;
     case DioExceptionType.transformTimeout:
     case DioExceptionType.badCertificate:
     case DioExceptionType.cancel:
