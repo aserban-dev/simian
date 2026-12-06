@@ -69,10 +69,10 @@ fn ac1_credit_page_has_sources_creators_links_and_next_cursor() {
 }
 
 #[test]
-fn ac1_credits_is_list_credits_pending_story_10_2() {
+fn ac1_credits_is_list_credits_served_by_story_10_2() {
     let op = &contract()["paths"]["/credits"]["get"];
     assert_eq!(op["operationId"], "listCredits");
-    assert_eq!(op["x-simian-pending"], "10-2-credits-api");
+    assert!(op["x-simian-pending"].is_null(), "served by story 10-2");
     let path = &contract()["paths"]["/credits"];
     let methods: Vec<&String> = path.as_object().expect("path item").keys().collect();
     assert_eq!(methods, ["get"], "read-only endpoint");

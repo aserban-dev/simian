@@ -276,7 +276,6 @@ paths:
       operationId: listCredits
       summary: One page of image credits, with the distinct sources and licences
       security: []
-      x-simian-pending: 10-2-credits-api
       parameters:
         - name: cursor
           in: query
