@@ -21,6 +21,8 @@ terraform -chdir=terraform/envs/<env> plan
 
 Commit `.terraform.lock.hcl`. Never commit state, plans or `.tfvars` (see `.gitignore`).
 
+CI job `terraform` in `.github/workflows/ci.yml` (story 12-3) runs `fmt -check`, then `init -backend=false -input=false -lockfile=readonly` and `validate` on `bootstrap` and every `envs/*` root, with the version pinned as in `terraform.yml`. Pitfall: `-lockfile=readonly` fails when a provider change is not in the committed `.terraform.lock.hcl`, so run `init` locally and commit the lock file in the same PR. A new root under `envs/` is picked up automatically.
+
 ## Inputs (never secrets)
 
 `TF_VAR_tenant_id`, `TF_VAR_owner_email`, `TF_VAR_owner_principal_id`, `TF_VAR_name_suffix` (a short unique suffix, the same in every root). Optional: `monthly_budget_eur`, `api_replicas`, `deploy_api`, `api_image` (digest-pinned), `api_env`, `database_allowed_ips`, `api_hostname`.
