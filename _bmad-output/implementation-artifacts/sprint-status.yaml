@@ -20,7 +20,7 @@ development_status:
   2-4-system-blocks-holds: done
   2-5-job-runner: done
   2-6-mobile-integration-gate: done
-  epic-2-retrospective: optional
+  epic-2-retrospective: done
   epic-3: in-progress
   3-1-contract-search: done
   3-2-search-api: backlog
@@ -61,7 +61,7 @@ development_status:
   7-3-mobile-push: backlog
   epic-7-retrospective: optional
   epic-8: in-progress
-  8-1-contract-wishlist-reviews: in-progress
+  8-1-contract-wishlist-reviews: done
   8-2-wishlist-api: backlog
   8-3-mobile-profile-wishlist: backlog
   8-4-reviews-api: backlog
@@ -75,14 +75,14 @@ development_status:
   9-4-public-web-pages: done
   epic-9-retrospective: optional
   epic-10: in-progress
-  10-1-contract-credits: review
+  10-1-contract-credits: in-progress
   10-2-credits-api: backlog
   10-3-info-screens: backlog
-  10-4-tip-purchase-listener: in-progress
+  10-4-tip-purchase-listener: done
   10-5-tip-sheet: backlog
   epic-10-retrospective: optional
   epic-11: in-progress
-  11-1-catalogue-generator: in-progress
+  11-1-catalogue-generator: done
   11-2-seeded-reviews: backlog
   11-3-image-pipeline: backlog
   11-4-seed-verify: backlog
