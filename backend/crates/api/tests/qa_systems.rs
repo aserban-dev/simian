@@ -202,3 +202,44 @@ fn story_2_4_ac4_only_the_seed_unblock_removes_a_block() {
         );
     }
 }
+
+// ---- AC-1/AC-2 with C-B2: one owning store module for the system tables ----
+
+#[test]
+fn story_2_4_ac2_system_tables_are_owned_only_by_store_systems() {
+    let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
+    let mut files = Vec::new();
+    for sub in [
+        "crates/domain/src",
+        "crates/store/src",
+        "crates/integrations/src",
+        "crates/api/src",
+        "crates/seed/src",
+    ] {
+        walk(&root.join(sub), &mut files);
+    }
+    let mut owners = std::collections::BTreeMap::<&str, Vec<String>>::new();
+    for f in &files {
+        let text = std::fs::read_to_string(f).unwrap().to_lowercase();
+        let rel = f
+            .strip_prefix(&root)
+            .unwrap()
+            .to_string_lossy()
+            .replace('\\', "/");
+        for table in ["system_holds", "system_blocks", "system_throttle_events"] {
+            if text.contains(table) {
+                owners.entry(table).or_default().push(rel.clone());
+            }
+        }
+    }
+    for table in ["system_holds", "system_blocks", "system_throttle_events"] {
+        let files = owners.get(table).cloned().unwrap_or_default();
+        assert!(!files.is_empty(), "{table} is never queried");
+        for f in &files {
+            assert!(
+                f.starts_with("crates/store/src/systems/"),
+                "{table} is named in {f}; C-B2 gives it one owner, store::systems"
+            );
+        }
+    }
+}
