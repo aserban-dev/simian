@@ -300,3 +300,137 @@ async fn ac4_reaper_handles_stuck_jobs_and_old_throttle_events(pool: PgPool) {
     let logs = String::from_utf8(buf.0.lock().unwrap().clone()).unwrap();
     assert!(logs.contains("job_stuck"), "{logs}");
 }
+
+#[sqlx::test(migrations = "../../migrations")]
+async fn ac1_jobs_table_has_the_spec_columns(pool: PgPool) {
+    let cols: Vec<(String, String)> = sqlx::query_as(
+        "SELECT column_name::text, is_nullable::text FROM information_schema.columns WHERE table_name = 'jobs'",
+    )
+    .fetch_all(&pool)
+    .await
+    .unwrap();
+    let cols: HashMap<String, String> = cols.into_iter().collect();
+    for (name, nullable) in [
+        ("kind", "NO"),
+        ("run_at", "NO"),
+        ("payload", "NO"),
+        ("attempts", "NO"),
+        ("state", "NO"),
+        ("claimed_at", "YES"),
+        ("user_id", "YES"),
+    ] {
+        assert_eq!(cols.get(name).map(String::as_str), Some(nullable), "{name}");
+    }
+}
+
+#[sqlx::test(migrations = "../../migrations")]
+async fn ac1_claim_returns_payload_and_user_id(pool: PgPool) {
+    let user = uuid::Uuid::from_u128(42);
+    let payload = serde_json::json!({"order": 7});
+    let with = enqueue(&pool, T, "firebase_delete_user", &payload, Some(user), 0.0)
+        .await
+        .unwrap();
+    let without = add(&pool, "marker_expire").await;
+    let claimed = claim_due(&pool, T, 10).await.unwrap();
+    let by_id: HashMap<i64, &ClaimedJob> = claimed.iter().map(|j| (j.id, j)).collect();
+    assert_eq!(by_id[&with].user_id, Some(user));
+    assert_eq!(by_id[&with].payload, payload);
+    assert_eq!(by_id[&with].attempts, 0);
+    assert_eq!(by_id[&without].user_id, None);
+}
+
+#[sqlx::test(migrations = "../../migrations")]
+async fn ac1_claimed_jobs_are_not_claimed_again(pool: PgPool) {
+    add(&pool, "marker_expire").await;
+    assert_eq!(claim_due(&pool, T, 10).await.unwrap().len(), 1);
+    assert!(claim_due(&pool, T, 10).await.unwrap().is_empty());
+}
+
+#[sqlx::test(migrations = "../../migrations")]
+async fn ac3_at_least_once_has_no_attempt_cap_and_backoff_caps_at_1h(pool: PgPool) {
+    let id = add(&pool, "marker_expire").await;
+    sqlx::query("UPDATE jobs SET attempts = 1000 WHERE id = $1")
+        .bind(id)
+        .execute(&pool)
+        .await
+        .unwrap();
+    runner(
+        &pool,
+        Some(Arc::new(Fixed(Outcome::Failed { retry_after: None }))),
+    )
+    .run_once()
+    .await
+    .unwrap();
+    let (state, attempts, delay) = row(&pool, id).await.unwrap();
+    assert_eq!((state.as_str(), attempts), ("pending", 1001));
+    assert!((3590.0..=3601.0).contains(&delay), "delay {delay}");
+}
+
+#[sqlx::test(migrations = "../../migrations")]
+async fn ac3_failure_hint_is_capped_at_1h(pool: PgPool) {
+    let id = add(&pool, "firebase_delete_user").await;
+    let hint = Outcome::Failed {
+        retry_after: Some(Duration::from_secs(5 * 3600)),
+    };
+    runner(&pool, Some(Arc::new(Fixed(hint))))
+        .run_once()
+        .await
+        .unwrap();
+    let (_, attempts, delay) = row(&pool, id).await.unwrap();
+    assert_eq!(attempts, 1);
+    assert!((3590.0..=3601.0).contains(&delay), "delay {delay}");
+}
+
+#[sqlx::test(migrations = "../../migrations")]
+async fn ac3_unavailable_at_most_once_job_is_claimed_again_without_spending_an_attempt(
+    pool: PgPool,
+) {
+    let id = add(&pool, "push_stage").await;
+    let r = runner(
+        &pool,
+        Some(Arc::new(Fixed(Outcome::Unavailable { retry_after: None }))),
+    );
+    for _ in 0..3 {
+        assert_eq!(r.run_once().await.unwrap(), 1);
+        let (state, attempts, _) = row(&pool, id).await.unwrap();
+        assert_eq!((state.as_str(), attempts), ("pending", 0));
+    }
+}
+
+#[sqlx::test(migrations = "../../migrations")]
+async fn ac4_reaper_ignores_pending_and_failed_jobs(pool: PgPool) {
+    let pending = add(&pool, "marker_expire").await;
+    let failed = add(&pool, "push_stage").await;
+    sqlx::query(
+        "UPDATE jobs SET claimed_at = now() - interval '2 hours', run_at = now() - interval '2 hours'",
+    )
+    .execute(&pool)
+    .await
+    .unwrap();
+    sqlx::query("UPDATE jobs SET state = 'failed' WHERE id = $1")
+        .bind(failed)
+        .execute(&pool)
+        .await
+        .unwrap();
+    let reaped = runner(&pool, None).reap_once().await.unwrap();
+    assert_eq!(reaped.stuck, 0);
+    assert_eq!(row(&pool, pending).await.unwrap().1, 0);
+    assert_eq!(row(&pool, failed).await.unwrap().0, "failed");
+}
+
+#[sqlx::test(migrations = "../../migrations")]
+async fn ac4_stuck_at_least_once_job_keeps_retrying_with_capped_backoff(pool: PgPool) {
+    let id = add(&pool, "firebase_delete_user").await;
+    sqlx::query(
+        "UPDATE jobs SET state = 'sending', attempts = 500, claimed_at = now() - interval '30 minutes' WHERE id = $1",
+    )
+    .bind(id)
+    .execute(&pool)
+    .await
+    .unwrap();
+    let reaped = runner(&pool, None).reap_once().await.unwrap();
+    assert_eq!(reaped.stuck, 1);
+    let (state, attempts, delay) = row(&pool, id).await.unwrap();
+    assert_eq!((state.as_str(), attempts), ("pending", 501));
+    assert!((3590.0..=3601.0).contains(&delay), "delay {delay}");
+}

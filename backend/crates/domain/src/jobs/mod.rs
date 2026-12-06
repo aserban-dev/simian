@@ -264,6 +264,73 @@ mod tests {
         assert_eq!(decide_negative_attempts(), 30 * S);
     }
 
+    #[test]
+    fn ac1_runner_polls_every_30_seconds() {
+        assert_eq!(POLL_INTERVAL, 30 * S);
+    }
+
+    #[test]
+    fn ac3_backoff_cap_is_one_hour() {
+        assert_eq!(BACKOFF_CAP, 3600 * S);
+        for attempts in [0, 1, 5, 6, 7, 31, 32, 63, 1000] {
+            assert!(backoff(attempts, 1.0) <= BACKOFF_CAP, "attempts {attempts}");
+        }
+    }
+
+    #[test]
+    fn ac3_at_least_once_has_no_attempt_cap() {
+        for k in [JobKind::MarkerExpire, JobKind::FirebaseDeleteUser] {
+            for attempts in [10, 1_000, i32::MAX] {
+                let t = decide(k, Outcome::Failed { retry_after: None }, attempts, 1.0);
+                assert_eq!(
+                    t,
+                    Transition::Reschedule {
+                        delay: BACKOFF_CAP,
+                        count_attempt: true
+                    },
+                    "{k:?} attempts {attempts}"
+                );
+                assert_eq!(
+                    reap(k, attempts, 1.0),
+                    Transition::Reschedule {
+                        delay: BACKOFF_CAP,
+                        count_attempt: true
+                    }
+                );
+            }
+        }
+    }
+
+    #[test]
+    fn ac3_unavailable_never_spends_an_attempt_even_with_failure_semantics() {
+        for k in [
+            JobKind::PushStage,
+            JobKind::MarkerExpire,
+            JobKind::FirebaseDeleteUser,
+        ] {
+            assert!(matches!(
+                decide(k, Outcome::Unavailable { retry_after: None }, 0, 1.0),
+                Transition::Reschedule {
+                    count_attempt: false,
+                    ..
+                }
+            ));
+        }
+    }
+
+    #[test]
+    fn ac4_stuck_after_10_minutes_and_throttle_retention_24_hours() {
+        assert_eq!(STUCK_AFTER, 600 * S);
+        assert_eq!(THROTTLE_RETENTION, 86_400 * S);
+        assert_eq!(
+            reap(JobKind::FirebaseDeleteUser, 2, 1.0),
+            Transition::Reschedule {
+                delay: 120 * S,
+                count_attempt: true
+            }
+        );
+    }
+
     fn decide_negative_attempts() -> Duration {
         match reap(JobKind::MarkerExpire, -5, 1.0) {
             Transition::Reschedule { delay, .. } => delay,
