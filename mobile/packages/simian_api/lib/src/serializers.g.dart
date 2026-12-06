@@ -1,0 +1,37 @@
+// GENERATED CODE - DO NOT MODIFY BY HAND
+
+part of 'serializers.dart';
+
+// **************************************************************************
+// BuiltValueGenerator
+// **************************************************************************
+
+Serializers _$serializers = (Serializers().toBuilder()
+      ..add(Category.serializer)
+      ..add(CategoryList.serializer)
+      ..add(Image.serializer)
+      ..add(Problem.serializer)
+      ..add(ProblemCode.serializer)
+      ..add(ProductDetail.serializer)
+      ..add(ProductPage.serializer)
+      ..add(ProductSummary.serializer)
+      ..add(Subcategory.serializer)
+      ..addBuilderFactory(
+          const FullType(BuiltList, const [const FullType(Category)]),
+          () => ListBuilder<Category>())
+      ..addBuilderFactory(
+          const FullType(BuiltList, const [const FullType(Image)]),
+          () => ListBuilder<Image>())
+      ..addBuilderFactory(
+          const FullType(BuiltList, const [const FullType(ProductSummary)]),
+          () => ListBuilder<ProductSummary>())
+      ..addBuilderFactory(
+          const FullType(BuiltList, const [const FullType(Subcategory)]),
+          () => ListBuilder<Subcategory>())
+      ..addBuilderFactory(
+          const FullType(
+              BuiltMap, const [const FullType(String), const FullType(String)]),
+          () => MapBuilder<String, String>()))
+    .build();
+
+// ignore_for_file: deprecated_member_use_from_same_package,type=lint

@@ -1,0 +1,348 @@
+openapi: 3.0.3
+info:
+  title: Simian API
+  version: 0.1.0
+  description: >
+    Public contract of the Simian API. This file is the only source (ADR 0029):
+    the Dart client in mobile/packages/simian_api is generated from it and the
+    server is checked against it. Operations marked x-simian-pending are
+    contracted but not served yet.
+servers:
+  - url: /
+paths:
+  /healthz:
+    get:
+      operationId: getHealth
+      summary: Liveness probe
+      security: []
+      responses:
+        '200':
+          description: The process is alive.
+  /readyz:
+    get:
+      operationId: getReady
+      summary: Readiness probe
+      security: []
+      responses:
+        '200':
+          description: The database answers.
+        '503':
+          $ref: '#/components/responses/Unavailable'
+  /categories:
+    get:
+      operationId: listCategories
+      summary: Categories with their subcategories
+      security: []
+      x-simian-pending: 1-4-catalogue-api
+      parameters:
+        - $ref: '#/components/parameters/Lang'
+      responses:
+        '200':
+          description: All top-level categories.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CategoryList'
+        '400':
+          $ref: '#/components/responses/ValidationFailed'
+        '429':
+          $ref: '#/components/responses/RateLimited'
+        '500':
+          $ref: '#/components/responses/Internal'
+        '503':
+          $ref: '#/components/responses/Unavailable'
+  /products:
+    get:
+      operationId: listProducts
+      summary: One page of products of a category
+      security: []
+      x-simian-pending: 1-4-catalogue-api
+      parameters:
+        - name: category
+          in: query
+          required: true
+          description: Category or subcategory id.
+          schema:
+            type: string
+            format: uuid
+        - name: cursor
+          in: query
+          required: false
+          description: Opaque cursor from a previous next_cursor; omit for the first page.
+          schema:
+            type: string
+        - $ref: '#/components/parameters/Lang'
+      responses:
+        '200':
+          description: A page of products.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProductPage'
+        '400':
+          $ref: '#/components/responses/ValidationFailed'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '429':
+          $ref: '#/components/responses/RateLimited'
+        '500':
+          $ref: '#/components/responses/Internal'
+        '503':
+          $ref: '#/components/responses/Unavailable'
+  /products/{id}:
+    get:
+      operationId: getProduct
+      summary: One product with its full detail
+      security: []
+      x-simian-pending: 1-4-catalogue-api
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+        - $ref: '#/components/parameters/Lang'
+      responses:
+        '200':
+          description: The product.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProductDetail'
+        '400':
+          $ref: '#/components/responses/ValidationFailed'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '429':
+          $ref: '#/components/responses/RateLimited'
+        '500':
+          $ref: '#/components/responses/Internal'
+        '503':
+          $ref: '#/components/responses/Unavailable'
+components:
+  parameters:
+    Lang:
+      name: lang
+      in: query
+      required: false
+      description: Language of the returned texts; defaults to en.
+      schema:
+        type: string
+        enum: [en, es]
+  responses:
+    ValidationFailed:
+      description: A parameter is missing or malformed (code validation_failed).
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+    NotFound:
+      description: The resource does not exist (code not_found).
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+    RateLimited:
+      description: Too many requests (code rate_limited).
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+    Internal:
+      description: Unexpected failure (code internal).
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+    Unavailable:
+      description: A dependency is unavailable (code unavailable).
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+  schemas:
+    ProblemCode:
+      type: string
+      description: Closed set of error codes (AD-12, ADR 0037). Clients map unknown values to the generic error.
+      enum:
+        - unauthenticated
+        - integrity_required
+        - not_found
+        - validation_failed
+        - price_changed
+        - card_declined
+        - geocode_no_match
+        - rate_limited
+        - unavailable
+        - internal
+    Problem:
+      type: object
+      description: RFC 9457 problem body. title is for developers only.
+      required: [type, title, status, code]
+      properties:
+        type:
+          type: string
+        title:
+          type: string
+        status:
+          type: integer
+          format: int32
+        code:
+          $ref: '#/components/schemas/ProblemCode'
+        fields:
+          type: object
+          description: Field name to reason code; present for validation_failed.
+          additionalProperties:
+            type: string
+        request_id:
+          type: string
+          description: Present for internal errors.
+    Image:
+      type: object
+      description: CDN paths of one image's 300 px and 1200 px WebP variants, never absolute URLs.
+      required: [thumbnail_path, detail_path, alt_text]
+      properties:
+        thumbnail_path:
+          type: string
+        detail_path:
+          type: string
+        alt_text:
+          type: string
+    Subcategory:
+      type: object
+      required: [id, name, image]
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+        image:
+          allOf:
+            - $ref: '#/components/schemas/Image'
+          nullable: true
+          description: Null when the category has no image.
+    Category:
+      type: object
+      required: [id, name, image, children]
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+        image:
+          allOf:
+            - $ref: '#/components/schemas/Image'
+          nullable: true
+          description: Null when the category has no image.
+        children:
+          type: array
+          items:
+            $ref: '#/components/schemas/Subcategory'
+    CategoryList:
+      type: object
+      required: [items]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/Category'
+    ProductSummary:
+      type: object
+      required:
+        - id
+        - name
+        - price_eur_minor
+        - original_price_eur_minor
+        - discount_percentage
+        - rating_average
+        - rating_count
+        - primary_image
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+        price_eur_minor:
+          type: integer
+          format: int64
+          description: Price to pay, in euro cents.
+        original_price_eur_minor:
+          type: integer
+          format: int64
+          nullable: true
+          description: Price before the discount; null when not discounted.
+        discount_percentage:
+          type: integer
+          format: int32
+          nullable: true
+          description: Whole percent off; null when not discounted.
+        rating_average:
+          type: number
+          format: double
+          nullable: true
+          description: Average rating; null when rating_count is 0.
+        rating_count:
+          type: integer
+          format: int32
+        primary_image:
+          allOf:
+            - $ref: '#/components/schemas/Image'
+          nullable: true
+    ProductPage:
+      type: object
+      required: [items, next_cursor]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/ProductSummary'
+        next_cursor:
+          type: string
+          nullable: true
+          description: Opaque cursor of the next page; null on the last page.
+    ProductDetail:
+      type: object
+      required:
+        - id
+        - name
+        - description
+        - price_eur_minor
+        - original_price_eur_minor
+        - discount_percentage
+        - rating_average
+        - rating_count
+        - images
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+        description:
+          type: string
+        price_eur_minor:
+          type: integer
+          format: int64
+        original_price_eur_minor:
+          type: integer
+          format: int64
+          nullable: true
+        discount_percentage:
+          type: integer
+          format: int32
+          nullable: true
+        rating_average:
+          type: number
+          format: double
+          nullable: true
+        rating_count:
+          type: integer
+          format: int32
+        images:
+          type: array
+          items:
+            $ref: '#/components/schemas/Image'

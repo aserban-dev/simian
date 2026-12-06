@@ -1,0 +1,219 @@
+# simian_api.api.DefaultApi
+
+## Load the API package
+```dart
+import 'package:simian_api/api.dart';
+```
+
+All URIs are relative to *http://localhost*
+
+Method | HTTP request | Description
+------------- | ------------- | -------------
+[**getHealth**](DefaultApi.md#gethealth) | **GET** /healthz | Liveness probe
+[**getProduct**](DefaultApi.md#getproduct) | **GET** /products/{id} | One product with its full detail
+[**getReady**](DefaultApi.md#getready) | **GET** /readyz | Readiness probe
+[**listCategories**](DefaultApi.md#listcategories) | **GET** /categories | Categories with their subcategories
+[**listProducts**](DefaultApi.md#listproducts) | **GET** /products | One page of products of a category
+
+
+# **getHealth**
+> getHealth()
+
+Liveness probe
+
+### Example
+```dart
+import 'package:simian_api/api.dart';
+
+final api = SimianApi().getDefaultApi();
+
+try {
+    api.getHealth();
+} catch on DioException (e) {
+    print('Exception when calling DefaultApi->getHealth: $e\n');
+}
+```
+
+### Parameters
+This endpoint does not need any parameter.
+
+### Return type
+
+void (empty response body)
+
+### Authorization
+
+No authorization required
+
+### HTTP request headers
+
+ - **Content-Type**: Not defined
+ - **Accept**: Not defined
+
+[[Back to top]](#) [[Back to API list]](../README.md#documentation-for-api-endpoints) [[Back to Model list]](../README.md#documentation-for-models) [[Back to README]](../README.md)
+
+# **getProduct**
+> ProductDetail getProduct(id, lang)
+
+One product with its full detail
+
+### Example
+```dart
+import 'package:simian_api/api.dart';
+
+final api = SimianApi().getDefaultApi();
+final String id = 38400000-8cf0-11bd-b23e-10b96e4ef00d; // String | 
+final String lang = lang_example; // String | Language of the returned texts; defaults to en.
+
+try {
+    final response = api.getProduct(id, lang);
+    print(response);
+} catch on DioException (e) {
+    print('Exception when calling DefaultApi->getProduct: $e\n');
+}
+```
+
+### Parameters
+
+Name | Type | Description  | Notes
+------------- | ------------- | ------------- | -------------
+ **id** | **String**|  | 
+ **lang** | **String**| Language of the returned texts; defaults to en. | [optional] 
+
+### Return type
+
+[**ProductDetail**](ProductDetail.md)
+
+### Authorization
+
+No authorization required
+
+### HTTP request headers
+
+ - **Content-Type**: Not defined
+ - **Accept**: application/json, application/problem+json
+
+[[Back to top]](#) [[Back to API list]](../README.md#documentation-for-api-endpoints) [[Back to Model list]](../README.md#documentation-for-models) [[Back to README]](../README.md)
+
+# **getReady**
+> getReady()
+
+Readiness probe
+
+### Example
+```dart
+import 'package:simian_api/api.dart';
+
+final api = SimianApi().getDefaultApi();
+
+try {
+    api.getReady();
+} catch on DioException (e) {
+    print('Exception when calling DefaultApi->getReady: $e\n');
+}
+```
+
+### Parameters
+This endpoint does not need any parameter.
+
+### Return type
+
+void (empty response body)
+
+### Authorization
+
+No authorization required
+
+### HTTP request headers
+
+ - **Content-Type**: Not defined
+ - **Accept**: application/problem+json
+
+[[Back to top]](#) [[Back to API list]](../README.md#documentation-for-api-endpoints) [[Back to Model list]](../README.md#documentation-for-models) [[Back to README]](../README.md)
+
+# **listCategories**
+> CategoryList listCategories(lang)
+
+Categories with their subcategories
+
+### Example
+```dart
+import 'package:simian_api/api.dart';
+
+final api = SimianApi().getDefaultApi();
+final String lang = lang_example; // String | Language of the returned texts; defaults to en.
+
+try {
+    final response = api.listCategories(lang);
+    print(response);
+} catch on DioException (e) {
+    print('Exception when calling DefaultApi->listCategories: $e\n');
+}
+```
+
+### Parameters
+
+Name | Type | Description  | Notes
+------------- | ------------- | ------------- | -------------
+ **lang** | **String**| Language of the returned texts; defaults to en. | [optional] 
+
+### Return type
+
+[**CategoryList**](CategoryList.md)
+
+### Authorization
+
+No authorization required
+
+### HTTP request headers
+
+ - **Content-Type**: Not defined
+ - **Accept**: application/json, application/problem+json
+
+[[Back to top]](#) [[Back to API list]](../README.md#documentation-for-api-endpoints) [[Back to Model list]](../README.md#documentation-for-models) [[Back to README]](../README.md)
+
+# **listProducts**
+> ProductPage listProducts(category, cursor, lang)
+
+One page of products of a category
+
+### Example
+```dart
+import 'package:simian_api/api.dart';
+
+final api = SimianApi().getDefaultApi();
+final String category = 38400000-8cf0-11bd-b23e-10b96e4ef00d; // String | Category or subcategory id.
+final String cursor = cursor_example; // String | Opaque cursor from a previous next_cursor; omit for the first page.
+final String lang = lang_example; // String | Language of the returned texts; defaults to en.
+
+try {
+    final response = api.listProducts(category, cursor, lang);
+    print(response);
+} catch on DioException (e) {
+    print('Exception when calling DefaultApi->listProducts: $e\n');
+}
+```
+
+### Parameters
+
+Name | Type | Description  | Notes
+------------- | ------------- | ------------- | -------------
+ **category** | **String**| Category or subcategory id. | 
+ **cursor** | **String**| Opaque cursor from a previous next_cursor; omit for the first page. | [optional] 
+ **lang** | **String**| Language of the returned texts; defaults to en. | [optional] 
+
+### Return type
+
+[**ProductPage**](ProductPage.md)
+
+### Authorization
+
+No authorization required
+
+### HTTP request headers
+
+ - **Content-Type**: Not defined
+ - **Accept**: application/json, application/problem+json
+
+[[Back to top]](#) [[Back to API list]](../README.md#documentation-for-api-endpoints) [[Back to Model list]](../README.md#documentation-for-models) [[Back to README]](../README.md)
+
