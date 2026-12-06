@@ -265,6 +265,7 @@ stages:
     per_story: true
     needs: [planning-pr]
     budget_usd: 5
+    timeout_min: 60 # epic 1 A1, epic 3 A1: 5 first dev attempts in epic 3 were cut short ($25 charged, no output)
     steps:
       - id: dev
         kind: agent
