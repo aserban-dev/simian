@@ -42,6 +42,18 @@ Option C.
 - A newly approved system reaches users only with the next app release.
 - The client-key list in ADR 0040 gains `auth.enabled`.
 
+## Implementation status (story 2-6)
+
+The decision stands. These notes record where the code differs today.
+
+| Decision item | As built in story 2-6 | Open until |
+|---|---|---|
+| 1. Approval table | `approvals.g.dart` holds `approvedRows` (the names of `Approved` rows only), `adapterRows` and `keyAdapters` from `contract/client-integrations.yaml`. It does not hold `(system, domain, status)` tuples. CI job `mobile` runs `--check` | — |
+| 2. Adapters | `Adapter` is an enum of the 11 adapters. Their rows come from the contract, and a test requires rows and a key for each. No adapter code exists yet | The first SDK story |
+| 3. Gate | `IntegrationGate.keyOn` / `enabled` in `mobile/lib/core/integrations/integration_gate.dart`. `/config` switches are cached for 5 min in the `catalogue` scope, with fallback to `flavor_defaults.dart`. A running app does not re-read `/config` after the TTL or on resume | The first SDK story |
+| 4. Start-up traffic | Main `AndroidManifest.xml` and `Info.plist` switch off Firebase init, FCM auto-init and the three Facebook settings. The test reads the source sets, not the merged manifest per flavor. Analytics collection is not switched off | A plugin story (merged-manifest check, Analytics keys) |
+| 7. Compiled defaults | Tested. Every key is off in every flavor except `reviews.write_enabled`, which names no external system | — |
+
 ## Compliance
 
 Implements S-1 and S-8 on the client, FR-4.AC-4 (a provider ships only after approval) and NFR-P6 for the Facebook SDK. Together with ADR 0043, no code path on server, seed or app contacts a system whose row is not `Approved`, whatever the flags say.

@@ -5,7 +5,7 @@ The Flutter app (iOS and Android). Flutter is pinned in `.fvmrc` (3.35.7); packa
 ## Commands
 
 - Get packages: `flutter pub get`
-- Format check: `dart format --output=none --set-exit-if-changed lib test` (C-M1). Do not format `.`: that would rewrite the generated `packages/simian_api/` (C-M3).
+- Format check: `dart format --output=none --set-exit-if-changed lib test tool` (C-M1). Do not format `.`: that would rewrite the generated `packages/simian_api/` (C-M3).
 - Analyze: `flutter analyze` (expected: no issues; `analysis_options.yaml` excludes `packages/simian_api/**`)
 - Test: `flutter test` (in-memory Drift, fake Dio adapter and fake image cache manager, no network, T-3)
 - Regenerate code after changing Drift tables: `dart run build_runner build --delete-conflicting-outputs`
@@ -27,6 +27,7 @@ Replace `dev` with `staging` or `prod`. The flavor and the config file must name
 - The Android adaptive and notification icon XML (story 13-1) has not been through a Gradle or Flutter build yet. `ic_stat_simian` is not yet referenced by `AndroidManifest.xml`; the push-notification story must add the FCM `default_notification_icon` meta-data. The adaptive icon has no monochrome (themed) layer.
 - Master–detail (story 3-8): Back leaves the listing instead of clearing the selected product, and the selection is not reset when the locale changes. The home category grid still uses a max-extent grid with a fixed aspect ratio, and the loading and error states of home and subcategories have no `SafeArea`. The layout has not been run on a device or simulator.
 - Home, subcategories and product detail still show a spinner while loading, not skeletons (story 3-7); a later story converts them. No screen uses `EmptyState` yet: the screens that own the seven empty states wire it in.
+- Integration gate (story 2-6): no SDK reads `integrationGateProvider` yet. A running app does not re-read `/config` after the 5-min TTL or on resume, so a server switch-off reaches it only on the next stream subscription; the first SDK story must add that refresh. `manifest_test.dart` reads the source manifests, not the Gradle-merged one, so it does not see a plugin's manifest or `tools:replace`. Analytics collection keys are not set yet.
 - The offline probe (story 3-6) keeps running every 15 s while the app is in the background; it has no lifecycle pause yet.
 - On a UTC host, the `formatDeliveryWindow` tests cannot detect a missing `toLocal()`. After changing time-zone code, also run them with a non-UTC zone, for example `TZ=America/Los_Angeles flutter test test/core/delivery`. Tests that format dates must first call `initializeDateFormatting()` (from `package:intl/date_symbol_data_local.dart`).
 
@@ -39,7 +40,7 @@ Replace `dev` with `staging` or `prod`. The flavor and the config file must name
 ## Layout rules
 
 - `lib/main.dart` bootstraps (config, `ProviderScope`); `lib/app.dart` is the `MaterialApp.router`.
-- `lib/core/`: `api` (see below), `config`, `connectivity` (see below), `delivery` (see below), `errors` (`AppErrorCode` and the mapper, AD-12; see below), `l10n` (ARB files and generated `AppLocalizations`), `router` (`go_router`, four-tab `StatefulShellRoute`), `store` (Drift), `ui/adaptive` (platform widgets, breakpoints and the shell; see below).
+- `lib/core/`: `api` (see below), `config`, `connectivity` (see below), `delivery` (see below), `errors` (`AppErrorCode` and the mapper, AD-12; see below), `integrations` (the provider SDK gate; see below), `l10n` (ARB files and generated `AppLocalizations`), `router` (`go_router`, four-tab `StatefulShellRoute`), `store` (Drift), `ui/adaptive` (platform widgets, breakpoints and the shell; see below).
 - `lib/core/ui/theme/`: the one theme (story 1.7). `SimianPalette` (a `ThemeExtension`, light and dark) holds the DESIGN.md colour tokens by name; `simian_tokens.dart` holds spacing, radii and shadows; `SimianTheme.light()/dark()` builds `ThemeData` (`ThemeMode.system`, no in-app switch). Change a token in DESIGN.md (`_bmad-output/planning-artifacts/ux-designs/ux-simian-2026-12-05/`) and here together: a test compares them. Every text/background pair is in `SimianPalette.textPairs`, and a test requires WCAG 2.x contrast of at least 4.5:1 in both themes. Text roles set only family and weight (display/title Fredoka, body/label/meta Nunito, `textTheme.price` Nunito 800 tabular); never hard-code a font size. Read colours with `context.palette`.
 - Fonts are bundled from `assets/fonts/<family>/` (static instances; `OFL.txt` and `SOURCE.md` with origin and sha256 beside them), never fetched at runtime (no `google_fonts`). A new TTF must be declared in `pubspec.yaml` and listed in its `SOURCE.md`; a test checks both.
 - `assets/brand/`: `peek.svg` source artwork and `README.md` (OD-1: Peek). `lib/core/ui/brand/simian_logo.dart` draws it with a `CustomPainter` and a localised label.
