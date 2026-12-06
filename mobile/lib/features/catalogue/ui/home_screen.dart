@@ -7,6 +7,7 @@ import '../../../core/api/simian_client.dart';
 import '../../../core/l10n/app_localizations.dart';
 import '../../../core/ui/adaptive/adaptive_widgets.dart';
 import '../../../core/ui/load_error_view.dart';
+import '../../../core/ui/adaptive/breakpoints.dart';
 import '../../../core/ui/theme/simian_tokens.dart';
 import '../data/catalogue_repository.dart';
 
@@ -27,41 +28,44 @@ class HomeScreen extends ConsumerWidget {
             onRetry: () => ref.invalidate(categoriesProvider(lang)),
           ),
         ),
-        data: (items) => RefreshIndicator(
-          // Pull to refresh fetches even a fresh cache (FR-40.AC-3); on
-          // failure the tiles shown stay and the offline banner explains.
-          onRefresh: () async {
-            try {
-              await ref
-                  .read(catalogueRepositoryProvider)
-                  .refreshCategories(lang: lang);
-            } catch (_) {
-              return;
-            }
-            ref.invalidate(categoriesProvider(lang));
-          },
-          child: GridView.builder(
-            physics: const AlwaysScrollableScrollPhysics(),
-            padding: const EdgeInsets.all(SimianSpacing.s4),
-            gridDelegate: const SliverGridDelegateWithMaxCrossAxisExtent(
-              maxCrossAxisExtent: 200,
-              mainAxisSpacing: SimianSpacing.s3,
-              crossAxisSpacing: SimianSpacing.s3,
-              childAspectRatio: 0.8,
-            ),
-            itemCount: items.length,
-            itemBuilder: (context, i) {
-              final c = items[i];
-              return CategoryTile(
-                name: c.name,
-                image: c.image,
-                onTap: () => context.push(
-                  c.children.isEmpty
-                      ? '/shop/listing/${c.id}'
-                      : '/shop/category/${c.id}',
-                ),
-              );
+        data: (items) => SafeArea(
+          top: false,
+          child: RefreshIndicator(
+            // Pull to refresh fetches even a fresh cache (FR-40.AC-3); on
+            // failure the tiles shown stay and the offline banner explains.
+            onRefresh: () async {
+              try {
+                await ref
+                    .read(catalogueRepositoryProvider)
+                    .refreshCategories(lang: lang);
+              } catch (_) {
+                return;
+              }
+              ref.invalidate(categoriesProvider(lang));
             },
+            child: GridView.builder(
+              physics: const AlwaysScrollableScrollPhysics(),
+              padding: EdgeInsets.all(screenMarginFor(windowSizeOf(context))),
+              gridDelegate: const SliverGridDelegateWithMaxCrossAxisExtent(
+                maxCrossAxisExtent: 200,
+                mainAxisSpacing: SimianSpacing.s3,
+                crossAxisSpacing: SimianSpacing.s3,
+                childAspectRatio: 0.8,
+              ),
+              itemCount: items.length,
+              itemBuilder: (context, i) {
+                final c = items[i];
+                return CategoryTile(
+                  name: c.name,
+                  image: c.image,
+                  onTap: () => context.push(
+                    c.children.isEmpty
+                        ? '/shop/listing/${c.id}'
+                        : '/shop/category/${c.id}',
+                  ),
+                );
+              },
+            ),
           ),
         ),
       ),

@@ -44,6 +44,10 @@
   "@listingEnd": {
     "description": "Marker at the end of a product listing when no more pages exist."
   },
+  "selectProductHint": "Select a product to see its details",
+  "@selectProductHint": {
+    "description": "Placeholder in the detail pane of the tablet listing until a product is tapped."
+  },
   "noRatingsYet": "No ratings yet",
   "@noRatingsYet": {
     "description": "Shown instead of a rating when a product has no ratings."

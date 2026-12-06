@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../../core/api/simian_client.dart';
 import '../../../core/ui/adaptive/adaptive_widgets.dart';
+import '../../../core/ui/adaptive/breakpoints.dart';
 import '../../../core/ui/load_error_view.dart';
 import '../../../core/ui/theme/simian_tokens.dart';
 import '../data/catalogue_repository.dart';
@@ -30,25 +31,31 @@ class SubcategoryScreen extends ConsumerWidget {
             onRetry: () => ref.invalidate(categoriesProvider(lang)),
           ),
         ),
-        data: (_) => ListView(
-          children: [
-            for (final s in category?.children.toList() ?? const <Never>[])
-              ListTile(
-                leading: SizedBox.square(
-                  dimension: 48,
-                  child: ClipRRect(
-                    borderRadius: BorderRadius.circular(SimianRadii.sm),
-                    child: CdnImageView(
-                      image: s.image,
-                      size: CdnImageSize.thumbnail,
+        data: (_) => SafeArea(
+          top: false,
+          child: ListView(
+            padding: EdgeInsets.symmetric(
+              horizontal: screenMarginFor(windowSizeOf(context)) - 16,
+            ),
+            children: [
+              for (final s in category?.children.toList() ?? const <Never>[])
+                ListTile(
+                  leading: SizedBox.square(
+                    dimension: 48,
+                    child: ClipRRect(
+                      borderRadius: BorderRadius.circular(SimianRadii.sm),
+                      child: CdnImageView(
+                        image: s.image,
+                        size: CdnImageSize.thumbnail,
+                      ),
                     ),
                   ),
+                  title: Text(s.name),
+                  trailing: const Icon(Icons.chevron_right),
+                  onTap: () => context.push('/shop/listing/${s.id}'),
                 ),
-                title: Text(s.name),
-                trailing: const Icon(Icons.chevron_right),
-                onTap: () => context.push('/shop/listing/${s.id}'),
-              ),
-          ],
+            ],
+          ),
         ),
       ),
     );

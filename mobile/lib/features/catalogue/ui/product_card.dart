@@ -10,10 +10,18 @@ import 'price_rating.dart';
 /// A product in a listing: thumbnail, name, price and rating, exposed to
 /// screen readers as one node with one label.
 class ProductCard extends StatelessWidget {
-  const ProductCard({super.key, required this.product, required this.onTap});
+  const ProductCard({
+    super.key,
+    required this.product,
+    required this.onTap,
+    this.selected = false,
+  });
 
   final ProductSummary product;
   final VoidCallback onTap;
+
+  /// Marked with a thicker outline and the selected semantics flag.
+  final bool selected;
 
   @override
   Widget build(BuildContext context) {
@@ -37,11 +45,13 @@ class ProductCard extends StatelessWidget {
     return Semantics(
       container: true,
       button: true,
+      selected: selected,
       label: label,
       onTap: onTap,
       excludeSemantics: true,
       child: _CardFrame(
         onTap: onTap,
+        selected: selected,
         children: [
           AspectRatio(
             aspectRatio: 1,
@@ -116,15 +126,25 @@ class ProductCardSkeleton extends StatelessWidget {
 }
 
 class _CardFrame extends StatelessWidget {
-  const _CardFrame({required this.children, this.onTap});
+  const _CardFrame({required this.children, this.onTap, this.selected = false});
 
   final List<Widget> children;
   final VoidCallback? onTap;
+  final bool selected;
 
   @override
   Widget build(BuildContext context) => Card(
     clipBehavior: Clip.antiAlias,
     margin: EdgeInsets.zero,
+    shape: selected
+        ? RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(SimianRadii.md),
+            side: BorderSide(
+              color: Theme.of(context).colorScheme.primary,
+              width: 3,
+            ),
+          )
+        : null,
     child: InkWell(
       onTap: onTap,
       child: Column(

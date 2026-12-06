@@ -164,6 +164,12 @@ abstract class AppLocalizations {
   /// **'That\'s everything'**
   String get listingEnd;
 
+  /// Placeholder in the detail pane of the tablet listing until a product is tapped.
+  ///
+  /// In en, this message translates to:
+  /// **'Select a product to see its details'**
+  String get selectProductHint;
+
   /// Shown instead of a rating when a product has no ratings.
   ///
   /// In en, this message translates to:

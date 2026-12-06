@@ -11,7 +11,7 @@ import '../../../core/ui/theme/simian_tokens.dart';
 import '../../catalogue/domain/money.dart';
 import '../data/product_repository.dart';
 
-/// One product: image carousel, name, price, rating and description.
+/// One product on its own screen: an app bar over [ProductDetailView].
 class ProductDetailScreen extends ConsumerWidget {
   const ProductDetailScreen({super.key, required this.productId});
 
@@ -20,19 +20,39 @@ class ProductDetailScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final lang = apiLangFor(Localizations.localeOf(context));
-    final key = (id: productId, lang: lang);
-    final detail = ref.watch(productDetailProvider(key));
+    final detail = ref.watch(
+      productDetailProvider((id: productId, lang: lang)),
+    );
     return Scaffold(
       appBar: AppBar(title: Text(detail.valueOrNull?.name ?? '')),
-      body: detail.when(
-        loading: () => const Center(child: AdaptiveProgressIndicator()),
-        error: (_, _) => Center(
-          child: LoadErrorView(
-            onRetry: () => ref.invalidate(productDetailProvider(key)),
-          ),
-        ),
-        data: (p) => _ProductBody(product: p),
+      body: SafeArea(
+        top: false,
+        child: ProductDetailView(productId: productId),
       ),
+    );
+  }
+}
+
+/// One product: image carousel, name, price, rating and description. Has no
+/// Scaffold or app bar, so it can sit in a detail pane.
+class ProductDetailView extends ConsumerWidget {
+  const ProductDetailView({super.key, required this.productId});
+
+  final String productId;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final lang = apiLangFor(Localizations.localeOf(context));
+    final key = (id: productId, lang: lang);
+    final detail = ref.watch(productDetailProvider(key));
+    return detail.when(
+      loading: () => const Center(child: AdaptiveProgressIndicator()),
+      error: (_, _) => Center(
+        child: LoadErrorView(
+          onRetry: () => ref.invalidate(productDetailProvider(key)),
+        ),
+      ),
+      data: (p) => _ProductBody(product: p),
     );
   }
 }
