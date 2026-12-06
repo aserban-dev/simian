@@ -19,6 +19,7 @@ export 'package:simian_api/src/model/category_list.dart';
 export 'package:simian_api/src/model/cdn_image.dart';
 export 'package:simian_api/src/model/client_config.dart';
 export 'package:simian_api/src/model/currency.dart';
+export 'package:simian_api/src/model/device_token.dart';
 export 'package:simian_api/src/model/feature_switch.dart';
 export 'package:simian_api/src/model/language.dart';
 export 'package:simian_api/src/model/me.dart';

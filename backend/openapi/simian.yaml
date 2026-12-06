@@ -208,6 +208,68 @@ paths:
           $ref: '#/components/responses/Internal'
         '503':
           $ref: '#/components/responses/Unavailable'
+  /me/devices:
+    post:
+      operationId: registerDevice
+      summary: Register this device's push token for the signed-in user
+      description: >
+        Ties the token to the caller. A token held by another user is
+        reassigned to the caller. The token is sent only in the body, never
+        in the URL.
+      security:
+        - bearerAuth: []
+          appCheck: []
+      x-simian-pending: 7-2-push-backend
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/DeviceToken'
+      responses:
+        '204':
+          description: The token is registered to the caller.
+        '400':
+          $ref: '#/components/responses/ValidationFailed'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '429':
+          $ref: '#/components/responses/RateLimited'
+        '500':
+          $ref: '#/components/responses/Internal'
+        '503':
+          $ref: '#/components/responses/Unavailable'
+  /me/devices/unregister:
+    post:
+      operationId: unregisterDevice
+      summary: Remove this device's push token from the signed-in user
+      description: >
+        Removes the token when the caller holds it. Also answers 204 when the
+        token is unknown or held by another user, so the answer never reveals
+        who holds a token (best-effort sign-out).
+      security:
+        - bearerAuth: []
+          appCheck: []
+      x-simian-pending: 7-2-push-backend
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/DeviceToken'
+      responses:
+        '204':
+          description: The token is no longer registered to the caller.
+        '400':
+          $ref: '#/components/responses/ValidationFailed'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '429':
+          $ref: '#/components/responses/RateLimited'
+        '500':
+          $ref: '#/components/responses/Internal'
+        '503':
+          $ref: '#/components/responses/Unavailable'
 components:
   securitySchemes:
     bearerAuth:
@@ -368,6 +430,16 @@ components:
           $ref: '#/components/schemas/Currency'
         notifications_enabled:
           type: boolean
+    DeviceToken:
+      type: object
+      description: A push (FCM) registration token of one app install; platform-neutral.
+      required: [token]
+      additionalProperties: false
+      properties:
+        token:
+          type: string
+          minLength: 1
+          maxLength: 4096
     CdnImage:
       type: object
       description: CDN paths of one image's 300 px and 1200 px WebP variants, never absolute URLs.

@@ -8,6 +8,7 @@ doc/CdnImage.md
 doc/ClientConfig.md
 doc/Currency.md
 doc/DefaultApi.md
+doc/DeviceToken.md
 doc/FeatureSwitch.md
 doc/Language.md
 doc/Me.md
@@ -38,6 +39,7 @@ lib/src/model/cdn_image.dart
 lib/src/model/client_config.dart
 lib/src/model/currency.dart
 lib/src/model/date.dart
+lib/src/model/device_token.dart
 lib/src/model/feature_switch.dart
 lib/src/model/language.dart
 lib/src/model/me.dart

@@ -21,6 +21,7 @@ import 'package:simian_api/src/model/category_list.dart';
 import 'package:simian_api/src/model/cdn_image.dart';
 import 'package:simian_api/src/model/client_config.dart';
 import 'package:simian_api/src/model/currency.dart';
+import 'package:simian_api/src/model/device_token.dart';
 import 'package:simian_api/src/model/feature_switch.dart';
 import 'package:simian_api/src/model/language.dart';
 import 'package:simian_api/src/model/me.dart';
@@ -44,6 +45,7 @@ part 'serializers.g.dart';
   CdnImage,
   ClientConfig,
   Currency,
+  DeviceToken,
   FeatureSwitch,
   Language,
   Me,

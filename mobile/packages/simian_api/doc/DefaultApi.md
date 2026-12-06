@@ -17,6 +17,8 @@ Method | HTTP request | Description
 [**getReady**](DefaultApi.md#getready) | **GET** /readyz | Readiness probe
 [**listCategories**](DefaultApi.md#listcategories) | **GET** /categories | Categories with their subcategories
 [**listProducts**](DefaultApi.md#listproducts) | **GET** /products | One page of products of a category
+[**registerDevice**](DefaultApi.md#registerdevice) | **POST** /me/devices | Register this device&#39;s push token for the signed-in user
+[**unregisterDevice**](DefaultApi.md#unregisterdevice) | **POST** /me/devices/unregister | Remove this device&#39;s push token from the signed-in user
 [**updateMe**](DefaultApi.md#updateme) | **PATCH** /me | Update the signed-in user&#39;s preferences
 
 
@@ -338,6 +340,98 @@ No authorization required
 
  - **Content-Type**: Not defined
  - **Accept**: application/json, application/problem+json
+
+[[Back to top]](#) [[Back to API list]](../README.md#documentation-for-api-endpoints) [[Back to Model list]](../README.md#documentation-for-models) [[Back to README]](../README.md)
+
+# **registerDevice**
+> registerDevice(deviceToken)
+
+Register this device's push token for the signed-in user
+
+Ties the token to the caller. A token held by another user is reassigned to the caller. The token is sent only in the body, never in the URL. 
+
+### Example
+```dart
+import 'package:simian_api/api.dart';
+// TODO Configure API key authorization: appCheck
+//defaultApiClient.getAuthentication<ApiKeyAuth>('appCheck').apiKey = 'YOUR_API_KEY';
+// uncomment below to setup prefix (e.g. Bearer) for API key, if needed
+//defaultApiClient.getAuthentication<ApiKeyAuth>('appCheck').apiKeyPrefix = 'Bearer';
+
+final api = SimianApi().getDefaultApi();
+final DeviceToken deviceToken = ; // DeviceToken | 
+
+try {
+    api.registerDevice(deviceToken);
+} catch on DioException (e) {
+    print('Exception when calling DefaultApi->registerDevice: $e\n');
+}
+```
+
+### Parameters
+
+Name | Type | Description  | Notes
+------------- | ------------- | ------------- | -------------
+ **deviceToken** | [**DeviceToken**](DeviceToken.md)|  | 
+
+### Return type
+
+void (empty response body)
+
+### Authorization
+
+[appCheck](../README.md#appCheck), [bearerAuth](../README.md#bearerAuth)
+
+### HTTP request headers
+
+ - **Content-Type**: application/json
+ - **Accept**: application/problem+json
+
+[[Back to top]](#) [[Back to API list]](../README.md#documentation-for-api-endpoints) [[Back to Model list]](../README.md#documentation-for-models) [[Back to README]](../README.md)
+
+# **unregisterDevice**
+> unregisterDevice(deviceToken)
+
+Remove this device's push token from the signed-in user
+
+Removes the token when the caller holds it. Also answers 204 when the token is unknown or held by another user, so the answer never reveals who holds a token (best-effort sign-out). 
+
+### Example
+```dart
+import 'package:simian_api/api.dart';
+// TODO Configure API key authorization: appCheck
+//defaultApiClient.getAuthentication<ApiKeyAuth>('appCheck').apiKey = 'YOUR_API_KEY';
+// uncomment below to setup prefix (e.g. Bearer) for API key, if needed
+//defaultApiClient.getAuthentication<ApiKeyAuth>('appCheck').apiKeyPrefix = 'Bearer';
+
+final api = SimianApi().getDefaultApi();
+final DeviceToken deviceToken = ; // DeviceToken | 
+
+try {
+    api.unregisterDevice(deviceToken);
+} catch on DioException (e) {
+    print('Exception when calling DefaultApi->unregisterDevice: $e\n');
+}
+```
+
+### Parameters
+
+Name | Type | Description  | Notes
+------------- | ------------- | ------------- | -------------
+ **deviceToken** | [**DeviceToken**](DeviceToken.md)|  | 
+
+### Return type
+
+void (empty response body)
+
+### Authorization
+
+[appCheck](../README.md#appCheck), [bearerAuth](../README.md#bearerAuth)
+
+### HTTP request headers
+
+ - **Content-Type**: application/json
+ - **Accept**: application/problem+json
 
 [[Back to top]](#) [[Back to API list]](../README.md#documentation-for-api-endpoints) [[Back to Model list]](../README.md#documentation-for-models) [[Back to README]](../README.md)
 

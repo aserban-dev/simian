@@ -199,12 +199,19 @@ fn ac1_auth_schemes_apply_only_to_me_not_globally() {
     assert!(doc.get("security").is_none(), "no global security");
     for (path, item) in doc["paths"].as_object().expect("paths") {
         for (method, op) in item.as_object().expect("item") {
-            if path != "/me" {
+            // `/me` and its sub-paths (story 7-1 `/me/devices…`) are authenticated.
+            if path != "/me" && !path.starts_with("/me/") {
                 let public = match op.get("security") {
                     None => true,
                     Some(s) => s.as_array().is_some_and(Vec::is_empty),
                 };
                 assert!(public, "{method} {path} is public");
+            } else {
+                assert_eq!(
+                    op["security"],
+                    serde_json::json!([{"bearerAuth": [], "appCheck": []}]),
+                    "{method} {path} is authenticated"
+                );
             }
         }
     }
