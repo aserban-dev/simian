@@ -44,7 +44,7 @@ class IntegrationGate {
 
   bool _approved(String adapter) {
     final rows = adapterRows[adapter];
-    return rows != null && rows.every(approved.contains);
+    return rows != null && rows.isNotEmpty && rows.every(approved.contains);
   }
 
   /// Every row of every adapter of [key] is approved and its switch is on.

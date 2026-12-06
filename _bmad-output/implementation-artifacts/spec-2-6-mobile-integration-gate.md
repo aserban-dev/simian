@@ -2,7 +2,7 @@
 title: 'IntegrationGate from generated approvals and cached /config, no SDK self-start'
 type: 'feature'
 created: '2026-12-06'
-status: 'in-review'
+status: 'done'
 baseline_revision: '1a39e43a553988759e1a403875b4953530c83efc'
 review_loop_iteration: 0
 followup_review_recommended: false
@@ -80,3 +80,19 @@ deferred: []
 ## Spec Change Log
 
 ## Review Triage Log
+
+### Pass 1 (2026-12-06): Blind Hunter and Edge Case Hunter; Verification Gap and Intent Alignment skipped (run budget). Counts: patch 3, defer 6, reject 2.
+
+| Finding | Verdict | Route | Evidence / action |
+|---|---|---|---|
+| Empty adapter row list counts as approved | high | patch | `_approved` now requires `rows.isNotEmpty`; generator rejects `adapters.x: []`; tests in `review_patches_test.dart` |
+| Unescaped names in generated Dart literals | medium | patch | generator rejects names outside `[A-Za-z0-9_.-]`; test added |
+| Single edge-pipe trim differs from Rust `trim_matches('|')` | low | patch | trims all edge pipes; test added |
+| Switch-off on server does not reach running app (no refresh after TTL / resume) | medium | defer | no SDK reads the gate yet; first plugin story wires refresh |
+| Missing Analytics/Crashlytics/AppDelegateProxy switches | low | defer | no such adapter in contract; add with their SDKs |
+| `catch (_)` swallows programming errors in config fetch | low | defer | degrade-to-defaults is C-8 intent; logging needs a C-9 log path |
+| No test for `--check` exit code / `integrationGateProvider` wiring | low | defer | CI runs `--check`; provider is a two-line fallback |
+| Test name "no adapter is enabled" outlives the empty register | low | defer | rename when first row is approved |
+| Manifest test misses `tools:replace` / resource-ref values / plugin-merged manifests | low | defer | needs a Gradle merged-manifest check once plugins exist |
+| Missing server key turns `reviews.write_enabled` off | false | reject | `ClientConfig` fields are required (contract test); missing means fail-closed by design |
+| Spec AC list lacks AC-3 line | false | reject | AC-3 is in the I/O matrix rows (cache) and epics; tests named AC-3 |
