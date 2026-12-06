@@ -50,9 +50,13 @@ import 'package:simian_api/src/model/product_sort.dart';
 import 'package:simian_api/src/model/product_summary.dart';
 import 'package:simian_api/src/model/quoted_line.dart';
 import 'package:simian_api/src/model/rate_limits.dart';
+import 'package:simian_api/src/model/review.dart';
+import 'package:simian_api/src/model/review_input.dart';
+import 'package:simian_api/src/model/review_page.dart';
 import 'package:simian_api/src/model/reviews_config.dart';
 import 'package:simian_api/src/model/subcategory.dart';
 import 'package:simian_api/src/model/warehouse.dart';
+import 'package:simian_api/src/model/wishlist_list.dart';
 
 part 'serializers.g.dart';
 
@@ -93,9 +97,13 @@ part 'serializers.g.dart';
   ProductSummary,
   QuotedLine,
   RateLimits,
+  Review,
+  ReviewInput,
+  ReviewPage,
   ReviewsConfig,
   Subcategory,
   Warehouse,
+  WishlistList,
 ])
 Serializers serializers = (_$serializers.toBuilder()
       ..add(const OneOfSerializer())

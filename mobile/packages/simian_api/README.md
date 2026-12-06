@@ -73,15 +73,23 @@ Class | Method | HTTP request | Description
 [*DefaultApi*](doc/DefaultApi.md) | [**getConfig**](doc/DefaultApi.md#getconfig) | **GET** /config | Client kill switches and rate limits (AD-15, ADR 0040)
 [*DefaultApi*](doc/DefaultApi.md) | [**getHealth**](doc/DefaultApi.md#gethealth) | **GET** /healthz | Liveness probe
 [*DefaultApi*](doc/DefaultApi.md) | [**getMe**](doc/DefaultApi.md#getme) | **GET** /me | The signed-in user&#39;s profile and preferences
+[*DefaultApi*](doc/DefaultApi.md) | [**getMyReview**](doc/DefaultApi.md#getmyreview) | **GET** /products/{id}/reviews/mine | The signed-in user&#39;s review of a product
 [*DefaultApi*](doc/DefaultApi.md) | [**getOrder**](doc/DefaultApi.md#getorder) | **GET** /orders/{id} | One of the caller&#39;s orders with its tracking data
 [*DefaultApi*](doc/DefaultApi.md) | [**getProduct**](doc/DefaultApi.md#getproduct) | **GET** /products/{id} | One product with its full detail
 [*DefaultApi*](doc/DefaultApi.md) | [**getReady**](doc/DefaultApi.md#getready) | **GET** /readyz | Readiness probe
+[*DefaultApi*](doc/DefaultApi.md) | [**getWishlistEntry**](doc/DefaultApi.md#getwishlistentry) | **GET** /me/wishlist/{product_id} | Whether a product is on the signed-in user&#39;s wishlist
 [*DefaultApi*](doc/DefaultApi.md) | [**listAddresses**](doc/DefaultApi.md#listaddresses) | **GET** /me/addresses | The signed-in user&#39;s saved delivery addresses
 [*DefaultApi*](doc/DefaultApi.md) | [**listCategories**](doc/DefaultApi.md#listcategories) | **GET** /categories | Categories with their subcategories
 [*DefaultApi*](doc/DefaultApi.md) | [**listCurrencies**](doc/DefaultApi.md#listcurrencies) | **GET** /currencies | Exchange rates for the display currencies
 [*DefaultApi*](doc/DefaultApi.md) | [**listOrders**](doc/DefaultApi.md#listorders) | **GET** /orders | One page of the caller&#39;s orders, newest first
+[*DefaultApi*](doc/DefaultApi.md) | [**listProductReviews**](doc/DefaultApi.md#listproductreviews) | **GET** /products/{id}/reviews | One page of a product&#39;s reviews, newest first
 [*DefaultApi*](doc/DefaultApi.md) | [**listProducts**](doc/DefaultApi.md#listproducts) | **GET** /products | One page of products, browsed by category or searched and filtered
+[*DefaultApi*](doc/DefaultApi.md) | [**listWishlist**](doc/DefaultApi.md#listwishlist) | **GET** /me/wishlist | The signed-in user&#39;s saved products
+[*DefaultApi*](doc/DefaultApi.md) | [**putMyReview**](doc/DefaultApi.md#putmyreview) | **PUT** /products/{id}/reviews/mine | Submit or edit the signed-in user&#39;s review of a product
 [*DefaultApi*](doc/DefaultApi.md) | [**registerDevice**](doc/DefaultApi.md#registerdevice) | **POST** /me/devices | Register this device&#39;s push token for the signed-in user
+[*DefaultApi*](doc/DefaultApi.md) | [**removeWishlistEntry**](doc/DefaultApi.md#removewishlistentry) | **DELETE** /me/wishlist/{product_id} | Remove a product from the wishlist
+[*DefaultApi*](doc/DefaultApi.md) | [**reportReview**](doc/DefaultApi.md#reportreview) | **POST** /reviews/{id}/report | Report a review
+[*DefaultApi*](doc/DefaultApi.md) | [**saveWishlistEntry**](doc/DefaultApi.md#savewishlistentry) | **PUT** /me/wishlist/{product_id} | Save a product to the wishlist
 [*DefaultApi*](doc/DefaultApi.md) | [**unregisterDevice**](doc/DefaultApi.md#unregisterdevice) | **POST** /me/devices/unregister | Remove this device&#39;s push token from the signed-in user
 [*DefaultApi*](doc/DefaultApi.md) | [**updateAddress**](doc/DefaultApi.md#updateaddress) | **PATCH** /me/addresses/{id} | Change one of the caller&#39;s addresses
 [*DefaultApi*](doc/DefaultApi.md) | [**updateMe**](doc/DefaultApi.md#updateme) | **PATCH** /me | Update the signed-in user&#39;s preferences
@@ -125,9 +133,13 @@ Class | Method | HTTP request | Description
  - [ProductSummary](doc/ProductSummary.md)
  - [QuotedLine](doc/QuotedLine.md)
  - [RateLimits](doc/RateLimits.md)
+ - [Review](doc/Review.md)
+ - [ReviewInput](doc/ReviewInput.md)
+ - [ReviewPage](doc/ReviewPage.md)
  - [ReviewsConfig](doc/ReviewsConfig.md)
  - [Subcategory](doc/Subcategory.md)
  - [Warehouse](doc/Warehouse.md)
+ - [WishlistList](doc/WishlistList.md)
 
 
 ## Documentation For Authorization

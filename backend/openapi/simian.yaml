@@ -271,6 +271,272 @@ paths:
           $ref: '#/components/responses/Internal'
         '503':
           $ref: '#/components/responses/Unavailable'
+  /me/wishlist:
+    get:
+      operationId: listWishlist
+      summary: The signed-in user's saved products
+      description: Newest saved first. Not paged.
+      security:
+        - bearerAuth: []
+          appCheck: []
+      x-simian-pending: 8-2-wishlist-api
+      parameters:
+        - $ref: '#/components/parameters/Lang'
+      responses:
+        '200':
+          description: The saved products.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/WishlistList'
+        '400':
+          $ref: '#/components/responses/ValidationFailed'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '429':
+          $ref: '#/components/responses/RateLimited'
+        '500':
+          $ref: '#/components/responses/Internal'
+        '503':
+          $ref: '#/components/responses/Unavailable'
+  /me/wishlist/{product_id}:
+    get:
+      operationId: getWishlistEntry
+      summary: Whether a product is on the signed-in user's wishlist
+      description: 204 when saved; 404 not_found when not saved, whether or not the product exists.
+      security:
+        - bearerAuth: []
+          appCheck: []
+      x-simian-pending: 8-2-wishlist-api
+      parameters:
+        - name: product_id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '204':
+          description: The product is saved.
+        '400':
+          $ref: '#/components/responses/ValidationFailed'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '429':
+          $ref: '#/components/responses/RateLimited'
+        '500':
+          $ref: '#/components/responses/Internal'
+        '503':
+          $ref: '#/components/responses/Unavailable'
+    put:
+      operationId: saveWishlistEntry
+      summary: Save a product to the wishlist
+      description: Idempotent; saving a saved product answers 204 and keeps one entry.
+      security:
+        - bearerAuth: []
+          appCheck: []
+      x-simian-pending: 8-2-wishlist-api
+      parameters:
+        - name: product_id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '204':
+          description: The product is saved.
+        '400':
+          $ref: '#/components/responses/ValidationFailed'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '429':
+          $ref: '#/components/responses/RateLimited'
+        '500':
+          $ref: '#/components/responses/Internal'
+        '503':
+          $ref: '#/components/responses/Unavailable'
+    delete:
+      operationId: removeWishlistEntry
+      summary: Remove a product from the wishlist
+      description: Idempotent; answers 204 also when the product was not saved.
+      security:
+        - bearerAuth: []
+          appCheck: []
+      x-simian-pending: 8-2-wishlist-api
+      parameters:
+        - name: product_id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '204':
+          description: The product is not saved any more.
+        '400':
+          $ref: '#/components/responses/ValidationFailed'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '429':
+          $ref: '#/components/responses/RateLimited'
+        '500':
+          $ref: '#/components/responses/Internal'
+        '503':
+          $ref: '#/components/responses/Unavailable'
+  /products/{id}/reviews:
+    get:
+      operationId: listProductReviews
+      summary: One page of a product's reviews, newest first
+      security: []
+      x-simian-pending: 8-4-reviews-api
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+        - name: cursor
+          in: query
+          required: false
+          description: Opaque cursor from a previous next_cursor; omit for the first page.
+          schema:
+            type: string
+      responses:
+        '200':
+          description: A page of reviews.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ReviewPage'
+        '400':
+          $ref: '#/components/responses/ValidationFailed'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '429':
+          $ref: '#/components/responses/RateLimited'
+        '500':
+          $ref: '#/components/responses/Internal'
+        '503':
+          $ref: '#/components/responses/Unavailable'
+  /products/{id}/reviews/mine:
+    get:
+      operationId: getMyReview
+      summary: The signed-in user's review of a product
+      description: 404 not_found when the caller has no review of it or the product is unknown.
+      security:
+        - bearerAuth: []
+          appCheck: []
+      x-simian-pending: 8-4-reviews-api
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: The review.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Review'
+        '400':
+          $ref: '#/components/responses/ValidationFailed'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '429':
+          $ref: '#/components/responses/RateLimited'
+        '500':
+          $ref: '#/components/responses/Internal'
+        '503':
+          $ref: '#/components/responses/Unavailable'
+    put:
+      operationId: putMyReview
+      summary: Submit or edit the signed-in user's review of a product
+      description: >
+        The first call creates the review; a later call edits it. Limited to
+        ratelimit.reviews_per_minute writes per minute per user (at most 10). Answers 503 unavailable while the
+        reviews.write_enabled switch is off. A rating outside 1 to 5, a comment
+        over 1,000 characters or a comment that fails the word list answers 400
+        validation_failed.
+      security:
+        - bearerAuth: []
+          appCheck: []
+      x-simian-pending: 8-4-reviews-api
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ReviewInput'
+      responses:
+        '200':
+          description: The review after the write.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Review'
+        '400':
+          $ref: '#/components/responses/ValidationFailed'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '429':
+          $ref: '#/components/responses/RateLimited'
+        '500':
+          $ref: '#/components/responses/Internal'
+        '503':
+          $ref: '#/components/responses/Unavailable'
+  /reviews/{id}/report:
+    post:
+      operationId: reportReview
+      summary: Report a review
+      description: >
+        Takes no body. The review stays visible after a report. Reporting the
+        same review again is allowed and answers 204.
+      security:
+        - bearerAuth: []
+          appCheck: []
+      x-simian-pending: 8-4-reviews-api
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '204':
+          description: The report was recorded.
+        '400':
+          $ref: '#/components/responses/ValidationFailed'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '429':
+          $ref: '#/components/responses/RateLimited'
+        '500':
+          $ref: '#/components/responses/Internal'
+        '503':
+          $ref: '#/components/responses/Unavailable'
   /me/addresses:
     get:
       operationId: listAddresses
@@ -1075,6 +1341,69 @@ components:
           format: int32
           minimum: 1
           maximum: 10
+    WishlistList:
+      type: object
+      required: [items]
+      properties:
+        items:
+          type: array
+          description: Saved products, newest saved first.
+          items:
+            $ref: '#/components/schemas/ProductSummary'
+    Review:
+      type: object
+      description: >
+        One review. It names the reviewer only by a display label and an opaque
+        key, never by user id, email, avatar or full name.
+      required: [id, reviewer_label, reviewer_key, rating, comment, created_at]
+      properties:
+        id:
+          type: string
+          format: uuid
+        reviewer_label:
+          type: string
+          description: Short display label of the reviewer.
+        reviewer_key:
+          type: string
+          description: >
+            Opaque key, stable per reviewer: a keyed HMAC of the reviewer, never a
+            user id. The app uses it to hide a reviewer on the device.
+        rating:
+          type: integer
+          format: int32
+          minimum: 1
+          maximum: 5
+        comment:
+          type: string
+          maxLength: 1000
+        created_at:
+          type: string
+          format: date-time
+    ReviewPage:
+      type: object
+      required: [items, next_cursor]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/Review'
+        next_cursor:
+          type: string
+          nullable: true
+          description: Opaque cursor of the next page; null on the last page.
+    ReviewInput:
+      type: object
+      required: [rating, comment]
+      properties:
+        rating:
+          type: integer
+          format: int32
+          minimum: 1
+          maximum: 5
+        comment:
+          type: string
+          minLength: 1
+          maxLength: 1000
     GeoPoint:
       type: object
       description: WGS 84 coordinates in degrees.

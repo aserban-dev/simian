@@ -37,9 +37,13 @@ doc/ProductSort.md
 doc/ProductSummary.md
 doc/QuotedLine.md
 doc/RateLimits.md
+doc/Review.md
+doc/ReviewInput.md
+doc/ReviewPage.md
 doc/ReviewsConfig.md
 doc/Subcategory.md
 doc/Warehouse.md
+doc/WishlistList.md
 lib/simian_api.dart
 lib/src/api.dart
 lib/src/api/default_api.dart
@@ -87,8 +91,12 @@ lib/src/model/product_sort.dart
 lib/src/model/product_summary.dart
 lib/src/model/quoted_line.dart
 lib/src/model/rate_limits.dart
+lib/src/model/review.dart
+lib/src/model/review_input.dart
+lib/src/model/review_page.dart
 lib/src/model/reviews_config.dart
 lib/src/model/subcategory.dart
 lib/src/model/warehouse.dart
+lib/src/model/wishlist_list.dart
 lib/src/serializers.dart
 pubspec.yaml
