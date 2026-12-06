@@ -1,9 +1,9 @@
 # CI for every pull request and every push to main (plan step 0.9, stage 8 "CI green").
 # The job name `ci` is the check to make required on main: it aggregates every other
 # job and fails when any of them fails, is cancelled or is skipped (AC 1.9.1).
-# Product build and test jobs are added at stage 6 by Pacala (DevOps), and added to `needs` below.
+# Product jobs (story 12-3): backend (Rust), mobile (Flutter), api-client (generated client is current) and terraform (fmt, validate); all in `needs` below.
 # Jobs: orchestrator (guard and orchestrator tests), secret-scan (gitleaks over the event's commit range, S-10, AC-N7.2) and
-# vulnerability-scan (Trivy, runtime dependencies, HIGH and CRITICAL, S-12, AC-N7.3).
+# vulnerability-scan (Trivy, runtime dependencies, HIGH and CRITICAL, S-12, AC-N7.3), plus the product jobs above.
 # Actions are pinned to commit SHAs and scanner binaries to version plus SHA-256 (S-12).
 # Each scan job first runs a canary that proves the scanner fails on a planted finding.
 # No secrets are used (S-10); no live Claude call runs and no external system is contacted (T-3).
@@ -180,9 +180,147 @@ jobs:
           trivy fs --scanners vuln --severity HIGH,CRITICAL --exit-code 1 --no-progress
           --skip-dirs node_modules .
 
+  backend:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          # Throwaway service container: trust auth, so no password literal exists (S-10).
+          POSTGRES_HOST_AUTH_METHOD: trust
+          POSTGRES_USER: postgres
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Install the pinned Rust toolchain
+        working-directory: backend
+        run: |
+          channel="$(sed -n 's/^channel = "\(.*\)"$/\1/p' rust-toolchain.toml)"
+          test -n "$channel"
+          rustup toolchain install "$channel" --profile minimal --component rustfmt,clippy
+          cargo --version
+
+      - name: Format
+        working-directory: backend
+        run: cargo fmt --all --check
+
+      - name: Clippy
+        working-directory: backend
+        run: cargo clippy --workspace --all-targets -- -D warnings
+
+      - name: Tests
+        working-directory: backend
+        env:
+          DATABASE_URL: postgres://postgres@localhost:5432/postgres
+          SQLX_OFFLINE: "true"
+        run: cargo test --workspace --no-fail-fast
+
+  mobile:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Install Flutter (version from mobile/.fvmrc)
+        run: |
+          version="$(python3 -c "import json; print(json.load(open('mobile/.fvmrc'))['flutter'])")"
+          git clone --depth 1 --branch "$version" https://github.com/flutter/flutter.git "$RUNNER_TEMP/flutter"
+          echo "$RUNNER_TEMP/flutter/bin" >> "$GITHUB_PATH"
+          export PATH="$RUNNER_TEMP/flutter/bin:$PATH"
+          flutter config --no-analytics
+          dart --disable-analytics
+          flutter --version
+
+      - name: Pub get
+        working-directory: mobile
+        run: flutter pub get
+
+      - name: Analyze
+        working-directory: mobile
+        run: flutter analyze
+
+      - name: Test
+        working-directory: mobile
+        run: flutter test
+
+      - name: Approvals are up to date
+        working-directory: mobile
+        run: |
+          if [ -f tool/gen_approvals.dart ]; then
+            dart run tool/gen_approvals.dart --check
+          else
+            echo "::notice::mobile/tool/gen_approvals.dart is not added yet (story 2-6); approvals staleness is not checked."
+          fi
+
+  api-client:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Install Flutter (version from mobile/.fvmrc)
+        run: |
+          version="$(python3 -c "import json; print(json.load(open('mobile/.fvmrc'))['flutter'])")"
+          git clone --depth 1 --branch "$version" https://github.com/flutter/flutter.git "$RUNNER_TEMP/flutter"
+          echo "$RUNNER_TEMP/flutter/bin" >> "$GITHUB_PATH"
+          export PATH="$RUNNER_TEMP/flutter/bin:$PATH"
+          flutter config --no-analytics
+          dart --disable-analytics
+          flutter --version
+
+      - name: Regenerate the client
+        working-directory: mobile/packages/simian_api
+        run: tool/generate.sh
+
+      - name: The committed client matches the YAML
+        run: |
+          changes="$(git status --porcelain mobile/packages/simian_api)"
+          if [ -n "$changes" ]; then
+            echo "::error::mobile/packages/simian_api is stale; run tool/generate.sh and commit the result."
+            echo "$changes"
+            exit 1
+          fi
+
+      - name: Client tests
+        working-directory: mobile/packages/simian_api
+        run: |
+          dart pub get
+          dart test
+
+  terraform:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      TERRAFORM_VERSION: "1.13.3"
+      # HashiCorp release signing key fingerprint; SHA256SUMS is verified against it.
+      HASHICORP_GPG_FINGERPRINT: "C874011F0AB405110D02105534365D9472D7468F"
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Install Terraform (pinned, signature-checked)
+        run: .github/scripts/install-terraform.sh
+
+      - name: fmt
+        run: terraform fmt -check -recursive terraform
+
+      - name: validate every root
+        run: |
+          for root in terraform/bootstrap terraform/envs/*; do
+            terraform -chdir="$root" init -backend=false -input=false -lockfile=readonly
+            terraform -chdir="$root" validate
+          done
+
   ci:
     if: ${{ !cancelled() }}
-    needs: [orchestrator, secret-scan, vulnerability-scan]
+    needs: [orchestrator, secret-scan, vulnerability-scan, backend, mobile, api-client, terraform]
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
@@ -191,7 +329,7 @@ jobs:
           RESULTS: ${{ join(needs.*.result, ' ') }}
           NOT_ALL_SUCCESS: ${{ contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled') || contains(needs.*.result, 'skipped') }}
         run: |
-          echo "Job results (orchestrator secret-scan vulnerability-scan): $RESULTS"
+          echo "Job results (orchestrator secret-scan vulnerability-scan backend mobile api-client terraform): $RESULTS"
           if [ "$NOT_ALL_SUCCESS" != "false" ]; then
             echo "::error::A required job failed, was cancelled or was skipped."
             exit 1
