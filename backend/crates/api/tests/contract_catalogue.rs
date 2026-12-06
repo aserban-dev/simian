@@ -243,6 +243,10 @@ fn ac1_images_are_cdn_paths_not_urls() {
         );
     }
     for (schema_name, prop, value) in properties(&doc) {
+        // `Me.avatar_url` is the sign-in provider's picture, not an R2 image (story 4-1).
+        if schema_name == "Me" && prop == "avatar_url" {
+            continue;
+        }
         assert!(
             !prop.ends_with("_url") && !prop.ends_with("_uri"),
             "{schema_name}.{prop}: images are R2 paths, not URLs (AD-10, FR-18.AC-1)"

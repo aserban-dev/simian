@@ -9,13 +9,56 @@ All URIs are relative to *http://localhost*
 
 Method | HTTP request | Description
 ------------- | ------------- | -------------
+[**deleteMe**](DefaultApi.md#deleteme) | **DELETE** /me | Delete the signed-in user&#39;s account
 [**getConfig**](DefaultApi.md#getconfig) | **GET** /config | Client kill switches and rate limits (AD-15, ADR 0040)
 [**getHealth**](DefaultApi.md#gethealth) | **GET** /healthz | Liveness probe
+[**getMe**](DefaultApi.md#getme) | **GET** /me | The signed-in user&#39;s profile and preferences
 [**getProduct**](DefaultApi.md#getproduct) | **GET** /products/{id} | One product with its full detail
 [**getReady**](DefaultApi.md#getready) | **GET** /readyz | Readiness probe
 [**listCategories**](DefaultApi.md#listcategories) | **GET** /categories | Categories with their subcategories
 [**listProducts**](DefaultApi.md#listproducts) | **GET** /products | One page of products of a category
+[**updateMe**](DefaultApi.md#updateme) | **PATCH** /me | Update the signed-in user&#39;s preferences
 
+
+# **deleteMe**
+> deleteMe()
+
+Delete the signed-in user's account
+
+### Example
+```dart
+import 'package:simian_api/api.dart';
+// TODO Configure API key authorization: appCheck
+//defaultApiClient.getAuthentication<ApiKeyAuth>('appCheck').apiKey = 'YOUR_API_KEY';
+// uncomment below to setup prefix (e.g. Bearer) for API key, if needed
+//defaultApiClient.getAuthentication<ApiKeyAuth>('appCheck').apiKeyPrefix = 'Bearer';
+
+final api = SimianApi().getDefaultApi();
+
+try {
+    api.deleteMe();
+} catch on DioException (e) {
+    print('Exception when calling DefaultApi->deleteMe: $e\n');
+}
+```
+
+### Parameters
+This endpoint does not need any parameter.
+
+### Return type
+
+void (empty response body)
+
+### Authorization
+
+[appCheck](../README.md#appCheck), [bearerAuth](../README.md#bearerAuth)
+
+### HTTP request headers
+
+ - **Content-Type**: Not defined
+ - **Accept**: application/problem+json
+
+[[Back to top]](#) [[Back to API list]](../README.md#documentation-for-api-endpoints) [[Back to Model list]](../README.md#documentation-for-models) [[Back to README]](../README.md)
 
 # **getConfig**
 > ClientConfig getConfig()
@@ -89,6 +132,47 @@ No authorization required
 
  - **Content-Type**: Not defined
  - **Accept**: Not defined
+
+[[Back to top]](#) [[Back to API list]](../README.md#documentation-for-api-endpoints) [[Back to Model list]](../README.md#documentation-for-models) [[Back to README]](../README.md)
+
+# **getMe**
+> Me getMe()
+
+The signed-in user's profile and preferences
+
+### Example
+```dart
+import 'package:simian_api/api.dart';
+// TODO Configure API key authorization: appCheck
+//defaultApiClient.getAuthentication<ApiKeyAuth>('appCheck').apiKey = 'YOUR_API_KEY';
+// uncomment below to setup prefix (e.g. Bearer) for API key, if needed
+//defaultApiClient.getAuthentication<ApiKeyAuth>('appCheck').apiKeyPrefix = 'Bearer';
+
+final api = SimianApi().getDefaultApi();
+
+try {
+    final response = api.getMe();
+    print(response);
+} catch on DioException (e) {
+    print('Exception when calling DefaultApi->getMe: $e\n');
+}
+```
+
+### Parameters
+This endpoint does not need any parameter.
+
+### Return type
+
+[**Me**](Me.md)
+
+### Authorization
+
+[appCheck](../README.md#appCheck), [bearerAuth](../README.md#bearerAuth)
+
+### HTTP request headers
+
+ - **Content-Type**: Not defined
+ - **Accept**: application/json, application/problem+json
 
 [[Back to top]](#) [[Back to API list]](../README.md#documentation-for-api-endpoints) [[Back to Model list]](../README.md#documentation-for-models) [[Back to README]](../README.md)
 
@@ -253,6 +337,51 @@ No authorization required
 ### HTTP request headers
 
  - **Content-Type**: Not defined
+ - **Accept**: application/json, application/problem+json
+
+[[Back to top]](#) [[Back to API list]](../README.md#documentation-for-api-endpoints) [[Back to Model list]](../README.md#documentation-for-models) [[Back to README]](../README.md)
+
+# **updateMe**
+> Me updateMe(mePatch)
+
+Update the signed-in user's preferences
+
+### Example
+```dart
+import 'package:simian_api/api.dart';
+// TODO Configure API key authorization: appCheck
+//defaultApiClient.getAuthentication<ApiKeyAuth>('appCheck').apiKey = 'YOUR_API_KEY';
+// uncomment below to setup prefix (e.g. Bearer) for API key, if needed
+//defaultApiClient.getAuthentication<ApiKeyAuth>('appCheck').apiKeyPrefix = 'Bearer';
+
+final api = SimianApi().getDefaultApi();
+final MePatch mePatch = ; // MePatch | 
+
+try {
+    final response = api.updateMe(mePatch);
+    print(response);
+} catch on DioException (e) {
+    print('Exception when calling DefaultApi->updateMe: $e\n');
+}
+```
+
+### Parameters
+
+Name | Type | Description  | Notes
+------------- | ------------- | ------------- | -------------
+ **mePatch** | [**MePatch**](MePatch.md)|  | 
+
+### Return type
+
+[**Me**](Me.md)
+
+### Authorization
+
+[appCheck](../README.md#appCheck), [bearerAuth](../README.md#bearerAuth)
+
+### HTTP request headers
+
+ - **Content-Type**: application/json
  - **Accept**: application/json, application/problem+json
 
 [[Back to top]](#) [[Back to API list]](../README.md#documentation-for-api-endpoints) [[Back to Model list]](../README.md#documentation-for-models) [[Back to README]](../README.md)

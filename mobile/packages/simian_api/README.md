@@ -51,10 +51,9 @@ import 'package:simian_api/simian_api.dart';
 final api = SimianApi().getDefaultApi();
 
 try {
-    final response = await api.getConfig();
-    print(response);
+    api.deleteMe();
 } catch on DioException (e) {
-    print("Exception when calling DefaultApi->getConfig: $e\n");
+    print("Exception when calling DefaultApi->deleteMe: $e\n");
 }
 
 ```
@@ -65,12 +64,15 @@ All URIs are relative to *http://localhost*
 
 Class | Method | HTTP request | Description
 ------------ | ------------- | ------------- | -------------
+[*DefaultApi*](doc/DefaultApi.md) | [**deleteMe**](doc/DefaultApi.md#deleteme) | **DELETE** /me | Delete the signed-in user&#39;s account
 [*DefaultApi*](doc/DefaultApi.md) | [**getConfig**](doc/DefaultApi.md#getconfig) | **GET** /config | Client kill switches and rate limits (AD-15, ADR 0040)
 [*DefaultApi*](doc/DefaultApi.md) | [**getHealth**](doc/DefaultApi.md#gethealth) | **GET** /healthz | Liveness probe
+[*DefaultApi*](doc/DefaultApi.md) | [**getMe**](doc/DefaultApi.md#getme) | **GET** /me | The signed-in user&#39;s profile and preferences
 [*DefaultApi*](doc/DefaultApi.md) | [**getProduct**](doc/DefaultApi.md#getproduct) | **GET** /products/{id} | One product with its full detail
 [*DefaultApi*](doc/DefaultApi.md) | [**getReady**](doc/DefaultApi.md#getready) | **GET** /readyz | Readiness probe
 [*DefaultApi*](doc/DefaultApi.md) | [**listCategories**](doc/DefaultApi.md#listcategories) | **GET** /categories | Categories with their subcategories
 [*DefaultApi*](doc/DefaultApi.md) | [**listProducts**](doc/DefaultApi.md#listproducts) | **GET** /products | One page of products of a category
+[*DefaultApi*](doc/DefaultApi.md) | [**updateMe**](doc/DefaultApi.md#updateme) | **PATCH** /me | Update the signed-in user&#39;s preferences
 
 
 ## Documentation For Models
@@ -81,7 +83,11 @@ Class | Method | HTTP request | Description
  - [CategoryList](doc/CategoryList.md)
  - [CdnImage](doc/CdnImage.md)
  - [ClientConfig](doc/ClientConfig.md)
+ - [Currency](doc/Currency.md)
  - [FeatureSwitch](doc/FeatureSwitch.md)
+ - [Language](doc/Language.md)
+ - [Me](doc/Me.md)
+ - [MePatch](doc/MePatch.md)
  - [Problem](doc/Problem.md)
  - [ProblemCode](doc/ProblemCode.md)
  - [ProductDetail](doc/ProductDetail.md)
@@ -94,7 +100,17 @@ Class | Method | HTTP request | Description
 
 ## Documentation For Authorization
 
-Endpoints do not require authorization.
+
+Authentication schemes defined for the API:
+### bearerAuth
+
+- **Type**: HTTP Bearer Token authentication
+
+### appCheck
+
+- **Type**: API key
+- **API key parameter name**: X-Firebase-AppCheck
+- **Location**: HTTP header
 
 
 ## Author
