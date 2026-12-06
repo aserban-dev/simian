@@ -150,3 +150,8 @@ Status: done
 - Rebased onto `origin/main` (d802c80, story 2-2 flags). Conflicts resolved: `backend/crates/domain/Cargo.toml` and `backend/Cargo.lock` take main's (serde_json is now a normal dependency, so the story's dev-dependency is dropped); `backend/crates/domain/src/lib.rs` declares both `currency` and `flags`; `backend/CLAUDE.md` keeps main's text, drops `GET /currencies` from the pending list and keeps both the Flags and Currency sections.
 - `crates/api/tests/currencies.rs` sets the new `AppState.flags` field (added by story 2-2).
 - Verified: cargo fmt and clippy (`-D warnings`) clean; all non-DB backend tests pass (the 42 `#[sqlx::test]` tests need `DATABASE_URL`, not available locally); `flutter test test/core/currency` 20 passed; `tests` gate: orchestrator 471 passed, web OK.
+
+### Round 3 (ci_green)
+
+- The only red check was `api-client`: `tool/generate.sh` got HTTP 429 from the Maven Central jar download (transient rate limit, before any generation). No code change was needed.
+- Re-ran the failed jobs of CI run 47664902847 on head `6361c3b7bcb167ba4791e4b0bfcde2e8a447c111`; attempt 2 completed `success` and every PR #75 check (`ci`, `api-client`, `backend`, `mobile`, `orchestrator`, `secret-scan`, `terraform`, `vulnerability-scan`) passes.
