@@ -1,0 +1,11 @@
+[package]
+name = "simian-seed"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+
+[dependencies]
+simian-domain.workspace = true
+simian-store.workspace = true
+simian-integrations.workspace = true
