@@ -71,7 +71,7 @@ deferred:
 
 ## Spec Change Log
 
-- 2026-12-06 (round 2, review CL-1/CL-2/CL-3, T-1): the generator-stability criterion was a second AC-2; renumbered AC-3. Tests now carry the story id: Rust `story_2_1_ac1_*`/`story_2_1_ac2_*` in `backend/crates/api/tests/contract_config.rs` (AC-2: `/config` is `x-simian-pending: 2-2-flags-config`, absent from `ROUTES`, 404 from the router); Dart `group('story 2-1')` in `config_contract_test.dart` with two AC-3 tests (manifest lists the six models and docs; `DefaultApi` has `getConfig` on `/config`).
+- 2026-12-06 (round 2, review CL-1/CL-2/CL-3, T-1): the generator-stability criterion was a second AC-2; renumbered AC-3. Tests now carry the story id: Rust `story_2_1_ac1_*`/`story_2_1_ac2_*` in `backend/crates/api/tests/contract_config.rs` (AC-2: `/config` is `x-simian-pending: 2-2-flags-config`, absent from `ROUTES`, 404 from the router); Dart `group('story 2-1')` in `config_contract_test.dart` with two AC-3 tests (manifest lists the six models and docs; `DefaultApi` has `getConfig` on `/config`). QA round 2: those two are named `AC-2 AC-3 …` because epics.md AC-2 ("the Dart client is regenerated") is the criterion spec AC-3 was split from, so they trace against both.
 
 ## Review Triage Log
 

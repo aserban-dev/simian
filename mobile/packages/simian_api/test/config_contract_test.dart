@@ -84,7 +84,8 @@ void main() {
 }
 
 void _story21() {
-  test('AC-3 the regenerated manifest lists every /config model and doc', () {
+  test('AC-2 AC-3 the regenerated manifest lists every /config model and doc',
+      () {
     // Run from mobile/packages/simian_api (paths are relative to the package).
     final manifest = File('.openapi-generator/FILES')
         .readAsLinesSync()
@@ -102,7 +103,7 @@ void _story21() {
     }
   });
 
-  test('AC-3 the generated DefaultApi has getConfig on GET /config', () {
+  test('AC-2 AC-3 the generated DefaultApi has getConfig on GET /config', () {
     final api = File('lib/src/api/default_api.dart').readAsStringSync();
     expect(api, contains('getConfig('));
     expect(api, contains("r'/config'"));
