@@ -66,7 +66,10 @@ Story 1-4 from `_bmad-output/planning-artifacts/epics.md`: migrations for the ca
 ## Review Triage Log
 
 - Round 1 (one adversarial reviewer, to stay within the run budget). Fixed: a 0% discount was shown as a discount; a malformed path id reported the field `query`; added a test for a cursor outside the int4 range. Deferred: see frontmatter.
+- Round 2 (gate feedback, run 20261205-190841-full). Fixed CL-1 (C-2): the AC-4 test `ac4_ratings_with_count_show_the_average_and_no_discount_is_null` set `original_price_eur_minor = 1999` on a 1999 product, which the migration's `CHECK (original_price_eur_minor > price_eur_minor)` rejects. It now uses 2000, a 0.05% discount that rounds to 0%, so both discount fields are still null. Checked every other test insert against the 0003 CHECKs by hand; none violates one. CL-2 (tests never run, hand-written `.sqlx`) and CL-3 (index use) remain deferred: no PostgreSQL server or image here, and pulling one would contact an unregistered external system.
 
 ## Auto Run Result
 
 Status: done. Verified: `cargo fmt --check`, `cargo clippy --all-targets -D warnings`, and all non-DB tests pass. The `#[sqlx::test]` tests could not run because no PostgreSQL is available; they fail only on the missing `DATABASE_URL`, as the existing jobs and probe tests do.
+
+Round 2: CL-1 fixed. `cargo fmt --check` and `cargo clippy --all-targets -D warnings` are clean and all non-DB tests pass. The DB tests still stop at the missing `DATABASE_URL`, so the owner (or a PostgreSQL-backed CI job) must run `DATABASE_URL=… SQLX_OFFLINE=true cargo test --workspace --no-fail-fast` and `cargo sqlx prepare --workspace --check` before merge.

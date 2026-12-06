@@ -719,8 +719,9 @@ async fn ac4_ratings_with_count_show_the_average_and_no_discount_is_null(pool: P
     category(&pool, c, None, 0, "Top", None).await;
     let p = uuid(10);
     product(&pool, p, c, 0).await;
-    // Original price not above the price: no discount, so both fields are null.
-    sqlx::query("UPDATE products SET original_price_eur_minor = 1999, rating_average = 3.5, rating_count = 4 WHERE id = $1")
+    // The CHECK requires original > price; 2000 over 1999 is a 0.05% discount,
+    // which rounds to 0%, so it is reported as no discount: both fields are null.
+    sqlx::query("UPDATE products SET original_price_eur_minor = 2000, rating_average = 3.5, rating_count = 4 WHERE id = $1")
         .bind(p)
         .execute(&pool)
         .await
