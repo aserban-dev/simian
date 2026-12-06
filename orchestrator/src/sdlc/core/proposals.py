@@ -159,7 +159,10 @@ def factory_rules(settings: Settings) -> str:
         "reverts it before it commits. Propose only what your task needs, and say why in your "
         f"result. {names(settings.owner_only_paths)} are off limits: edits there are reverted "
         f"and never proposed. On a learn branch, edits under {names(settings.review_paths)} "
-        f"become an `{OWNER_REVIEW_LABEL}` issue too, never a commit."
+        f"become an `{OWNER_REVIEW_LABEL}` issue too, never a commit. On a story branch, "
+        f"{names(settings.bookkeeping_paths)} are bookkeeping: the orchestrator and the learn "
+        "step write them after the merge (AD-21, D-1), so leave them alone; record what the "
+        "docs need in your result or the story spec instead."
     )
 
 

@@ -302,6 +302,48 @@ async def test_real_rebase_clean(repo):
         await g.rebase(path, "origin/no-such-branch")
 
 
+BOOKKEEPING = ("_bmad-output/implementation-artifacts/epic-*-context.md", "*/CLAUDE.md")
+CONTEXT = "_bmad-output/implementation-artifacts/epic-3-context.md"
+
+
+async def test_real_rebase_takes_main_for_bookkeeping_only_conflicts(repo):
+    """AD-21: both sides created the epic context and edited a folder CLAUDE.md; the story's
+    own commits replay on main's versions of them, and a commit left empty is dropped."""
+    g = GitCli(repo)
+    path, _ = await g.ensure_worktree("story/3-1-a", "origin/main")
+    wt = Path(path)
+    commit_file(wt, CONTEXT, "story context\n", "story: code and context")
+    commit_file(wt, "code.txt", "story code\n", "story: more code")
+    commit_file(wt, "backend/CLAUDE.md", "story note\n", "story: docs only")
+    commit_file(repo, CONTEXT, "main context\n", "main: context")
+    commit_file(repo, "backend/CLAUDE.md", "main note\n", "main: docs")
+    git(repo, "push", "--quiet", "origin", "HEAD:refs/heads/main")
+    await g.fetch()
+    assert await g.rebase(path, "origin/main", resolve=BOOKKEEPING) is True
+    assert (wt / CONTEXT).read_text(encoding="utf-8") == "main context\n"
+    assert (wt / "backend" / "CLAUDE.md").read_text(encoding="utf-8") == "main note\n"
+    assert (wt / "code.txt").read_text(encoding="utf-8") == "story code\n"
+    log = git(wt, "log", "--format=%s", "origin/main..HEAD").splitlines()
+    assert log == ["story: more code"]  # the context and docs-only commits became empty
+    assert git(wt, "status", "--porcelain") == ""
+
+
+async def test_real_rebase_stops_when_a_conflict_is_not_bookkeeping(repo):
+    g = GitCli(repo)
+    path, _ = await g.ensure_worktree("story/3-1-a", "origin/main")
+    wt = Path(path)
+    (wt / "a.txt").write_text("story side\n", encoding="utf-8")
+    commit_file(wt, CONTEXT, "story context\n", "story: code and context")
+    (repo / "a.txt").write_text("main side\n", encoding="utf-8")
+    commit_file(repo, CONTEXT, "main context\n", "main")
+    git(repo, "push", "--quiet", "origin", "HEAD:refs/heads/main")
+    await g.fetch()
+    assert await g.rebase(path, "origin/main", resolve=BOOKKEEPING) is False
+    assert await g.abort_rebase(path) is True
+    assert await g.rebase(path, "origin/main") is False  # without resolve: as before
+    assert await g.abort_rebase(path) is True
+
+
 @pytest.mark.parametrize("branch", ["main", "+main"])
 @pytest.mark.parametrize("adapter", ["real", "fake"])
 async def test_real_push_refusal(tmp_path, branch, adapter):
@@ -459,6 +501,32 @@ async def test_real_merge_timeout_disables_auto(stubs, tmp_path, monkeypatch):
     assert _gh(stubs[1], "pr", "merge")[-1] == ["pr", "merge", "9", "--disable-auto"]
     gh_config(tmp_path, monkeypatch, view=[{"state": "CLOSED"}])
     assert await GhCli(tmp_path, poll_s=0.01).merge(9, "deadbeef", paths=[]) is None
+
+
+async def test_real_merge_gives_up_when_the_pr_conflicts(stubs, tmp_path, monkeypatch):
+    """Main moved while auto-merge waited: two CONFLICTING answers in a row end the wait at
+    once (auto-merge off) instead of at the timeout; a single one is not trusted."""
+    _, log = stubs
+    conflicting = {"state": "OPEN", "mergeable": "CONFLICTING"}
+    gh_config(tmp_path, monkeypatch, view=[{"state": "OPEN"}, conflicting, conflicting])
+    assert await GhCli(tmp_path, poll_s=0.01).merge(9, "deadbeef", paths=[]) is None
+    assert _gh(log, "pr", "merge")[-1] == ["pr", "merge", "9", "--disable-auto"]
+    assert len(_gh(log, "pr", "view")) == 3
+    merged = {"state": "MERGED", "mergeCommit": {"oid": "abc123"}}
+    unknown = {"state": "OPEN", "mergeable": "UNKNOWN"}
+    gh_config(tmp_path, monkeypatch, view=[{"state": "OPEN"}, conflicting, unknown, merged])
+    assert await GhCli(tmp_path, poll_s=0.01).merge(9, "deadbeef", paths=[]) == "abc123"
+
+
+async def test_real_checks_give_up_on_a_conflicting_pr(stubs, tmp_path, monkeypatch):
+    """GitHub runs no pull_request checks on a conflicting PR; no need to wait them out."""
+    _, log = stubs
+    conflicting = {"state": "OPEN", "mergeable": "CONFLICTING"}
+    gh_config(tmp_path, monkeypatch, checks=[], view=[conflicting])
+    assert await GhCli(tmp_path, poll_s=0.01).checks_green(5, 60) is False
+    assert len(_gh(log, "pr", "checks")) == 2
+    gh_config(tmp_path, monkeypatch, checks_seq=[[], [PASS]], view=[conflicting])
+    assert await GhCli(tmp_path, poll_s=0.01).checks_green(5, 60) is True
 
 
 async def test_real_merge_without_sha(stubs, tmp_path, monkeypatch):

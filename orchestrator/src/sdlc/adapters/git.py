@@ -16,6 +16,7 @@ from sdlc.ports import AdapterError, StagedChange, StepKey
 PROTECTED = frozenset({"main", "refs/heads/main", "origin/main"})
 PROPOSAL_PREFIX = "proposal/"  # AD-26: orchestrator-owned branches, pushed with --force
 # AD-27: another process sharing the repository holds a ref or index lock.
+_MAX_RESOLVED_COMMITS = 100  # commits a rebase may auto-resolve before it gives up
 _REF_LOCK = re.compile(r"cannot lock ref|unable to create '[^']*\.lock'|\.lock': File exists",
                        re.IGNORECASE)  # fmt: skip
 FETCH_TRIES = 5
@@ -242,15 +243,50 @@ class GitCli:
             return
         await self._git(self.repo, "tag", "-f", name, sha)
 
-    async def rebase(self, worktree: str, onto: str, key: StepKey | None = None) -> bool:
+    async def rebase(
+        self,
+        worktree: str,
+        onto: str,
+        key: StepKey | None = None,
+        resolve: tuple[str, ...] = (),
+    ) -> bool:
         """True when rebased; False on a conflict (a rebase is left in progress). Any other
-        failure (a dirty tree, a bad ref, a timeout) raises AdapterError."""
+        failure (a dirty tree, a bad ref, a timeout) raises AdapterError.
+
+        A commit whose conflicted paths all match `resolve` (the bookkeeping paths, AD-21) takes
+        `onto`'s side of them and the rebase continues: an agent that committed a bookkeeping
+        file (an epic context, `sprint-status.yaml`) no longer costs a fix round. A commit left
+        empty by that is dropped by git. Any other conflicted path stops the rebase as before.
+        """
         res = await self._git(worktree, "rebase", onto, check=False)
-        if res.ok:
-            return True
-        if await self._rebase_in_progress(worktree):
+        for _ in range(_MAX_RESOLVED_COMMITS):
+            if res.ok:
+                return True
+            if not await self._rebase_in_progress(worktree):
+                break
+            conflicted = await self._unmerged(worktree)
+            if not resolve or not conflicted:
+                return False
+            if not all(any(fnmatch.fnmatchcase(p, pat) for pat in resolve) for p in conflicted):
+                return False
+            for path in conflicted:
+                # In a rebase, stage 2 ("ours") is `onto` plus the commits already replayed.
+                ours = await self._git(worktree, "cat-file", "-e", f":2:{path}", check=False)
+                if ours.ok:
+                    await self._git(worktree, "checkout", "--ours", "--", path)
+                    await self._git(worktree, "add", "--", path)
+                else:  # `onto` deleted it
+                    await self._git(worktree, "rm", "--quiet", "--", path)
+            res = await self._git(
+                worktree, "-c", "core.editor=true", "rebase", "--continue", check=False
+            )
+        else:
             return False
         raise AdapterError(f"git rebase {onto} failed without a conflict: {res.tail(500)}")
+
+    async def _unmerged(self, worktree: str) -> list[str]:
+        out = (await self._git(worktree, "diff", "--name-only", "--diff-filter=U", "-z")).stdout
+        return sorted({p for p in out.split("\0") if p})
 
     async def changed_paths(self, worktree: str) -> list[str]:
         """Paths changed since the last commit: tracked changes and untracked files."""

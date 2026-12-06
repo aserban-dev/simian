@@ -225,6 +225,9 @@ class Settings(Frozen):
         "docs/adr/README.md",
         "docs/*-register.md",
         "CLAUDE.md",
+        # D-1: folder CLAUDE.md files are updated after the merge, by the learn step; stories
+        # that edited them in parallel conflicted on every rebase.
+        "*/CLAUDE.md",
         "AGENTS.md",
         # AD-21 (AD-27): parallel stories of one epic must not carry these.
         "_bmad-output/implementation-artifacts/epic-*-context.md",

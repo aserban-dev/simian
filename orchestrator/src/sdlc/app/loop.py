@@ -1278,7 +1278,9 @@ class Orchestrator:
                     )
                 case "rebase":
                     await git.fetch()
-                    ok = await git.rebase(worktree, "origin/main", key=key)
+                    ok = await git.rebase(
+                        worktree, "origin/main", key=key, resolve=self.p.settings.bookkeeping_paths
+                    )
                     if ok:
                         code, out = 0, "rebased onto origin/main"
                         head = await git.head(worktree)
