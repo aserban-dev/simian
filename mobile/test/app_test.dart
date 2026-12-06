@@ -4,6 +4,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:simian/app.dart';
 import 'package:simian/core/router/app_router.dart';
 
+import 'features/browse_fakes.dart';
+
 Future<ProviderContainer> _pumpApp(
   WidgetTester tester, {
   Size size = const Size(400, 800),
@@ -14,7 +16,13 @@ Future<ProviderContainer> _pumpApp(
   tester.platformDispatcher.localesTestValue = [locale];
   addTearDown(tester.view.reset);
   addTearDown(tester.platformDispatcher.clearLocalesTestValue);
-  final container = ProviderContainer();
+  // The Shop tab loads categories: answer from the fake API (T-3).
+  final container = ProviderContainer(
+    overrides: fakeOverrides(
+      FakeApiAdapter(defaultHandler),
+      FakeCacheManager(),
+    ),
+  );
   addTearDown(container.dispose);
   await tester.pumpWidget(
     UncontrolledProviderScope(container: container, child: const SimianApp()),

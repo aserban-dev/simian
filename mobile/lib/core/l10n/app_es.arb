@@ -5,5 +5,16 @@
   "tabBasket": "Cesta",
   "tabOrders": "Pedidos",
   "tabProfile": "Perfil",
-  "logoLabel": "Logotipo de Simian"
+  "logoLabel": "Logotipo de Simian",
+  "loadErrorMessage": "Algo ha fallado. Comprueba tu conexión e inténtalo de nuevo.",
+  "retry": "Reintentar",
+  "listingEnd": "Eso es todo",
+  "noRatingsYet": "Aún sin valoraciones",
+  "ratingShort": "{average} ({count})",
+  "ratingLabel": "Valoración de {average} sobre 5 con {count, plural, =1{1 valoración} other{{count} valoraciones}}",
+  "discountBadge": "-{percent} %",
+  "discountLabel": "{percent} % de descuento",
+  "priceLabel": "Precio {price}",
+  "originalPriceLabel": "Antes {price}",
+  "carouselPosition": "{current} de {total}"
 }

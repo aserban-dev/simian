@@ -133,6 +133,72 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Simian logo'**
   String get logoLabel;
+
+  /// Shown when catalogue data could not be loaded.
+  ///
+  /// In en, this message translates to:
+  /// **'Something went wrong. Check your connection and try again.'**
+  String get loadErrorMessage;
+
+  /// Button that repeats a failed request.
+  ///
+  /// In en, this message translates to:
+  /// **'Retry'**
+  String get retry;
+
+  /// Marker at the end of a product listing when no more pages exist.
+  ///
+  /// In en, this message translates to:
+  /// **'That\'s everything'**
+  String get listingEnd;
+
+  /// Shown instead of a rating when a product has no ratings.
+  ///
+  /// In en, this message translates to:
+  /// **'No ratings yet'**
+  String get noRatingsYet;
+
+  /// Compact rating next to a star: average out of 5 and number of ratings.
+  ///
+  /// In en, this message translates to:
+  /// **'{average} ({count})'**
+  String ratingShort(String average, int count);
+
+  /// Screen reader text for a product rating.
+  ///
+  /// In en, this message translates to:
+  /// **'Rated {average} out of 5 from {count, plural, =1{1 rating} other{{count} ratings}}'**
+  String ratingLabel(String average, int count);
+
+  /// Badge with the discount percentage of a product.
+  ///
+  /// In en, this message translates to:
+  /// **'-{percent}%'**
+  String discountBadge(int percent);
+
+  /// Screen reader text for the discount percentage.
+  ///
+  /// In en, this message translates to:
+  /// **'{percent}% off'**
+  String discountLabel(int percent);
+
+  /// Screen reader text for the current price.
+  ///
+  /// In en, this message translates to:
+  /// **'Price {price}'**
+  String priceLabel(String price);
+
+  /// Screen reader text for the struck-through original price.
+  ///
+  /// In en, this message translates to:
+  /// **'Was {price}'**
+  String originalPriceLabel(String price);
+
+  /// Position of the visible image in the product image carousel.
+  ///
+  /// In en, this message translates to:
+  /// **'{current} of {total}'**
+  String carouselPosition(int current, int total);
 }
 
 class _AppLocalizationsDelegate
