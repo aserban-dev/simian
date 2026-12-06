@@ -193,11 +193,20 @@ fn ac1_money_is_eur_minor_int64() {
     let doc = contract();
     let mut money = 0;
     for (schema_name, prop, value) in properties(&doc) {
-        if prop.contains("price") || prop.contains("amount") || prop.contains("total") {
+        // Amounts in an order's display currency (ADR 0034) are `*_display_minor`
+        // or the request's `displayed_total_minor`.
+        let display = prop.ends_with("_display_minor") || prop == "displayed_total_minor";
+        // A `$ref` member (e.g. `Problem.price_change`, story 5-1) is an object, not an amount.
+        let amount = value.get("$ref").is_none();
+        if amount && (prop.contains("price") || prop.contains("amount") || prop.contains("total")) {
             assert!(
-                prop.ends_with("_eur_minor"),
-                "{schema_name}.{prop} holds money but is not *_eur_minor (AD-4)"
+                prop.ends_with("_eur_minor") || display,
+                "{schema_name}.{prop} holds money but is not *_eur_minor or *_display_minor (AD-4)"
             );
+        }
+        if display {
+            assert_eq!(value["type"], "integer", "{schema_name}.{prop}");
+            assert_eq!(value["format"], "int64", "{schema_name}.{prop}");
         }
         if prop.ends_with("_eur_minor") {
             money += 1;

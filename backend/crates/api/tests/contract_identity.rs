@@ -193,14 +193,21 @@ fn ac1_me_patch_fields_are_typed_preferences() {
     assert_eq!(me["notifications_enabled"]["type"], "boolean");
 }
 
+/// Paths of the signed-in user's resources: `/me`, `/me/...` and the orders
+/// (story 5-1). Every other path is public.
+fn is_user_path(path: &str) -> bool {
+    path == "/me" || path.starts_with("/me/") || path == "/orders" || path.starts_with("/orders/")
+}
+
 #[test]
 fn ac1_auth_schemes_apply_only_to_me_not_globally() {
     let doc = contract();
     assert!(doc.get("security").is_none(), "no global security");
     for (path, item) in doc["paths"].as_object().expect("paths") {
         for (method, op) in item.as_object().expect("item") {
-            // `/me` and its sub-paths (story 7-1 `/me/devices…`) are authenticated.
-            if path != "/me" && !path.starts_with("/me/") {
+            // `/me`, its sub-paths (story 7-1 `/me/devices…`) and the orders
+            // (story 5-1) are authenticated.
+            if !is_user_path(path) {
                 let public = match op.get("security") {
                     None => true,
                     Some(s) => s.as_array().is_some_and(Vec::is_empty),

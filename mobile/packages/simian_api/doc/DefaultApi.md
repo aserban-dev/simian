@@ -9,19 +9,168 @@ All URIs are relative to *http://localhost*
 
 Method | HTTP request | Description
 ------------- | ------------- | -------------
+[**createAddress**](DefaultApi.md#createaddress) | **POST** /me/addresses | Save a new delivery address
+[**createOrder**](DefaultApi.md#createorder) | **POST** /orders | Place an order with a play card (ADR 0034)
+[**deleteAddress**](DefaultApi.md#deleteaddress) | **DELETE** /me/addresses/{id} | Delete one of the caller&#39;s addresses
 [**deleteMe**](DefaultApi.md#deleteme) | **DELETE** /me | Delete the signed-in user&#39;s account
 [**getConfig**](DefaultApi.md#getconfig) | **GET** /config | Client kill switches and rate limits (AD-15, ADR 0040)
 [**getHealth**](DefaultApi.md#gethealth) | **GET** /healthz | Liveness probe
 [**getMe**](DefaultApi.md#getme) | **GET** /me | The signed-in user&#39;s profile and preferences
+[**getOrder**](DefaultApi.md#getorder) | **GET** /orders/{id} | One of the caller&#39;s orders with its tracking data
 [**getProduct**](DefaultApi.md#getproduct) | **GET** /products/{id} | One product with its full detail
 [**getReady**](DefaultApi.md#getready) | **GET** /readyz | Readiness probe
+[**listAddresses**](DefaultApi.md#listaddresses) | **GET** /me/addresses | The signed-in user&#39;s saved delivery addresses
 [**listCategories**](DefaultApi.md#listcategories) | **GET** /categories | Categories with their subcategories
 [**listCurrencies**](DefaultApi.md#listcurrencies) | **GET** /currencies | Exchange rates for the display currencies
+[**listOrders**](DefaultApi.md#listorders) | **GET** /orders | One page of the caller&#39;s orders, newest first
 [**listProducts**](DefaultApi.md#listproducts) | **GET** /products | One page of products, browsed by category or searched and filtered
 [**registerDevice**](DefaultApi.md#registerdevice) | **POST** /me/devices | Register this device&#39;s push token for the signed-in user
 [**unregisterDevice**](DefaultApi.md#unregisterdevice) | **POST** /me/devices/unregister | Remove this device&#39;s push token from the signed-in user
+[**updateAddress**](DefaultApi.md#updateaddress) | **PATCH** /me/addresses/{id} | Change one of the caller&#39;s addresses
 [**updateMe**](DefaultApi.md#updateme) | **PATCH** /me | Update the signed-in user&#39;s preferences
 
+
+# **createAddress**
+> Address createAddress(addressCreate)
+
+Save a new delivery address
+
+Geocodes the address once, on this request (FR-33.AC-2), and stores the location with it. 422 geocode_no_match when the geocoder finds no match; 503 unavailable when the geocoder cannot be reached. 
+
+### Example
+```dart
+import 'package:simian_api/api.dart';
+// TODO Configure API key authorization: appCheck
+//defaultApiClient.getAuthentication<ApiKeyAuth>('appCheck').apiKey = 'YOUR_API_KEY';
+// uncomment below to setup prefix (e.g. Bearer) for API key, if needed
+//defaultApiClient.getAuthentication<ApiKeyAuth>('appCheck').apiKeyPrefix = 'Bearer';
+
+final api = SimianApi().getDefaultApi();
+final AddressCreate addressCreate = ; // AddressCreate | 
+
+try {
+    final response = api.createAddress(addressCreate);
+    print(response);
+} catch on DioException (e) {
+    print('Exception when calling DefaultApi->createAddress: $e\n');
+}
+```
+
+### Parameters
+
+Name | Type | Description  | Notes
+------------- | ------------- | ------------- | -------------
+ **addressCreate** | [**AddressCreate**](AddressCreate.md)|  | 
+
+### Return type
+
+[**Address**](Address.md)
+
+### Authorization
+
+[appCheck](../README.md#appCheck), [bearerAuth](../README.md#bearerAuth)
+
+### HTTP request headers
+
+ - **Content-Type**: application/json
+ - **Accept**: application/json, application/problem+json
+
+[[Back to top]](#) [[Back to API list]](../README.md#documentation-for-api-endpoints) [[Back to Model list]](../README.md#documentation-for-models) [[Back to README]](../README.md)
+
+# **createOrder**
+> Order createOrder(idempotencyKey, orderCreate)
+
+Place an order with a play card (ADR 0034)
+
+The server prices the lines itself. 201 for a new order; 200 with the original order when the Idempotency-Key was already used by the caller. 409 price_changed (nothing created) when the server total in currency differs from displayed_total_minor; 402 card_declined (nothing created) for play card decline; 404 when address_id is not the caller's. 
+
+### Example
+```dart
+import 'package:simian_api/api.dart';
+// TODO Configure API key authorization: appCheck
+//defaultApiClient.getAuthentication<ApiKeyAuth>('appCheck').apiKey = 'YOUR_API_KEY';
+// uncomment below to setup prefix (e.g. Bearer) for API key, if needed
+//defaultApiClient.getAuthentication<ApiKeyAuth>('appCheck').apiKeyPrefix = 'Bearer';
+
+final api = SimianApi().getDefaultApi();
+final String idempotencyKey = 38400000-8cf0-11bd-b23e-10b96e4ef00d; // String | Client-generated key of one checkout attempt (ADR 0034). Reusing it returns the original order instead of placing a second one. 
+final OrderCreate orderCreate = ; // OrderCreate | 
+
+try {
+    final response = api.createOrder(idempotencyKey, orderCreate);
+    print(response);
+} catch on DioException (e) {
+    print('Exception when calling DefaultApi->createOrder: $e\n');
+}
+```
+
+### Parameters
+
+Name | Type | Description  | Notes
+------------- | ------------- | ------------- | -------------
+ **idempotencyKey** | **String**| Client-generated key of one checkout attempt (ADR 0034). Reusing it returns the original order instead of placing a second one.  | 
+ **orderCreate** | [**OrderCreate**](OrderCreate.md)|  | 
+
+### Return type
+
+[**Order**](Order.md)
+
+### Authorization
+
+[appCheck](../README.md#appCheck), [bearerAuth](../README.md#bearerAuth)
+
+### HTTP request headers
+
+ - **Content-Type**: application/json
+ - **Accept**: application/json, application/problem+json
+
+[[Back to top]](#) [[Back to API list]](../README.md#documentation-for-api-endpoints) [[Back to Model list]](../README.md#documentation-for-models) [[Back to README]](../README.md)
+
+# **deleteAddress**
+> deleteAddress(id)
+
+Delete one of the caller's addresses
+
+Past orders keep their own address snapshot. 404 when the address is not the caller's.
+
+### Example
+```dart
+import 'package:simian_api/api.dart';
+// TODO Configure API key authorization: appCheck
+//defaultApiClient.getAuthentication<ApiKeyAuth>('appCheck').apiKey = 'YOUR_API_KEY';
+// uncomment below to setup prefix (e.g. Bearer) for API key, if needed
+//defaultApiClient.getAuthentication<ApiKeyAuth>('appCheck').apiKeyPrefix = 'Bearer';
+
+final api = SimianApi().getDefaultApi();
+final String id = 38400000-8cf0-11bd-b23e-10b96e4ef00d; // String | 
+
+try {
+    api.deleteAddress(id);
+} catch on DioException (e) {
+    print('Exception when calling DefaultApi->deleteAddress: $e\n');
+}
+```
+
+### Parameters
+
+Name | Type | Description  | Notes
+------------- | ------------- | ------------- | -------------
+ **id** | **String**|  | 
+
+### Return type
+
+void (empty response body)
+
+### Authorization
+
+[appCheck](../README.md#appCheck), [bearerAuth](../README.md#bearerAuth)
+
+### HTTP request headers
+
+ - **Content-Type**: Not defined
+ - **Accept**: application/problem+json
+
+[[Back to top]](#) [[Back to API list]](../README.md#documentation-for-api-endpoints) [[Back to Model list]](../README.md#documentation-for-models) [[Back to README]](../README.md)
 
 # **deleteMe**
 > deleteMe()
@@ -179,6 +328,53 @@ This endpoint does not need any parameter.
 
 [[Back to top]](#) [[Back to API list]](../README.md#documentation-for-api-endpoints) [[Back to Model list]](../README.md#documentation-for-models) [[Back to README]](../README.md)
 
+# **getOrder**
+> Order getOrder(id)
+
+One of the caller's orders with its tracking data
+
+404 when the order is not the caller's.
+
+### Example
+```dart
+import 'package:simian_api/api.dart';
+// TODO Configure API key authorization: appCheck
+//defaultApiClient.getAuthentication<ApiKeyAuth>('appCheck').apiKey = 'YOUR_API_KEY';
+// uncomment below to setup prefix (e.g. Bearer) for API key, if needed
+//defaultApiClient.getAuthentication<ApiKeyAuth>('appCheck').apiKeyPrefix = 'Bearer';
+
+final api = SimianApi().getDefaultApi();
+final String id = 38400000-8cf0-11bd-b23e-10b96e4ef00d; // String | 
+
+try {
+    final response = api.getOrder(id);
+    print(response);
+} catch on DioException (e) {
+    print('Exception when calling DefaultApi->getOrder: $e\n');
+}
+```
+
+### Parameters
+
+Name | Type | Description  | Notes
+------------- | ------------- | ------------- | -------------
+ **id** | **String**|  | 
+
+### Return type
+
+[**Order**](Order.md)
+
+### Authorization
+
+[appCheck](../README.md#appCheck), [bearerAuth](../README.md#bearerAuth)
+
+### HTTP request headers
+
+ - **Content-Type**: Not defined
+ - **Accept**: application/json, application/problem+json
+
+[[Back to top]](#) [[Back to API list]](../README.md#documentation-for-api-endpoints) [[Back to Model list]](../README.md#documentation-for-models) [[Back to README]](../README.md)
+
 # **getProduct**
 > ProductDetail getProduct(id, lang)
 
@@ -258,6 +454,49 @@ No authorization required
 
 [[Back to top]](#) [[Back to API list]](../README.md#documentation-for-api-endpoints) [[Back to Model list]](../README.md#documentation-for-models) [[Back to README]](../README.md)
 
+# **listAddresses**
+> AddressList listAddresses()
+
+The signed-in user's saved delivery addresses
+
+All of the caller's addresses with their stored location. No geocoding happens on a read (FR-33.AC-2); a user has few addresses, so there is no paging. 
+
+### Example
+```dart
+import 'package:simian_api/api.dart';
+// TODO Configure API key authorization: appCheck
+//defaultApiClient.getAuthentication<ApiKeyAuth>('appCheck').apiKey = 'YOUR_API_KEY';
+// uncomment below to setup prefix (e.g. Bearer) for API key, if needed
+//defaultApiClient.getAuthentication<ApiKeyAuth>('appCheck').apiKeyPrefix = 'Bearer';
+
+final api = SimianApi().getDefaultApi();
+
+try {
+    final response = api.listAddresses();
+    print(response);
+} catch on DioException (e) {
+    print('Exception when calling DefaultApi->listAddresses: $e\n');
+}
+```
+
+### Parameters
+This endpoint does not need any parameter.
+
+### Return type
+
+[**AddressList**](AddressList.md)
+
+### Authorization
+
+[appCheck](../README.md#appCheck), [bearerAuth](../README.md#bearerAuth)
+
+### HTTP request headers
+
+ - **Content-Type**: Not defined
+ - **Accept**: application/json, application/problem+json
+
+[[Back to top]](#) [[Back to API list]](../README.md#documentation-for-api-endpoints) [[Back to Model list]](../README.md#documentation-for-models) [[Back to README]](../README.md)
+
 # **listCategories**
 > CategoryList listCategories(lang)
 
@@ -328,6 +567,51 @@ This endpoint does not need any parameter.
 ### Authorization
 
 No authorization required
+
+### HTTP request headers
+
+ - **Content-Type**: Not defined
+ - **Accept**: application/json, application/problem+json
+
+[[Back to top]](#) [[Back to API list]](../README.md#documentation-for-api-endpoints) [[Back to Model list]](../README.md#documentation-for-models) [[Back to README]](../README.md)
+
+# **listOrders**
+> OrderPage listOrders(cursor)
+
+One page of the caller's orders, newest first
+
+### Example
+```dart
+import 'package:simian_api/api.dart';
+// TODO Configure API key authorization: appCheck
+//defaultApiClient.getAuthentication<ApiKeyAuth>('appCheck').apiKey = 'YOUR_API_KEY';
+// uncomment below to setup prefix (e.g. Bearer) for API key, if needed
+//defaultApiClient.getAuthentication<ApiKeyAuth>('appCheck').apiKeyPrefix = 'Bearer';
+
+final api = SimianApi().getDefaultApi();
+final String cursor = cursor_example; // String | Opaque cursor from a previous next_cursor; omit for the first page.
+
+try {
+    final response = api.listOrders(cursor);
+    print(response);
+} catch on DioException (e) {
+    print('Exception when calling DefaultApi->listOrders: $e\n');
+}
+```
+
+### Parameters
+
+Name | Type | Description  | Notes
+------------- | ------------- | ------------- | -------------
+ **cursor** | **String**| Opaque cursor from a previous next_cursor; omit for the first page. | [optional] 
+
+### Return type
+
+[**OrderPage**](OrderPage.md)
+
+### Authorization
+
+[appCheck](../README.md#appCheck), [bearerAuth](../README.md#bearerAuth)
 
 ### HTTP request headers
 
@@ -482,6 +766,55 @@ void (empty response body)
 
  - **Content-Type**: application/json
  - **Accept**: application/problem+json
+
+[[Back to top]](#) [[Back to API list]](../README.md#documentation-for-api-endpoints) [[Back to Model list]](../README.md#documentation-for-models) [[Back to README]](../README.md)
+
+# **updateAddress**
+> Address updateAddress(id, addressPatch)
+
+Change one of the caller's addresses
+
+Re-geocodes the address on this request when any address field changes (FR-33.AC-2). 404 when the address is not the caller's; 422 geocode_no_match when the geocoder finds no match; 503 unavailable when the geocoder cannot be reached. 
+
+### Example
+```dart
+import 'package:simian_api/api.dart';
+// TODO Configure API key authorization: appCheck
+//defaultApiClient.getAuthentication<ApiKeyAuth>('appCheck').apiKey = 'YOUR_API_KEY';
+// uncomment below to setup prefix (e.g. Bearer) for API key, if needed
+//defaultApiClient.getAuthentication<ApiKeyAuth>('appCheck').apiKeyPrefix = 'Bearer';
+
+final api = SimianApi().getDefaultApi();
+final String id = 38400000-8cf0-11bd-b23e-10b96e4ef00d; // String | 
+final AddressPatch addressPatch = ; // AddressPatch | 
+
+try {
+    final response = api.updateAddress(id, addressPatch);
+    print(response);
+} catch on DioException (e) {
+    print('Exception when calling DefaultApi->updateAddress: $e\n');
+}
+```
+
+### Parameters
+
+Name | Type | Description  | Notes
+------------- | ------------- | ------------- | -------------
+ **id** | **String**|  | 
+ **addressPatch** | [**AddressPatch**](AddressPatch.md)|  | 
+
+### Return type
+
+[**Address**](Address.md)
+
+### Authorization
+
+[appCheck](../README.md#appCheck), [bearerAuth](../README.md#bearerAuth)
+
+### HTTP request headers
+
+ - **Content-Type**: application/json
+ - **Accept**: application/json, application/problem+json
 
 [[Back to top]](#) [[Back to API list]](../README.md#documentation-for-api-endpoints) [[Back to Model list]](../README.md#documentation-for-models) [[Back to README]](../README.md)
 

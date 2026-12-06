@@ -49,11 +49,13 @@ import 'package:simian_api/simian_api.dart';
 
 
 final api = SimianApi().getDefaultApi();
+final AddressCreate addressCreate = ; // AddressCreate | 
 
 try {
-    api.deleteMe();
+    final response = await api.createAddress(addressCreate);
+    print(response);
 } catch on DioException (e) {
-    print("Exception when calling DefaultApi->deleteMe: $e\n");
+    print("Exception when calling DefaultApi->createAddress: $e\n");
 }
 
 ```
@@ -64,22 +66,33 @@ All URIs are relative to *http://localhost*
 
 Class | Method | HTTP request | Description
 ------------ | ------------- | ------------- | -------------
+[*DefaultApi*](doc/DefaultApi.md) | [**createAddress**](doc/DefaultApi.md#createaddress) | **POST** /me/addresses | Save a new delivery address
+[*DefaultApi*](doc/DefaultApi.md) | [**createOrder**](doc/DefaultApi.md#createorder) | **POST** /orders | Place an order with a play card (ADR 0034)
+[*DefaultApi*](doc/DefaultApi.md) | [**deleteAddress**](doc/DefaultApi.md#deleteaddress) | **DELETE** /me/addresses/{id} | Delete one of the caller&#39;s addresses
 [*DefaultApi*](doc/DefaultApi.md) | [**deleteMe**](doc/DefaultApi.md#deleteme) | **DELETE** /me | Delete the signed-in user&#39;s account
 [*DefaultApi*](doc/DefaultApi.md) | [**getConfig**](doc/DefaultApi.md#getconfig) | **GET** /config | Client kill switches and rate limits (AD-15, ADR 0040)
 [*DefaultApi*](doc/DefaultApi.md) | [**getHealth**](doc/DefaultApi.md#gethealth) | **GET** /healthz | Liveness probe
 [*DefaultApi*](doc/DefaultApi.md) | [**getMe**](doc/DefaultApi.md#getme) | **GET** /me | The signed-in user&#39;s profile and preferences
+[*DefaultApi*](doc/DefaultApi.md) | [**getOrder**](doc/DefaultApi.md#getorder) | **GET** /orders/{id} | One of the caller&#39;s orders with its tracking data
 [*DefaultApi*](doc/DefaultApi.md) | [**getProduct**](doc/DefaultApi.md#getproduct) | **GET** /products/{id} | One product with its full detail
 [*DefaultApi*](doc/DefaultApi.md) | [**getReady**](doc/DefaultApi.md#getready) | **GET** /readyz | Readiness probe
+[*DefaultApi*](doc/DefaultApi.md) | [**listAddresses**](doc/DefaultApi.md#listaddresses) | **GET** /me/addresses | The signed-in user&#39;s saved delivery addresses
 [*DefaultApi*](doc/DefaultApi.md) | [**listCategories**](doc/DefaultApi.md#listcategories) | **GET** /categories | Categories with their subcategories
 [*DefaultApi*](doc/DefaultApi.md) | [**listCurrencies**](doc/DefaultApi.md#listcurrencies) | **GET** /currencies | Exchange rates for the display currencies
+[*DefaultApi*](doc/DefaultApi.md) | [**listOrders**](doc/DefaultApi.md#listorders) | **GET** /orders | One page of the caller&#39;s orders, newest first
 [*DefaultApi*](doc/DefaultApi.md) | [**listProducts**](doc/DefaultApi.md#listproducts) | **GET** /products | One page of products, browsed by category or searched and filtered
 [*DefaultApi*](doc/DefaultApi.md) | [**registerDevice**](doc/DefaultApi.md#registerdevice) | **POST** /me/devices | Register this device&#39;s push token for the signed-in user
 [*DefaultApi*](doc/DefaultApi.md) | [**unregisterDevice**](doc/DefaultApi.md#unregisterdevice) | **POST** /me/devices/unregister | Remove this device&#39;s push token from the signed-in user
+[*DefaultApi*](doc/DefaultApi.md) | [**updateAddress**](doc/DefaultApi.md#updateaddress) | **PATCH** /me/addresses/{id} | Change one of the caller&#39;s addresses
 [*DefaultApi*](doc/DefaultApi.md) | [**updateMe**](doc/DefaultApi.md#updateme) | **PATCH** /me | Update the signed-in user&#39;s preferences
 
 
 ## Documentation For Models
 
+ - [Address](doc/Address.md)
+ - [AddressCreate](doc/AddressCreate.md)
+ - [AddressList](doc/AddressList.md)
+ - [AddressPatch](doc/AddressPatch.md)
  - [AuthConfig](doc/AuthConfig.md)
  - [AuthProviders](doc/AuthProviders.md)
  - [Category](doc/Category.md)
@@ -91,18 +104,30 @@ Class | Method | HTTP request | Description
  - [CurrencyRate](doc/CurrencyRate.md)
  - [DeviceToken](doc/DeviceToken.md)
  - [FeatureSwitch](doc/FeatureSwitch.md)
+ - [GeoPoint](doc/GeoPoint.md)
  - [Language](doc/Language.md)
  - [Me](doc/Me.md)
  - [MePatch](doc/MePatch.md)
+ - [Order](doc/Order.md)
+ - [OrderAddress](doc/OrderAddress.md)
+ - [OrderCreate](doc/OrderCreate.md)
+ - [OrderLine](doc/OrderLine.md)
+ - [OrderLineRequest](doc/OrderLineRequest.md)
+ - [OrderPage](doc/OrderPage.md)
+ - [OrderSummary](doc/OrderSummary.md)
+ - [PlayCardId](doc/PlayCardId.md)
+ - [PriceChange](doc/PriceChange.md)
  - [Problem](doc/Problem.md)
  - [ProblemCode](doc/ProblemCode.md)
  - [ProductDetail](doc/ProductDetail.md)
  - [ProductPage](doc/ProductPage.md)
  - [ProductSort](doc/ProductSort.md)
  - [ProductSummary](doc/ProductSummary.md)
+ - [QuotedLine](doc/QuotedLine.md)
  - [RateLimits](doc/RateLimits.md)
  - [ReviewsConfig](doc/ReviewsConfig.md)
  - [Subcategory](doc/Subcategory.md)
+ - [Warehouse](doc/Warehouse.md)
 
 
 ## Documentation For Authorization
