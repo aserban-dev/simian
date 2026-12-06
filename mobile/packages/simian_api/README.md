@@ -51,9 +51,10 @@ import 'package:simian_api/simian_api.dart';
 final api = SimianApi().getDefaultApi();
 
 try {
-    api.getHealth();
+    final response = await api.getConfig();
+    print(response);
 } catch on DioException (e) {
-    print("Exception when calling DefaultApi->getHealth: $e\n");
+    print("Exception when calling DefaultApi->getConfig: $e\n");
 }
 
 ```
@@ -64,6 +65,7 @@ All URIs are relative to *http://localhost*
 
 Class | Method | HTTP request | Description
 ------------ | ------------- | ------------- | -------------
+[*DefaultApi*](doc/DefaultApi.md) | [**getConfig**](doc/DefaultApi.md#getconfig) | **GET** /config | Client kill switches and rate limits (AD-15, ADR 0040)
 [*DefaultApi*](doc/DefaultApi.md) | [**getHealth**](doc/DefaultApi.md#gethealth) | **GET** /healthz | Liveness probe
 [*DefaultApi*](doc/DefaultApi.md) | [**getProduct**](doc/DefaultApi.md#getproduct) | **GET** /products/{id} | One product with its full detail
 [*DefaultApi*](doc/DefaultApi.md) | [**getReady**](doc/DefaultApi.md#getready) | **GET** /readyz | Readiness probe
@@ -73,14 +75,20 @@ Class | Method | HTTP request | Description
 
 ## Documentation For Models
 
+ - [AuthConfig](doc/AuthConfig.md)
+ - [AuthProviders](doc/AuthProviders.md)
  - [Category](doc/Category.md)
  - [CategoryList](doc/CategoryList.md)
  - [CdnImage](doc/CdnImage.md)
+ - [ClientConfig](doc/ClientConfig.md)
+ - [FeatureSwitch](doc/FeatureSwitch.md)
  - [Problem](doc/Problem.md)
  - [ProblemCode](doc/ProblemCode.md)
  - [ProductDetail](doc/ProductDetail.md)
  - [ProductPage](doc/ProductPage.md)
  - [ProductSummary](doc/ProductSummary.md)
+ - [RateLimits](doc/RateLimits.md)
+ - [ReviewsConfig](doc/ReviewsConfig.md)
  - [Subcategory](doc/Subcategory.md)
 
 

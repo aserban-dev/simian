@@ -7,14 +7,20 @@ part of 'serializers.dart';
 // **************************************************************************
 
 Serializers _$serializers = (Serializers().toBuilder()
+      ..add(AuthConfig.serializer)
+      ..add(AuthProviders.serializer)
       ..add(Category.serializer)
       ..add(CategoryList.serializer)
       ..add(CdnImage.serializer)
+      ..add(ClientConfig.serializer)
+      ..add(FeatureSwitch.serializer)
       ..add(Problem.serializer)
       ..add(ProblemCode.serializer)
       ..add(ProductDetail.serializer)
       ..add(ProductPage.serializer)
       ..add(ProductSummary.serializer)
+      ..add(RateLimits.serializer)
+      ..add(ReviewsConfig.serializer)
       ..add(Subcategory.serializer)
       ..addBuilderFactory(
           const FullType(BuiltList, const [const FullType(Category)]),

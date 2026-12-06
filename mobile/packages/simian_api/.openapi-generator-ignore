@@ -3,3 +3,4 @@ tool/**
 test/contract_round_trip_test.dart
 .gitignore
 test/contract_generation_test.dart
+test/config_contract_test.dart

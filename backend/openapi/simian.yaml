@@ -117,6 +117,26 @@ paths:
           $ref: '#/components/responses/Internal'
         '503':
           $ref: '#/components/responses/Unavailable'
+  /config:
+    get:
+      operationId: getConfig
+      summary: Client kill switches and rate limits (AD-15, ADR 0040)
+      description: >
+        The client key family of the flags table. Every key is always present;
+        a key is forced false when its adapter's register rows are not Approved.
+      security: []
+      x-simian-pending: 2-2-flags-config
+      responses:
+        '200':
+          description: The resolved client configuration.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ClientConfig'
+        '429':
+          $ref: '#/components/responses/RateLimited'
+        '500':
+          $ref: '#/components/responses/Internal'
 components:
   parameters:
     Lang:
@@ -343,3 +363,83 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/CdnImage'
+    ClientConfig:
+      type: object
+      description: >
+        Client kill switches and limits (AD-15). Each dotted flag key is the
+        JSON path of its value, e.g. auth.providers.apple. Limits can only be
+        lowered below the AD-14 defaults.
+      required: [auth, maps, push, tips, reviews, images, integrity, ratelimit]
+      properties:
+        auth:
+          $ref: '#/components/schemas/AuthConfig'
+        maps:
+          $ref: '#/components/schemas/FeatureSwitch'
+        push:
+          $ref: '#/components/schemas/FeatureSwitch'
+        tips:
+          $ref: '#/components/schemas/FeatureSwitch'
+        reviews:
+          $ref: '#/components/schemas/ReviewsConfig'
+        images:
+          $ref: '#/components/schemas/FeatureSwitch'
+        integrity:
+          $ref: '#/components/schemas/FeatureSwitch'
+        ratelimit:
+          $ref: '#/components/schemas/RateLimits'
+    FeatureSwitch:
+      type: object
+      required: [enabled]
+      properties:
+        enabled:
+          type: boolean
+    AuthConfig:
+      type: object
+      required: [enabled, providers]
+      properties:
+        enabled:
+          type: boolean
+          description: Off runs the app as a guest with no Firebase Auth call.
+        providers:
+          $ref: '#/components/schemas/AuthProviders'
+    AuthProviders:
+      type: object
+      required: [google, facebook, apple]
+      properties:
+        google:
+          type: boolean
+        facebook:
+          type: boolean
+        apple:
+          type: boolean
+    ReviewsConfig:
+      type: object
+      required: [write_enabled]
+      properties:
+        write_enabled:
+          type: boolean
+    RateLimits:
+      type: object
+      description: Per-user limits of authenticated routes (AD-14); values only lower the defaults.
+      required: [user_per_minute, user_burst, orders_per_minute, reviews_per_minute]
+      properties:
+        user_per_minute:
+          type: integer
+          format: int32
+          minimum: 1
+          maximum: 120
+        user_burst:
+          type: integer
+          format: int32
+          minimum: 1
+          maximum: 30
+        orders_per_minute:
+          type: integer
+          format: int32
+          minimum: 1
+          maximum: 10
+        reviews_per_minute:
+          type: integer
+          format: int32
+          minimum: 1
+          maximum: 10

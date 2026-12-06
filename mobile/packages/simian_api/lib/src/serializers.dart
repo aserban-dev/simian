@@ -14,27 +14,39 @@ import 'package:built_value/iso_8601_date_time_serializer.dart';
 import 'package:simian_api/src/date_serializer.dart';
 import 'package:simian_api/src/model/date.dart';
 
+import 'package:simian_api/src/model/auth_config.dart';
+import 'package:simian_api/src/model/auth_providers.dart';
 import 'package:simian_api/src/model/category.dart';
 import 'package:simian_api/src/model/category_list.dart';
 import 'package:simian_api/src/model/cdn_image.dart';
+import 'package:simian_api/src/model/client_config.dart';
+import 'package:simian_api/src/model/feature_switch.dart';
 import 'package:simian_api/src/model/problem.dart';
 import 'package:simian_api/src/model/problem_code.dart';
 import 'package:simian_api/src/model/product_detail.dart';
 import 'package:simian_api/src/model/product_page.dart';
 import 'package:simian_api/src/model/product_summary.dart';
+import 'package:simian_api/src/model/rate_limits.dart';
+import 'package:simian_api/src/model/reviews_config.dart';
 import 'package:simian_api/src/model/subcategory.dart';
 
 part 'serializers.g.dart';
 
 @SerializersFor([
+  AuthConfig,
+  AuthProviders,
   Category,
   CategoryList,
   CdnImage,
+  ClientConfig,
+  FeatureSwitch,
   Problem,
   ProblemCode,
   ProductDetail,
   ProductPage,
   ProductSummary,
+  RateLimits,
+  ReviewsConfig,
   Subcategory,
 ])
 Serializers serializers = (_$serializers.toBuilder()
