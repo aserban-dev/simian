@@ -11,6 +11,7 @@
   "offlineNeedsConnection": "Esto necesita conexión. Comprueba tu señal e inténtalo de nuevo.",
   "retry": "Reintentar",
   "listingEnd": "Eso es todo",
+  "selectProductHint": "Selecciona un producto para ver sus detalles",
   "noRatingsYet": "Aún sin valoraciones",
   "ratingShort": "{average} ({count})",
   "ratingLabel": "Valoración de {average} sobre 5 con {count, plural, =1{1 valoración} other{{count} valoraciones}}",

@@ -55,8 +55,10 @@ final _shopRoute = GoRoute(
     ),
     GoRoute(
       path: 'listing/:id',
-      builder: (context, state) =>
-          ListingScreen(categoryId: state.pathParameters['id']!),
+      builder: (context, state) => ListingScreen(
+        categoryId: state.pathParameters['id']!,
+        detailBuilder: (id) => ProductDetailView(productId: id),
+      ),
     ),
     GoRoute(
       path: 'product/:id',

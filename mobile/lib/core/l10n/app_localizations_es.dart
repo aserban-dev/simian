@@ -45,6 +45,10 @@ class AppLocalizationsEs extends AppLocalizations {
   String get listingEnd => 'Eso es todo';
 
   @override
+  String get selectProductHint =>
+      'Selecciona un producto para ver sus detalles';
+
+  @override
   String get noRatingsYet => 'Aún sin valoraciones';
 
   @override

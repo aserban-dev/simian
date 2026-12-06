@@ -157,6 +157,8 @@ void main() {
     expect(find.byType(ProductCard, skipOffstage: false), findsNWidgets(3));
 
     failPage2 = false;
+    await tester.ensureVisible(find.text('Retry'));
+    await tester.pump();
     await tester.tap(find.text('Retry'));
     await tester.pumpAndSettle();
     await tester.dragUntilVisible(

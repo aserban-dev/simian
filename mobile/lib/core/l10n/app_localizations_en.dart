@@ -44,6 +44,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get listingEnd => 'That\'s everything';
 
   @override
+  String get selectProductHint => 'Select a product to see its details';
+
+  @override
   String get noRatingsYet => 'No ratings yet';
 
   @override

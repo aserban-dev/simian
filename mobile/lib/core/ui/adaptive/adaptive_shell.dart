@@ -6,9 +6,7 @@ import '../../connectivity/offline_banner.dart';
 import '../../l10n/app_localizations.dart';
 import '../../router/app_router.dart';
 import 'adaptive_widgets.dart';
-
-/// Widths at or above this use a navigation rail instead of a bottom bar.
-const expandedWidthBreakpoint = 840.0;
+import 'breakpoints.dart';
 
 /// Tab shell: bottom tab bar on compact and medium widths (`CupertinoTabBar`
 /// on iOS and macOS, Material `NavigationBar` elsewhere), navigation rail on
@@ -27,27 +25,47 @@ class AdaptiveShell extends StatelessWidget {
       for (final tab in AppTab.values)
         (label: tabLabel(context, tab), icon: _tabIcons[tab]!),
     ];
+    final size = MediaQuery.sizeOf(context);
     final expanded =
-        MediaQuery.sizeOf(context).width >= expandedWidthBreakpoint;
+        windowSizeFor(size.width) == WindowSize.expanded && !isPhone(size);
     if (expanded) {
       return Scaffold(
         body: OfflineBanner(
-          child: Row(
-            children: [
-              NavigationRail(
-                selectedIndex: shell.currentIndex,
-                onDestinationSelected: _select,
-                labelType: NavigationRailLabelType.all,
-                destinations: [
-                  for (final t in tabs)
-                    NavigationRailDestination(
-                      icon: Icon(t.icon),
-                      label: Text(t.label),
+          child: SafeArea(
+            top: false,
+            bottom: false,
+            child: Row(
+              children: [
+                // The rail has no app bar above it: keep it below the status
+                // bar and clear of the home indicator.
+                SafeArea(
+                  child: LayoutBuilder(
+                    builder: (context, constraints) => SingleChildScrollView(
+                      child: ConstrainedBox(
+                        constraints: BoxConstraints(
+                          minHeight: constraints.maxHeight,
+                        ),
+                        child: IntrinsicHeight(
+                          child: NavigationRail(
+                            selectedIndex: shell.currentIndex,
+                            onDestinationSelected: _select,
+                            labelType: NavigationRailLabelType.all,
+                            destinations: [
+                              for (final t in tabs)
+                                NavigationRailDestination(
+                                  icon: Icon(t.icon),
+                                  label: Text(t.label),
+                                ),
+                            ],
+                          ),
+                        ),
+                      ),
                     ),
-                ],
-              ),
-              Expanded(child: shell),
-            ],
+                  ),
+                ),
+                Expanded(child: shell),
+              ],
+            ),
           ),
         ),
       );
