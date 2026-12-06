@@ -88,6 +88,8 @@ deferred:
 
 ## Spec Change Log
 
+- Round 2 (review CL-1, C-8): the store calls had no timeout, so a finish that never completed kept its transaction id in `_inFlight` and dropped every redelivery for the rest of the process. `TipPurchaseListener` now wraps every finish/consume call in `tipFinishTimeout` (30 s, injectable as `finishTimeout`); a timeout is handled like a failed finish: the id is released, nothing is thanked, and the store redelivers it. The Google adapter's launch-time `restorePurchases` has its own `restoreTimeout` (30 s). New test: `C-8 a finish that never completes times out and the redelivery is finished and thanked once`.
+
 ## Review Triage Log
 
 ### 2026-12-06 — Review pass
@@ -155,3 +157,9 @@ deferred:
   - No Gradle, CocoaPods or device run.
   - The billing register rows are absent, so tips stay off.
   - The gate starts closed until /config resolves, so the store subscription starts after the first frame.
+
+### Round 2
+
+- **Fixed CL-1 (C-8):** each finish/consume call now has a 30 s timeout in the listener (`tipFinishTimeout`). On timeout the transaction is released and not thanked, so the store's redelivery is finished and thanked. The Play `restorePurchases` query has a 30 s timeout too (`restoreTimeout`).
+- **Verification:** `dart format`: clean. `flutter analyze`: no issues. `flutter test`: 368 passed.
+- **Residual risk:** if a timed-out finish later completes on the store side, that tip is finished but not thanked in this session.

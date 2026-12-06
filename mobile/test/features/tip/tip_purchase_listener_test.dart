@@ -124,6 +124,30 @@ void main() {
       expect(r.outcomes, isEmpty);
     });
 
+    test('C-8 a finish that never completes times out and the redelivery '
+        'is finished and thanked once', () async {
+      final stream = StreamController<List<PurchaseDetails>>();
+      final calls = <String>[];
+      final outcomes = <TipOutcome>[];
+      final listener = TipPurchaseListener(stream.stream, (p) {
+        calls.add(p.purchaseID!);
+        // First call hangs forever; later calls succeed.
+        return calls.length == 1 ? Completer<void>().future : Future.value();
+      }, finishTimeout: Duration.zero)..start();
+      listener.outcomes.listen(outcomes.add);
+
+      stream.add([_p('H1', PurchaseStatus.purchased)]);
+      await Future<void>.delayed(Duration.zero);
+      await Future<void>.delayed(Duration.zero);
+      expect(outcomes, isEmpty);
+
+      stream.add([_p('H1', PurchaseStatus.purchased)]);
+      await Future<void>.delayed(Duration.zero);
+      await Future<void>.delayed(Duration.zero);
+      expect(calls, ['H1', 'H1']);
+      expect(outcomes.single, isA<TipThanked>());
+    });
+
     test('error completes when pending and emits TipFailed', () async {
       final r = _Rig();
       await r.send([_p('E1', PurchaseStatus.error)]);

@@ -2,6 +2,9 @@ import 'package:in_app_purchase/in_app_purchase.dart';
 import 'package:in_app_purchase_android/billing_client_wrappers.dart';
 import 'package:in_app_purchase_android/in_app_purchase_android.dart';
 
+/// How long the launch-time owned-purchases query may take (C-8).
+const restoreTimeout = Duration(seconds: 30);
+
 /// Google Play adapter (AD-21 `tips_google`): a purchased tip is consumed;
 /// a non-ok result throws so the listener does not thank it and Play
 /// redelivers it. Other statuses are only completed through
@@ -23,7 +26,8 @@ googleTipStore() {
       onDone: out.close,
     );
     out.onCancel = sub.cancel;
-    iap.restorePurchases().catchError((Object _) {});
+    // Own timeout (C-8): a hung query only delays redelivery to next launch.
+    iap.restorePurchases().timeout(restoreTimeout).catchError((Object _) {});
   });
   return (
     purchases: purchases,

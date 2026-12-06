@@ -35,10 +35,18 @@ class TipFailed extends TipOutcome {
 /// Finishes (iOS) or consumes (Android) a purchase; throws on failure.
 typedef FinishPurchase = Future<void> Function(PurchaseDetails purchase);
 
+/// How long one finish/consume call may take (C-8). On timeout the
+/// transaction is released, not thanked, and the store redelivers it.
+const tipFinishTimeout = Duration(seconds: 30);
+
 /// Completes every tip transaction, then emits one outcome. Platform
 /// neutral: the store stream and the finish call are injected.
 class TipPurchaseListener {
-  TipPurchaseListener(this._purchases, this._finish);
+  TipPurchaseListener(
+    this._purchases,
+    FinishPurchase finish, {
+    Duration finishTimeout = tipFinishTimeout,
+  }) : _finish = ((p) => finish(p).timeout(finishTimeout));
 
   final Stream<List<PurchaseDetails>> _purchases;
   final FinishPurchase _finish;
