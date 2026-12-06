@@ -1,6 +1,7 @@
 //! HTTP API: router, probes, request logging and startup.
 
 pub mod config;
+pub mod jobs;
 pub mod telemetry;
 
 use std::time::{Duration, Instant};

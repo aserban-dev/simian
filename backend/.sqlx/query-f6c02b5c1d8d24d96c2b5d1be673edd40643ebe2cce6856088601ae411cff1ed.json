@@ -1,0 +1,16 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE jobs SET state = 'pending', claimed_at = NULL, attempts = attempts + $2, run_at = now() + make_interval(secs => $3) WHERE id = $1 AND state = 'sending'",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Int8",
+        "Int4",
+        "Float8"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "f6c02b5c1d8d24d96c2b5d1be673edd40643ebe2cce6856088601ae411cff1ed"
+}

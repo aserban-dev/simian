@@ -8,5 +8,7 @@ publish.workspace = true
 [dependencies]
 simian-domain.workspace = true
 sqlx.workspace = true
+serde_json.workspace = true
 thiserror.workspace = true
 tokio.workspace = true
+uuid.workspace = true
