@@ -23,6 +23,7 @@ Method | HTTP request | Description
 [**getWishlistEntry**](DefaultApi.md#getwishlistentry) | **GET** /me/wishlist/{product_id} | Whether a product is on the signed-in user&#39;s wishlist
 [**listAddresses**](DefaultApi.md#listaddresses) | **GET** /me/addresses | The signed-in user&#39;s saved delivery addresses
 [**listCategories**](DefaultApi.md#listcategories) | **GET** /categories | Categories with their subcategories
+[**listCredits**](DefaultApi.md#listcredits) | **GET** /credits | One page of image credits, with the distinct sources and licences
 [**listCurrencies**](DefaultApi.md#listcurrencies) | **GET** /currencies | Exchange rates for the display currencies
 [**listOrders**](DefaultApi.md#listorders) | **GET** /orders | One page of the caller&#39;s orders, newest first
 [**listProductReviews**](DefaultApi.md#listproductreviews) | **GET** /products/{id}/reviews | One page of a product&#39;s reviews, newest first
@@ -627,6 +628,47 @@ Name | Type | Description  | Notes
 ### Return type
 
 [**CategoryList**](CategoryList.md)
+
+### Authorization
+
+No authorization required
+
+### HTTP request headers
+
+ - **Content-Type**: Not defined
+ - **Accept**: application/json, application/problem+json
+
+[[Back to top]](#) [[Back to API list]](../README.md#documentation-for-api-endpoints) [[Back to Model list]](../README.md#documentation-for-models) [[Back to README]](../README.md)
+
+# **listCredits**
+> CreditPage listCredits(cursor)
+
+One page of image credits, with the distinct sources and licences
+
+### Example
+```dart
+import 'package:simian_api/api.dart';
+
+final api = SimianApi().getDefaultApi();
+final String cursor = cursor_example; // String | Opaque cursor from a previous next_cursor; omit for the first page.
+
+try {
+    final response = api.listCredits(cursor);
+    print(response);
+} catch on DioException (e) {
+    print('Exception when calling DefaultApi->listCredits: $e\n');
+}
+```
+
+### Parameters
+
+Name | Type | Description  | Notes
+------------- | ------------- | ------------- | -------------
+ **cursor** | **String**| Opaque cursor from a previous next_cursor; omit for the first page. | [optional] 
+
+### Return type
+
+[**CreditPage**](CreditPage.md)
 
 ### Authorization
 

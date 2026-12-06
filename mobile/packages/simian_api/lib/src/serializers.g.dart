@@ -17,6 +17,9 @@ Serializers _$serializers = (Serializers().toBuilder()
       ..add(CategoryList.serializer)
       ..add(CdnImage.serializer)
       ..add(ClientConfig.serializer)
+      ..add(CreditItem.serializer)
+      ..add(CreditPage.serializer)
+      ..add(CreditSource.serializer)
       ..add(Currency.serializer)
       ..add(CurrencyList.serializer)
       ..add(CurrencyRate.serializer)
@@ -59,6 +62,12 @@ Serializers _$serializers = (Serializers().toBuilder()
       ..addBuilderFactory(
           const FullType(BuiltList, const [const FullType(CdnImage)]),
           () => ListBuilder<CdnImage>())
+      ..addBuilderFactory(
+          const FullType(BuiltList, const [const FullType(CreditSource)]),
+          () => ListBuilder<CreditSource>())
+      ..addBuilderFactory(
+          const FullType(BuiltList, const [const FullType(CreditItem)]),
+          () => ListBuilder<CreditItem>())
       ..addBuilderFactory(
           const FullType(BuiltList, const [const FullType(CurrencyRate)]),
           () => ListBuilder<CurrencyRate>())

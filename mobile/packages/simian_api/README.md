@@ -80,6 +80,7 @@ Class | Method | HTTP request | Description
 [*DefaultApi*](doc/DefaultApi.md) | [**getWishlistEntry**](doc/DefaultApi.md#getwishlistentry) | **GET** /me/wishlist/{product_id} | Whether a product is on the signed-in user&#39;s wishlist
 [*DefaultApi*](doc/DefaultApi.md) | [**listAddresses**](doc/DefaultApi.md#listaddresses) | **GET** /me/addresses | The signed-in user&#39;s saved delivery addresses
 [*DefaultApi*](doc/DefaultApi.md) | [**listCategories**](doc/DefaultApi.md#listcategories) | **GET** /categories | Categories with their subcategories
+[*DefaultApi*](doc/DefaultApi.md) | [**listCredits**](doc/DefaultApi.md#listcredits) | **GET** /credits | One page of image credits, with the distinct sources and licences
 [*DefaultApi*](doc/DefaultApi.md) | [**listCurrencies**](doc/DefaultApi.md#listcurrencies) | **GET** /currencies | Exchange rates for the display currencies
 [*DefaultApi*](doc/DefaultApi.md) | [**listOrders**](doc/DefaultApi.md#listorders) | **GET** /orders | One page of the caller&#39;s orders, newest first
 [*DefaultApi*](doc/DefaultApi.md) | [**listProductReviews**](doc/DefaultApi.md#listproductreviews) | **GET** /products/{id}/reviews | One page of a product&#39;s reviews, newest first
@@ -107,6 +108,9 @@ Class | Method | HTTP request | Description
  - [CategoryList](doc/CategoryList.md)
  - [CdnImage](doc/CdnImage.md)
  - [ClientConfig](doc/ClientConfig.md)
+ - [CreditItem](doc/CreditItem.md)
+ - [CreditPage](doc/CreditPage.md)
+ - [CreditSource](doc/CreditSource.md)
  - [Currency](doc/Currency.md)
  - [CurrencyList](doc/CurrencyList.md)
  - [CurrencyRate](doc/CurrencyRate.md)

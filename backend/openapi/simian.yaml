@@ -271,6 +271,34 @@ paths:
           $ref: '#/components/responses/Internal'
         '503':
           $ref: '#/components/responses/Unavailable'
+  /credits:
+    get:
+      operationId: listCredits
+      summary: One page of image credits, with the distinct sources and licences
+      security: []
+      x-simian-pending: 10-2-credits-api
+      parameters:
+        - name: cursor
+          in: query
+          required: false
+          description: Opaque cursor from a previous next_cursor; omit for the first page.
+          schema:
+            type: string
+      responses:
+        '200':
+          description: A page of image credits.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CreditPage'
+        '400':
+          $ref: '#/components/responses/ValidationFailed'
+        '429':
+          $ref: '#/components/responses/RateLimited'
+        '500':
+          $ref: '#/components/responses/Internal'
+        '503':
+          $ref: '#/components/responses/Unavailable'
   /me/wishlist:
     get:
       operationId: listWishlist
@@ -1215,6 +1243,48 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/ProductSummary'
+        next_cursor:
+          type: string
+          nullable: true
+          description: Opaque cursor of the next page; null on the last page.
+    CreditSource:
+      type: object
+      required: [source, license]
+      properties:
+        source:
+          type: string
+          description: Image source name.
+        license:
+          type: string
+          description: Licence the source's images are used under.
+    CreditItem:
+      type: object
+      required: [source, license, creator_name, source_url]
+      properties:
+        source:
+          type: string
+        license:
+          type: string
+        creator_name:
+          type: string
+          nullable: true
+          description: Creator of the image; null when unknown, never an empty string.
+        source_url:
+          type: string
+          description: Link to the image's page at the source.
+    CreditPage:
+      type: object
+      required: [sources, items, next_cursor]
+      properties:
+        sources:
+          type: array
+          description: All distinct source and licence pairs, repeated on every page.
+          items:
+            $ref: '#/components/schemas/CreditSource'
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/CreditItem'
         next_cursor:
           type: string
           nullable: true
