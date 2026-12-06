@@ -347,5 +347,195 @@
   "settingsSaveFailed": "Could not save your choice. Try again.",
   "@settingsSaveFailed": {
     "description": "Shown in a picker when saving a setting fails."
+  },
+  "searchHint": "Search products",
+  "@searchHint": {
+    "description": "Hint of the Home search field."
+  },
+  "searchTitle": "Search",
+  "@searchTitle": {
+    "description": "Title of the Search screen."
+  },
+  "searchRecentHeading": "Recent searches",
+  "@searchRecentHeading": {
+    "description": "Heading of the recent queries list."
+  },
+  "searchClearRecent": "Clear recent searches",
+  "@searchClearRecent": {
+    "description": "Button that deletes the recent queries."
+  },
+  "searchRecentTapLabel": "Search again for {query}",
+  "@searchRecentTapLabel": {
+    "description": "Semantic label of a recent query row.",
+    "placeholders": {
+      "query": {
+        "type": "String"
+      }
+    }
+  },
+  "filterButton": "Filter",
+  "@filterButton": {
+    "description": "Listing toolbar button that opens the filter sheet."
+  },
+  "filterButtonCount": "Filter ({count})",
+  "@filterButtonCount": {
+    "description": "Filter button with the number of active filters.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "sortButton": "Sort: {sort}",
+  "@sortButton": {
+    "description": "Listing toolbar button that opens the sort sheet.",
+    "placeholders": {
+      "sort": {
+        "type": "String"
+      }
+    }
+  },
+  "sortTitle": "Sort by",
+  "@sortTitle": {
+    "description": "Title of the sort sheet."
+  },
+  "sortNewest": "Newest",
+  "@sortNewest": {
+    "description": "Sort option."
+  },
+  "sortPriceAsc": "Price: low to high",
+  "@sortPriceAsc": {
+    "description": "Sort option."
+  },
+  "sortPriceDesc": "Price: high to low",
+  "@sortPriceDesc": {
+    "description": "Sort option."
+  },
+  "sortRating": "Rating",
+  "@sortRating": {
+    "description": "Sort option."
+  },
+  "filterSheetTitle": "Filters",
+  "@filterSheetTitle": {
+    "description": "Title of the filter sheet."
+  },
+  "filterCategoryHeading": "Category",
+  "@filterCategoryHeading": {
+    "description": "Filter sheet section."
+  },
+  "filterAllCategories": "All categories",
+  "@filterAllCategories": {
+    "description": "Filter sheet option with no category."
+  },
+  "filterPriceHeading": "Price ({currency})",
+  "@filterPriceHeading": {
+    "description": "Filter sheet section.",
+    "placeholders": {
+      "currency": {
+        "type": "String"
+      }
+    }
+  },
+  "filterPriceMin": "Min",
+  "@filterPriceMin": {
+    "description": "Minimum price field."
+  },
+  "filterPriceMax": "Max",
+  "@filterPriceMax": {
+    "description": "Maximum price field."
+  },
+  "filterRatingHeading": "Rating",
+  "@filterRatingHeading": {
+    "description": "Filter sheet section."
+  },
+  "filterRatingAny": "Any",
+  "@filterRatingAny": {
+    "description": "Rating filter: no minimum."
+  },
+  "filterRating3": "3★ & up",
+  "@filterRating3": {
+    "description": "Rating filter chip."
+  },
+  "filterRating4": "4★ & up",
+  "@filterRating4": {
+    "description": "Rating filter chip."
+  },
+  "filterShowResults": "Show results",
+  "@filterShowResults": {
+    "description": "Apply button when the count is unknown."
+  },
+  "filterShowCount": "{count, plural, =1{Show 1 result} other{Show {count} results}}",
+  "@filterShowCount": {
+    "description": "Apply button with the preview count.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "filterShowCountMore": "Show {count}+ results",
+  "@filterShowCountMore": {
+    "description": "Apply button when more pages exist.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "filterClearAll": "Clear all",
+  "@filterClearAll": {
+    "description": "Clears every filter."
+  },
+  "filterActiveLabel": "Active filters",
+  "@filterActiveLabel": {
+    "description": "Semantic label of the chip row."
+  },
+  "filterChipRemove": "Remove filter {filter}",
+  "@filterChipRemove": {
+    "description": "Tooltip of a chip's remove button.",
+    "placeholders": {
+      "filter": {
+        "type": "String"
+      }
+    }
+  },
+  "filterChipPriceRange": "{min} – {max}",
+  "@filterChipPriceRange": {
+    "description": "Price chip with both bounds.",
+    "placeholders": {
+      "min": {
+        "type": "String"
+      },
+      "max": {
+        "type": "String"
+      }
+    }
+  },
+  "filterChipPriceFrom": "From {min}",
+  "@filterChipPriceFrom": {
+    "description": "Price chip with a minimum only.",
+    "placeholders": {
+      "min": {
+        "type": "String"
+      }
+    }
+  },
+  "filterChipPriceUpTo": "Up to {max}",
+  "@filterChipPriceUpTo": {
+    "description": "Price chip with a maximum only.",
+    "placeholders": {
+      "max": {
+        "type": "String"
+      }
+    }
+  },
+  "searchResultsTitle": "Results for “{query}”",
+  "@searchResultsTitle": {
+    "description": "Title of the results listing.",
+    "placeholders": {
+      "query": {
+        "type": "String"
+      }
+    }
   }
 }

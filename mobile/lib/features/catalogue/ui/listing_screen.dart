@@ -5,27 +5,33 @@ import 'package:go_router/go_router.dart';
 import '../../../core/api/simian_client.dart';
 import '../../../core/l10n/app_localizations.dart';
 import '../../../core/ui/adaptive/breakpoints.dart';
+import '../../../core/ui/states/empty_state.dart';
 import '../../../core/ui/states/error_panel.dart';
 import '../../../core/ui/theme/simian_theme.dart';
 import '../../../core/ui/theme/simian_tokens.dart';
 import '../data/catalogue_repository.dart';
 import '../domain/listing_controller.dart';
+import '../domain/listing_query.dart';
+import 'filter_sheet.dart';
+import 'listing_toolbar.dart';
 import 'product_card.dart';
 
 /// Number of skeleton cards after the loaded products while more may come.
 const _skeletonCount = 4;
 
-/// The products of the category or subcategory [categoryId], loaded page by
-/// page as the user scrolls. On a tablet wide enough, a tap shows the product
+/// The products of a category or subcategory ([categoryId]) and/or a search
+/// ([q]), with filters and sort, loaded page by page as the user scrolls. On a tablet wide enough, a tap shows the product
 /// in a detail pane built by [detailBuilder] instead of pushing a route.
 class ListingScreen extends ConsumerStatefulWidget {
   const ListingScreen({
     super.key,
-    required this.categoryId,
+    this.categoryId,
+    this.q,
     required this.detailBuilder,
   });
 
-  final String categoryId;
+  final String? categoryId;
+  final String? q;
 
   /// Builds the detail pane for a product id (injected by the router, since
   /// the catalogue never imports the product feature).
@@ -37,18 +43,42 @@ class ListingScreen extends ConsumerStatefulWidget {
 
 class _ListingScreenState extends ConsumerState<ListingScreen> {
   String? _selectedId;
+  late ListingQuery _query = ListingQuery(
+    q: widget.q,
+    categoryId: widget.categoryId,
+  );
+
+  void _setQuery(ListingQuery query) {
+    if (query == _query) return;
+    setState(() {
+      _query = query;
+      _selectedId = null;
+    });
+  }
+
+  Future<void> _openFilter(String lang) async {
+    final next = await showFilterSheet(context, query: _query, lang: lang);
+    if (next != null && mounted) _setQuery(next);
+  }
+
+  Future<void> _openSort() async {
+    final next = await showSortSheet(context, current: _query.sort);
+    if (next != null && mounted) _setQuery(_query.copyWith(sort: next));
+  }
 
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final lang = apiLangFor(Localizations.localeOf(context));
-    final key = (categoryId: widget.categoryId, lang: lang);
+    final key = (query: _query, lang: lang);
     final state = ref.watch(listingControllerProvider(key));
     final controller = ref.read(listingControllerProvider(key).notifier);
     final categories = ref.watch(categoriesProvider(lang)).valueOrNull;
-    final title = categories == null
+    final selectedCategory = _query.categoryId == null || categories == null
         ? null
-        : categoryName(categories, widget.categoryId);
+        : categoryName(categories, _query.categoryId!);
+    final q = _query.q;
+    final title = q != null ? l10n.searchResultsTitle(q) : selectedCategory;
     final size = MediaQuery.sizeOf(context);
     final textScale = MediaQuery.textScalerOf(context).scale(1);
     final masterDetail = usesMasterDetail(size);
@@ -61,21 +91,59 @@ class _ListingScreenState extends ConsumerState<ListingScreen> {
         if (mounted) context.push('/shop/product/$id');
       });
     }
-    final listing = _ProductRows(
-      state: state,
-      controller: controller,
-      margin: margin,
-      textScale: textScale,
-      masterDetail: masterDetail,
-      selectedId: masterDetail ? _selectedId : null,
-      onTap: (id) {
-        if (masterDetail) {
-          setState(() => _selectedId = id);
-        } else {
-          context.push('/shop/product/$id');
-        }
-      },
+    // The search empty state is for a search or filters; a plain category
+    // listing with no products keeps its end marker.
+    final searching =
+        _query != ListingQuery(q: widget.q, categoryId: widget.categoryId) ||
+        _query.q != null;
+    final noResults =
+        searching && state.isDone && state.items.isEmpty && state.error == null;
+    final header = Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        ListingToolbar(
+          query: _query,
+          onFilter: () => _openFilter(lang),
+          onSort: _openSort,
+        ),
+        ActiveFilterChips(
+          query: _query,
+          categoryName: selectedCategory,
+          onChanged: _setQuery,
+        ),
+      ],
     );
+    final listing = noResults
+        ? SingleChildScrollView(
+            child: Column(
+              children: [
+                header,
+                EmptyState(
+                  kind: EmptyStateKind.noSearchResults,
+                  // With no filter to clear, go back to edit the search.
+                  onAction: () => _query.activeFilterCount > 0
+                      ? _setQuery(_query.clearFilters())
+                      : (context.canPop() ? context.pop() : null),
+                ),
+              ],
+            ),
+          )
+        : _ProductRows(
+            header: header,
+            state: state,
+            controller: controller,
+            margin: margin,
+            textScale: textScale,
+            masterDetail: masterDetail,
+            selectedId: masterDetail ? _selectedId : null,
+            onTap: (id) {
+              if (masterDetail) {
+                setState(() => _selectedId = id);
+              } else {
+                context.push('/shop/product/$id');
+              }
+            },
+          );
     final selected = _selectedId;
     return Scaffold(
       appBar: AppBar(title: title == null ? null : Text(title)),
@@ -117,6 +185,7 @@ class _ListingScreenState extends ConsumerState<ListingScreen> {
 
 class _ProductRows extends StatelessWidget {
   const _ProductRows({
+    required this.header,
     required this.state,
     required this.controller,
     required this.margin,
@@ -126,6 +195,7 @@ class _ProductRows extends StatelessWidget {
     required this.onTap,
   });
 
+  final Widget header;
   final ListingState state;
   final ListingController controller;
   final double margin;
@@ -152,6 +222,7 @@ class _ProductRows extends StatelessWidget {
           child: CustomScrollView(
             physics: const AlwaysScrollableScrollPhysics(),
             slivers: [
+              SliverToBoxAdapter(child: header),
               SliverPadding(
                 padding: EdgeInsets.all(margin),
                 sliver: SliverList.builder(

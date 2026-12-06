@@ -21,6 +21,8 @@ Future<void> _openListing(
 }) async {
   _textScale(tester, textScale);
   await pumpBrowseApp(tester, size: size);
+  await tester.ensureVisible(find.text('Category 2'));
+  await tester.pumpAndSettle();
   await tester.tap(find.text('Category 2'));
   await tester.pumpAndSettle();
 }
@@ -62,6 +64,8 @@ void main() {
   ) async {
     await _openListing(tester, const Size(800, 700));
     expect(find.text('Select a product to see its details'), findsOneWidget);
+    await tester.ensureVisible(find.text('Product p2'));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Product p2'));
     await tester.pumpAndSettle();
     expect(find.byType(ProductDetailView), findsOneWidget);
@@ -72,7 +76,11 @@ void main() {
     tester,
   ) async {
     await _openListing(tester, const Size(1200, 800));
+    await tester.ensureVisible(find.text('Product p2'));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Product p2'));
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(find.text('Product p1'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Product p1'));
     await tester.pumpAndSettle();
@@ -85,6 +93,8 @@ void main() {
     tester,
   ) async {
     await _openListing(tester, const Size(1200, 800));
+    await tester.ensureVisible(find.text('Product p2'));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Product p2'));
     await tester.pumpAndSettle();
     tester.view.physicalSize = const Size(800, 1200);
@@ -125,6 +135,8 @@ void main() {
     tester.view.padding = const FakeViewPadding(left: 44, right: 44);
     addTearDown(tester.view.resetPadding);
     await _openListing(tester, const Size(1200, 800));
+    await tester.ensureVisible(find.text('Product p2'));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Product p2'));
     await tester.pumpAndSettle();
     final pane = tester.getRect(find.byType(ProductDetailView));
@@ -158,6 +170,8 @@ void main() {
     tester.view.padding = const FakeViewPadding(left: 44, right: 44);
     addTearDown(tester.view.resetPadding);
     await pumpBrowseApp(tester, size: const Size(800, 400));
+    await tester.ensureVisible(find.text('Category 1'));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Category 1'));
     await tester.pumpAndSettle();
     for (final e in find.byType(ListTile).evaluate()) {
@@ -194,6 +208,8 @@ void main() {
       await pumpBrowseApp(tester, size: size);
       expect(tester.takeException(), isNull);
       expect(find.text('Category 1'), findsOneWidget);
+      await tester.ensureVisible(find.text('Category 1'));
+      await tester.pumpAndSettle();
       await tester.tap(find.text('Category 1'));
       await tester.pumpAndSettle();
       expect(tester.takeException(), isNull);
