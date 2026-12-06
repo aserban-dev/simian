@@ -1,0 +1,1606 @@
+{
+  "categories": [
+    {
+      "slug": "electronics",
+      "sort_order": 1,
+      "name": {
+        "en": "Electronics",
+        "es": "Electrónica"
+      },
+      "image": {
+        "thumbnail": "catalogue/categories/electronics/thumb.webp",
+        "detail": "catalogue/categories/electronics/detail.webp"
+      },
+      "subcategories": [
+        {
+          "slug": "electronics-phones",
+          "sort_order": 1,
+          "name": {
+            "en": "Phones",
+            "es": "Teléfonos"
+          },
+          "image": {
+            "thumbnail": "catalogue/categories/electronics-phones/thumb.webp",
+            "detail": "catalogue/categories/electronics-phones/detail.webp"
+          }
+        },
+        {
+          "slug": "electronics-audio",
+          "sort_order": 2,
+          "name": {
+            "en": "Audio",
+            "es": "Audio"
+          },
+          "image": {
+            "thumbnail": "catalogue/categories/electronics-audio/thumb.webp",
+            "detail": "catalogue/categories/electronics-audio/detail.webp"
+          }
+        }
+      ]
+    },
+    {
+      "slug": "home",
+      "sort_order": 2,
+      "name": {
+        "en": "Home & Kitchen",
+        "es": "Hogar y cocina"
+      },
+      "image": {
+        "thumbnail": "catalogue/categories/home/thumb.webp",
+        "detail": "catalogue/categories/home/detail.webp"
+      },
+      "subcategories": [
+        {
+          "slug": "home-cookware",
+          "sort_order": 1,
+          "name": {
+            "en": "Cookware",
+            "es": "Menaje de cocina"
+          },
+          "image": {
+            "thumbnail": "catalogue/categories/home-cookware/thumb.webp",
+            "detail": "catalogue/categories/home-cookware/detail.webp"
+          }
+        },
+        {
+          "slug": "home-decor",
+          "sort_order": 2,
+          "name": {
+            "en": "Decor",
+            "es": "Decoración"
+          },
+          "image": {
+            "thumbnail": "catalogue/categories/home-decor/thumb.webp",
+            "detail": "catalogue/categories/home-decor/detail.webp"
+          }
+        }
+      ]
+    },
+    {
+      "slug": "fashion",
+      "sort_order": 3,
+      "name": {
+        "en": "Fashion",
+        "es": "Moda"
+      },
+      "image": {
+        "thumbnail": "catalogue/categories/fashion/thumb.webp",
+        "detail": "catalogue/categories/fashion/detail.webp"
+      },
+      "subcategories": [
+        {
+          "slug": "fashion-shoes",
+          "sort_order": 1,
+          "name": {
+            "en": "Shoes",
+            "es": "Calzado"
+          },
+          "image": {
+            "thumbnail": "catalogue/categories/fashion-shoes/thumb.webp",
+            "detail": "catalogue/categories/fashion-shoes/detail.webp"
+          }
+        },
+        {
+          "slug": "fashion-bags",
+          "sort_order": 2,
+          "name": {
+            "en": "Bags",
+            "es": "Bolsos"
+          },
+          "image": {
+            "thumbnail": "catalogue/categories/fashion-bags/thumb.webp",
+            "detail": "catalogue/categories/fashion-bags/detail.webp"
+          }
+        }
+      ]
+    },
+    {
+      "slug": "sports",
+      "sort_order": 4,
+      "name": {
+        "en": "Sports & Outdoors",
+        "es": "Deportes y aire libre"
+      },
+      "image": {
+        "thumbnail": "catalogue/categories/sports/thumb.webp",
+        "detail": "catalogue/categories/sports/detail.webp"
+      },
+      "subcategories": [
+        {
+          "slug": "sports-camping",
+          "sort_order": 1,
+          "name": {
+            "en": "Camping",
+            "es": "Acampada"
+          },
+          "image": {
+            "thumbnail": "catalogue/categories/sports-camping/thumb.webp",
+            "detail": "catalogue/categories/sports-camping/detail.webp"
+          }
+        },
+        {
+          "slug": "sports-fitness",
+          "sort_order": 2,
+          "name": {
+            "en": "Fitness",
+            "es": "Fitness"
+          },
+          "image": {
+            "thumbnail": "catalogue/categories/sports-fitness/thumb.webp",
+            "detail": "catalogue/categories/sports-fitness/detail.webp"
+          }
+        }
+      ]
+    },
+    {
+      "slug": "books",
+      "sort_order": 5,
+      "name": {
+        "en": "Books",
+        "es": "Libros"
+      },
+      "image": {
+        "thumbnail": "catalogue/categories/books/thumb.webp",
+        "detail": "catalogue/categories/books/detail.webp"
+      },
+      "subcategories": [
+        {
+          "slug": "books-fiction",
+          "sort_order": 1,
+          "name": {
+            "en": "Fiction",
+            "es": "Ficción"
+          },
+          "image": {
+            "thumbnail": "catalogue/categories/books-fiction/thumb.webp",
+            "detail": "catalogue/categories/books-fiction/detail.webp"
+          }
+        },
+        {
+          "slug": "books-cooking",
+          "sort_order": 2,
+          "name": {
+            "en": "Cooking",
+            "es": "Cocina"
+          },
+          "image": {
+            "thumbnail": "catalogue/categories/books-cooking/thumb.webp",
+            "detail": "catalogue/categories/books-cooking/detail.webp"
+          }
+        }
+      ]
+    },
+    {
+      "slug": "toys",
+      "sort_order": 6,
+      "name": {
+        "en": "Toys & Games",
+        "es": "Juguetes y juegos"
+      },
+      "image": {
+        "thumbnail": "catalogue/categories/toys/thumb.webp",
+        "detail": "catalogue/categories/toys/detail.webp"
+      },
+      "subcategories": [
+        {
+          "slug": "toys-board-games",
+          "sort_order": 1,
+          "name": {
+            "en": "Board Games",
+            "es": "Juegos de mesa"
+          },
+          "image": {
+            "thumbnail": "catalogue/categories/toys-board-games/thumb.webp",
+            "detail": "catalogue/categories/toys-board-games/detail.webp"
+          }
+        },
+        {
+          "slug": "toys-building",
+          "sort_order": 2,
+          "name": {
+            "en": "Building Sets",
+            "es": "Juegos de construcción"
+          },
+          "image": {
+            "thumbnail": "catalogue/categories/toys-building/thumb.webp",
+            "detail": "catalogue/categories/toys-building/detail.webp"
+          }
+        }
+      ]
+    },
+    {
+      "slug": "beauty",
+      "sort_order": 7,
+      "name": {
+        "en": "Beauty",
+        "es": "Belleza"
+      },
+      "image": {
+        "thumbnail": "catalogue/categories/beauty/thumb.webp",
+        "detail": "catalogue/categories/beauty/detail.webp"
+      },
+      "subcategories": [
+        {
+          "slug": "beauty-skincare",
+          "sort_order": 1,
+          "name": {
+            "en": "Skincare",
+            "es": "Cuidado de la piel"
+          },
+          "image": {
+            "thumbnail": "catalogue/categories/beauty-skincare/thumb.webp",
+            "detail": "catalogue/categories/beauty-skincare/detail.webp"
+          }
+        },
+        {
+          "slug": "beauty-hair",
+          "sort_order": 2,
+          "name": {
+            "en": "Hair Care",
+            "es": "Cuidado del cabello"
+          },
+          "image": {
+            "thumbnail": "catalogue/categories/beauty-hair/thumb.webp",
+            "detail": "catalogue/categories/beauty-hair/detail.webp"
+          }
+        }
+      ]
+    },
+    {
+      "slug": "garden",
+      "sort_order": 8,
+      "name": {
+        "en": "Garden",
+        "es": "Jardín"
+      },
+      "image": {
+        "thumbnail": "catalogue/categories/garden/thumb.webp",
+        "detail": "catalogue/categories/garden/detail.webp"
+      },
+      "subcategories": [
+        {
+          "slug": "garden-tools",
+          "sort_order": 1,
+          "name": {
+            "en": "Garden Tools",
+            "es": "Herramientas de jardín"
+          },
+          "image": {
+            "thumbnail": "catalogue/categories/garden-tools/thumb.webp",
+            "detail": "catalogue/categories/garden-tools/detail.webp"
+          }
+        },
+        {
+          "slug": "garden-plants",
+          "sort_order": 2,
+          "name": {
+            "en": "Plants & Seeds",
+            "es": "Plantas y semillas"
+          },
+          "image": {
+            "thumbnail": "catalogue/categories/garden-plants/thumb.webp",
+            "detail": "catalogue/categories/garden-plants/detail.webp"
+          }
+        }
+      ]
+    }
+  ],
+  "products": [
+    {
+      "slug": "electronics-phones-1",
+      "category": "electronics-phones",
+      "sort_order": 1,
+      "price_eur_minor": 1872,
+      "original_price_eur_minor": null,
+      "rating_average": 3.7,
+      "rating_count": 40,
+      "text": {
+        "en": {
+          "title": "Pocket Phone X",
+          "description": "Pocket Phone X from our phones range, made for everyday use."
+        },
+        "es": {
+          "title": "Teléfono de bolsillo X",
+          "description": "Teléfono de bolsillo X de nuestra gama de teléfonos, pensado para el día a día."
+        }
+      },
+      "images": [
+        {
+          "thumbnail": "catalogue/products/electronics-phones-1/1/thumb.webp",
+          "detail": "catalogue/products/electronics-phones-1/1/detail.webp"
+        }
+      ]
+    },
+    {
+      "slug": "electronics-phones-2",
+      "category": "electronics-phones",
+      "sort_order": 2,
+      "price_eur_minor": 3245,
+      "original_price_eur_minor": null,
+      "rating_average": 4.4,
+      "rating_count": 77,
+      "text": {
+        "en": {
+          "title": "Fold Phone Mini",
+          "description": "Fold Phone Mini from our phones range, made for everyday use."
+        },
+        "es": {
+          "title": "Teléfono plegable Mini",
+          "description": "Teléfono plegable Mini de nuestra gama de teléfonos, pensado para el día a día."
+        }
+      },
+      "images": [
+        {
+          "thumbnail": "catalogue/products/electronics-phones-2/1/thumb.webp",
+          "detail": "catalogue/products/electronics-phones-2/1/detail.webp"
+        },
+        {
+          "thumbnail": "catalogue/products/electronics-phones-2/2/thumb.webp",
+          "detail": "catalogue/products/electronics-phones-2/2/detail.webp"
+        }
+      ]
+    },
+    {
+      "slug": "electronics-phones-3",
+      "category": "electronics-phones",
+      "sort_order": 3,
+      "price_eur_minor": 4618,
+      "original_price_eur_minor": 5018,
+      "rating_average": 3.1,
+      "rating_count": 114,
+      "text": {
+        "en": {
+          "title": "Rugged Phone Pro",
+          "description": "Rugged Phone Pro from our phones range, made for everyday use."
+        },
+        "es": {
+          "title": "Teléfono resistente Pro",
+          "description": "Teléfono resistente Pro de nuestra gama de teléfonos, pensado para el día a día."
+        }
+      },
+      "images": [
+        {
+          "thumbnail": "catalogue/products/electronics-phones-3/1/thumb.webp",
+          "detail": "catalogue/products/electronics-phones-3/1/detail.webp"
+        }
+      ]
+    },
+    {
+      "slug": "electronics-audio-1",
+      "category": "electronics-audio",
+      "sort_order": 1,
+      "price_eur_minor": 5991,
+      "original_price_eur_minor": null,
+      "rating_average": 3.8,
+      "rating_count": 151,
+      "text": {
+        "en": {
+          "title": "Wireless Earbuds",
+          "description": "Wireless Earbuds from our audio range, made for everyday use."
+        },
+        "es": {
+          "title": "Auriculares inalámbricos",
+          "description": "Auriculares inalámbricos de nuestra gama de audio, pensado para el día a día."
+        }
+      },
+      "images": [
+        {
+          "thumbnail": "catalogue/products/electronics-audio-1/1/thumb.webp",
+          "detail": "catalogue/products/electronics-audio-1/1/detail.webp"
+        },
+        {
+          "thumbnail": "catalogue/products/electronics-audio-1/2/thumb.webp",
+          "detail": "catalogue/products/electronics-audio-1/2/detail.webp"
+        }
+      ]
+    },
+    {
+      "slug": "electronics-audio-2",
+      "category": "electronics-audio",
+      "sort_order": 2,
+      "price_eur_minor": 7364,
+      "original_price_eur_minor": null,
+      "rating_average": null,
+      "rating_count": 0,
+      "text": {
+        "en": {
+          "title": "Studio Headphones",
+          "description": "Studio Headphones from our audio range, made for everyday use."
+        },
+        "es": {
+          "title": "Auriculares de estudio",
+          "description": "Auriculares de estudio de nuestra gama de audio, pensado para el día a día."
+        }
+      },
+      "images": [
+        {
+          "thumbnail": "catalogue/products/electronics-audio-2/1/thumb.webp",
+          "detail": "catalogue/products/electronics-audio-2/1/detail.webp"
+        }
+      ]
+    },
+    {
+      "slug": "electronics-audio-3",
+      "category": "electronics-audio",
+      "sort_order": 3,
+      "price_eur_minor": 8737,
+      "original_price_eur_minor": 9437,
+      "rating_average": 3.2,
+      "rating_count": 225,
+      "text": {
+        "en": {
+          "title": "Portable Speaker",
+          "description": "Portable Speaker from our audio range, made for everyday use."
+        },
+        "es": {
+          "title": "Altavoz portátil",
+          "description": "Altavoz portátil de nuestra gama de audio, pensado para el día a día."
+        }
+      },
+      "images": [
+        {
+          "thumbnail": "catalogue/products/electronics-audio-3/1/thumb.webp",
+          "detail": "catalogue/products/electronics-audio-3/1/detail.webp"
+        },
+        {
+          "thumbnail": "catalogue/products/electronics-audio-3/2/thumb.webp",
+          "detail": "catalogue/products/electronics-audio-3/2/detail.webp"
+        }
+      ]
+    },
+    {
+      "slug": "home-cookware-1",
+      "category": "home-cookware",
+      "sort_order": 1,
+      "price_eur_minor": 10110,
+      "original_price_eur_minor": null,
+      "rating_average": 3.9,
+      "rating_count": 262,
+      "text": {
+        "en": {
+          "title": "Cast Iron Pan",
+          "description": "Cast Iron Pan from our cookware range, made for everyday use."
+        },
+        "es": {
+          "title": "Sartén de hierro fundido",
+          "description": "Sartén de hierro fundido de nuestra gama de menaje de cocina, pensado para el día a día."
+        }
+      },
+      "images": [
+        {
+          "thumbnail": "catalogue/products/home-cookware-1/1/thumb.webp",
+          "detail": "catalogue/products/home-cookware-1/1/detail.webp"
+        }
+      ]
+    },
+    {
+      "slug": "home-cookware-2",
+      "category": "home-cookware",
+      "sort_order": 2,
+      "price_eur_minor": 11483,
+      "original_price_eur_minor": null,
+      "rating_average": 4.6,
+      "rating_count": 299,
+      "text": {
+        "en": {
+          "title": "Stock Pot 8 L",
+          "description": "Stock Pot 8 L from our cookware range, made for everyday use."
+        },
+        "es": {
+          "title": "Olla de 8 L",
+          "description": "Olla de 8 L de nuestra gama de menaje de cocina, pensado para el día a día."
+        }
+      },
+      "images": [
+        {
+          "thumbnail": "catalogue/products/home-cookware-2/1/thumb.webp",
+          "detail": "catalogue/products/home-cookware-2/1/detail.webp"
+        },
+        {
+          "thumbnail": "catalogue/products/home-cookware-2/2/thumb.webp",
+          "detail": "catalogue/products/home-cookware-2/2/detail.webp"
+        }
+      ]
+    },
+    {
+      "slug": "home-cookware-3",
+      "category": "home-cookware",
+      "sort_order": 3,
+      "price_eur_minor": 12856,
+      "original_price_eur_minor": 13156,
+      "rating_average": 3.3,
+      "rating_count": 336,
+      "text": {
+        "en": {
+          "title": "Chef Knife",
+          "description": "Chef Knife from our cookware range, made for everyday use."
+        },
+        "es": {
+          "title": "Cuchillo de chef",
+          "description": "Cuchillo de chef de nuestra gama de menaje de cocina, pensado para el día a día."
+        }
+      },
+      "images": [
+        {
+          "thumbnail": "catalogue/products/home-cookware-3/1/thumb.webp",
+          "detail": "catalogue/products/home-cookware-3/1/detail.webp"
+        }
+      ]
+    },
+    {
+      "slug": "home-decor-1",
+      "category": "home-decor",
+      "sort_order": 1,
+      "price_eur_minor": 14229,
+      "original_price_eur_minor": null,
+      "rating_average": null,
+      "rating_count": 0,
+      "text": {
+        "en": {
+          "title": "Linen Cushion",
+          "description": "Linen Cushion from our decor range, made for everyday use."
+        },
+        "es": {
+          "title": "Cojín de lino",
+          "description": "Cojín de lino de nuestra gama de decoración, pensado para el día a día."
+        }
+      },
+      "images": [
+        {
+          "thumbnail": "catalogue/products/home-decor-1/1/thumb.webp",
+          "detail": "catalogue/products/home-decor-1/1/detail.webp"
+        },
+        {
+          "thumbnail": "catalogue/products/home-decor-1/2/thumb.webp",
+          "detail": "catalogue/products/home-decor-1/2/detail.webp"
+        }
+      ]
+    },
+    {
+      "slug": "home-decor-2",
+      "category": "home-decor",
+      "sort_order": 2,
+      "price_eur_minor": 15602,
+      "original_price_eur_minor": null,
+      "rating_average": 4.7,
+      "rating_count": 410,
+      "text": {
+        "en": {
+          "title": "Ceramic Vase",
+          "description": "Ceramic Vase from our decor range, made for everyday use."
+        },
+        "es": {
+          "title": "Jarrón de cerámica",
+          "description": "Jarrón de cerámica de nuestra gama de decoración, pensado para el día a día."
+        }
+      },
+      "images": [
+        {
+          "thumbnail": "catalogue/products/home-decor-2/1/thumb.webp",
+          "detail": "catalogue/products/home-decor-2/1/detail.webp"
+        }
+      ]
+    },
+    {
+      "slug": "home-decor-3",
+      "category": "home-decor",
+      "sort_order": 3,
+      "price_eur_minor": 16975,
+      "original_price_eur_minor": 17575,
+      "rating_average": 3.4,
+      "rating_count": 447,
+      "text": {
+        "en": {
+          "title": "Wall Clock",
+          "description": "Wall Clock from our decor range, made for everyday use."
+        },
+        "es": {
+          "title": "Reloj de pared",
+          "description": "Reloj de pared de nuestra gama de decoración, pensado para el día a día."
+        }
+      },
+      "images": [
+        {
+          "thumbnail": "catalogue/products/home-decor-3/1/thumb.webp",
+          "detail": "catalogue/products/home-decor-3/1/detail.webp"
+        },
+        {
+          "thumbnail": "catalogue/products/home-decor-3/2/thumb.webp",
+          "detail": "catalogue/products/home-decor-3/2/detail.webp"
+        }
+      ]
+    },
+    {
+      "slug": "fashion-shoes-1",
+      "category": "fashion-shoes",
+      "sort_order": 1,
+      "price_eur_minor": 18348,
+      "original_price_eur_minor": null,
+      "rating_average": 4.1,
+      "rating_count": 484,
+      "text": {
+        "en": {
+          "title": "Running Shoes",
+          "description": "Running Shoes from our shoes range, made for everyday use."
+        },
+        "es": {
+          "title": "Zapatillas de running",
+          "description": "Zapatillas de running de nuestra gama de calzado, pensado para el día a día."
+        }
+      },
+      "images": [
+        {
+          "thumbnail": "catalogue/products/fashion-shoes-1/1/thumb.webp",
+          "detail": "catalogue/products/fashion-shoes-1/1/detail.webp"
+        }
+      ]
+    },
+    {
+      "slug": "fashion-shoes-2",
+      "category": "fashion-shoes",
+      "sort_order": 2,
+      "price_eur_minor": 721,
+      "original_price_eur_minor": null,
+      "rating_average": 4.8,
+      "rating_count": 521,
+      "text": {
+        "en": {
+          "title": "Leather Boots",
+          "description": "Leather Boots from our shoes range, made for everyday use."
+        },
+        "es": {
+          "title": "Botas de cuero",
+          "description": "Botas de cuero de nuestra gama de calzado, pensado para el día a día."
+        }
+      },
+      "images": [
+        {
+          "thumbnail": "catalogue/products/fashion-shoes-2/1/thumb.webp",
+          "detail": "catalogue/products/fashion-shoes-2/1/detail.webp"
+        },
+        {
+          "thumbnail": "catalogue/products/fashion-shoes-2/2/thumb.webp",
+          "detail": "catalogue/products/fashion-shoes-2/2/detail.webp"
+        }
+      ]
+    },
+    {
+      "slug": "fashion-shoes-3",
+      "category": "fashion-shoes",
+      "sort_order": 3,
+      "price_eur_minor": 2094,
+      "original_price_eur_minor": 2294,
+      "rating_average": null,
+      "rating_count": 0,
+      "text": {
+        "en": {
+          "title": "Canvas Sneakers",
+          "description": "Canvas Sneakers from our shoes range, made for everyday use."
+        },
+        "es": {
+          "title": "Zapatillas de lona",
+          "description": "Zapatillas de lona de nuestra gama de calzado, pensado para el día a día."
+        }
+      },
+      "images": [
+        {
+          "thumbnail": "catalogue/products/fashion-shoes-3/1/thumb.webp",
+          "detail": "catalogue/products/fashion-shoes-3/1/detail.webp"
+        }
+      ]
+    },
+    {
+      "slug": "fashion-bags-1",
+      "category": "fashion-bags",
+      "sort_order": 1,
+      "price_eur_minor": 3467,
+      "original_price_eur_minor": null,
+      "rating_average": 4.2,
+      "rating_count": 595,
+      "text": {
+        "en": {
+          "title": "Day Backpack",
+          "description": "Day Backpack from our bags range, made for everyday use."
+        },
+        "es": {
+          "title": "Mochila de día",
+          "description": "Mochila de día de nuestra gama de bolsos, pensado para el día a día."
+        }
+      },
+      "images": [
+        {
+          "thumbnail": "catalogue/products/fashion-bags-1/1/thumb.webp",
+          "detail": "catalogue/products/fashion-bags-1/1/detail.webp"
+        },
+        {
+          "thumbnail": "catalogue/products/fashion-bags-1/2/thumb.webp",
+          "detail": "catalogue/products/fashion-bags-1/2/detail.webp"
+        }
+      ]
+    },
+    {
+      "slug": "fashion-bags-2",
+      "category": "fashion-bags",
+      "sort_order": 2,
+      "price_eur_minor": 4840,
+      "original_price_eur_minor": null,
+      "rating_average": 4.9,
+      "rating_count": 632,
+      "text": {
+        "en": {
+          "title": "Tote Bag",
+          "description": "Tote Bag from our bags range, made for everyday use."
+        },
+        "es": {
+          "title": "Bolso tote",
+          "description": "Bolso tote de nuestra gama de bolsos, pensado para el día a día."
+        }
+      },
+      "images": [
+        {
+          "thumbnail": "catalogue/products/fashion-bags-2/1/thumb.webp",
+          "detail": "catalogue/products/fashion-bags-2/1/detail.webp"
+        }
+      ]
+    },
+    {
+      "slug": "fashion-bags-3",
+      "category": "fashion-bags",
+      "sort_order": 3,
+      "price_eur_minor": 6213,
+      "original_price_eur_minor": 6713,
+      "rating_average": 3.6,
+      "rating_count": 669,
+      "text": {
+        "en": {
+          "title": "Travel Duffel",
+          "description": "Travel Duffel from our bags range, made for everyday use."
+        },
+        "es": {
+          "title": "Bolsa de viaje",
+          "description": "Bolsa de viaje de nuestra gama de bolsos, pensado para el día a día."
+        }
+      },
+      "images": [
+        {
+          "thumbnail": "catalogue/products/fashion-bags-3/1/thumb.webp",
+          "detail": "catalogue/products/fashion-bags-3/1/detail.webp"
+        },
+        {
+          "thumbnail": "catalogue/products/fashion-bags-3/2/thumb.webp",
+          "detail": "catalogue/products/fashion-bags-3/2/detail.webp"
+        }
+      ]
+    },
+    {
+      "slug": "sports-camping-1",
+      "category": "sports-camping",
+      "sort_order": 1,
+      "price_eur_minor": 7586,
+      "original_price_eur_minor": null,
+      "rating_average": 4.3,
+      "rating_count": 706,
+      "text": {
+        "en": {
+          "title": "Two-Person Tent",
+          "description": "Two-Person Tent from our camping range, made for everyday use."
+        },
+        "es": {
+          "title": "Tienda para dos personas",
+          "description": "Tienda para dos personas de nuestra gama de acampada, pensado para el día a día."
+        }
+      },
+      "images": [
+        {
+          "thumbnail": "catalogue/products/sports-camping-1/1/thumb.webp",
+          "detail": "catalogue/products/sports-camping-1/1/detail.webp"
+        }
+      ]
+    },
+    {
+      "slug": "sports-camping-2",
+      "category": "sports-camping",
+      "sort_order": 2,
+      "price_eur_minor": 8959,
+      "original_price_eur_minor": null,
+      "rating_average": null,
+      "rating_count": 0,
+      "text": {
+        "en": {
+          "title": "Sleeping Bag",
+          "description": "Sleeping Bag from our camping range, made for everyday use."
+        },
+        "es": {
+          "title": "Saco de dormir",
+          "description": "Saco de dormir de nuestra gama de acampada, pensado para el día a día."
+        }
+      },
+      "images": [
+        {
+          "thumbnail": "catalogue/products/sports-camping-2/1/thumb.webp",
+          "detail": "catalogue/products/sports-camping-2/1/detail.webp"
+        },
+        {
+          "thumbnail": "catalogue/products/sports-camping-2/2/thumb.webp",
+          "detail": "catalogue/products/sports-camping-2/2/detail.webp"
+        }
+      ]
+    },
+    {
+      "slug": "sports-camping-3",
+      "category": "sports-camping",
+      "sort_order": 3,
+      "price_eur_minor": 10332,
+      "original_price_eur_minor": 10432,
+      "rating_average": 3.7,
+      "rating_count": 780,
+      "text": {
+        "en": {
+          "title": "Camp Stove",
+          "description": "Camp Stove from our camping range, made for everyday use."
+        },
+        "es": {
+          "title": "Hornillo de camping",
+          "description": "Hornillo de camping de nuestra gama de acampada, pensado para el día a día."
+        }
+      },
+      "images": [
+        {
+          "thumbnail": "catalogue/products/sports-camping-3/1/thumb.webp",
+          "detail": "catalogue/products/sports-camping-3/1/detail.webp"
+        }
+      ]
+    },
+    {
+      "slug": "sports-fitness-1",
+      "category": "sports-fitness",
+      "sort_order": 1,
+      "price_eur_minor": 11705,
+      "original_price_eur_minor": null,
+      "rating_average": 4.4,
+      "rating_count": 817,
+      "text": {
+        "en": {
+          "title": "Yoga Mat",
+          "description": "Yoga Mat from our fitness range, made for everyday use."
+        },
+        "es": {
+          "title": "Esterilla de yoga",
+          "description": "Esterilla de yoga de nuestra gama de fitness, pensado para el día a día."
+        }
+      },
+      "images": [
+        {
+          "thumbnail": "catalogue/products/sports-fitness-1/1/thumb.webp",
+          "detail": "catalogue/products/sports-fitness-1/1/detail.webp"
+        },
+        {
+          "thumbnail": "catalogue/products/sports-fitness-1/2/thumb.webp",
+          "detail": "catalogue/products/sports-fitness-1/2/detail.webp"
+        }
+      ]
+    },
+    {
+      "slug": "sports-fitness-2",
+      "category": "sports-fitness",
+      "sort_order": 2,
+      "price_eur_minor": 13078,
+      "original_price_eur_minor": null,
+      "rating_average": 3.1,
+      "rating_count": 854,
+      "text": {
+        "en": {
+          "title": "Adjustable Dumbbells",
+          "description": "Adjustable Dumbbells from our fitness range, made for everyday use."
+        },
+        "es": {
+          "title": "Mancuernas ajustables",
+          "description": "Mancuernas ajustables de nuestra gama de fitness, pensado para el día a día."
+        }
+      },
+      "images": [
+        {
+          "thumbnail": "catalogue/products/sports-fitness-2/1/thumb.webp",
+          "detail": "catalogue/products/sports-fitness-2/1/detail.webp"
+        }
+      ]
+    },
+    {
+      "slug": "sports-fitness-3",
+      "category": "sports-fitness",
+      "sort_order": 3,
+      "price_eur_minor": 14451,
+      "original_price_eur_minor": 14851,
+      "rating_average": 3.8,
+      "rating_count": 891,
+      "text": {
+        "en": {
+          "title": "Jump Rope",
+          "description": "Jump Rope from our fitness range, made for everyday use."
+        },
+        "es": {
+          "title": "Comba",
+          "description": "Comba de nuestra gama de fitness, pensado para el día a día."
+        }
+      },
+      "images": [
+        {
+          "thumbnail": "catalogue/products/sports-fitness-3/1/thumb.webp",
+          "detail": "catalogue/products/sports-fitness-3/1/detail.webp"
+        },
+        {
+          "thumbnail": "catalogue/products/sports-fitness-3/2/thumb.webp",
+          "detail": "catalogue/products/sports-fitness-3/2/detail.webp"
+        }
+      ]
+    },
+    {
+      "slug": "books-fiction-1",
+      "category": "books-fiction",
+      "sort_order": 1,
+      "price_eur_minor": 15824,
+      "original_price_eur_minor": null,
+      "rating_average": null,
+      "rating_count": 0,
+      "text": {
+        "en": {
+          "title": "The Quiet Harbour",
+          "description": "The Quiet Harbour from our fiction range, made for everyday use."
+        },
+        "es": {
+          "title": "El puerto tranquilo",
+          "description": "El puerto tranquilo de nuestra gama de ficción, pensado para el día a día."
+        }
+      },
+      "images": [
+        {
+          "thumbnail": "catalogue/products/books-fiction-1/1/thumb.webp",
+          "detail": "catalogue/products/books-fiction-1/1/detail.webp"
+        }
+      ]
+    },
+    {
+      "slug": "books-fiction-2",
+      "category": "books-fiction",
+      "sort_order": 2,
+      "price_eur_minor": 17197,
+      "original_price_eur_minor": null,
+      "rating_average": 3.2,
+      "rating_count": 65,
+      "text": {
+        "en": {
+          "title": "Winter Orchard",
+          "description": "Winter Orchard from our fiction range, made for everyday use."
+        },
+        "es": {
+          "title": "El huerto de invierno",
+          "description": "El huerto de invierno de nuestra gama de ficción, pensado para el día a día."
+        }
+      },
+      "images": [
+        {
+          "thumbnail": "catalogue/products/books-fiction-2/1/thumb.webp",
+          "detail": "catalogue/products/books-fiction-2/1/detail.webp"
+        },
+        {
+          "thumbnail": "catalogue/products/books-fiction-2/2/thumb.webp",
+          "detail": "catalogue/products/books-fiction-2/2/detail.webp"
+        }
+      ]
+    },
+    {
+      "slug": "books-fiction-3",
+      "category": "books-fiction",
+      "sort_order": 3,
+      "price_eur_minor": 18570,
+      "original_price_eur_minor": 19270,
+      "rating_average": 3.9,
+      "rating_count": 102,
+      "text": {
+        "en": {
+          "title": "Paper Moons",
+          "description": "Paper Moons from our fiction range, made for everyday use."
+        },
+        "es": {
+          "title": "Lunas de papel",
+          "description": "Lunas de papel de nuestra gama de ficción, pensado para el día a día."
+        }
+      },
+      "images": [
+        {
+          "thumbnail": "catalogue/products/books-fiction-3/1/thumb.webp",
+          "detail": "catalogue/products/books-fiction-3/1/detail.webp"
+        }
+      ]
+    },
+    {
+      "slug": "books-cooking-1",
+      "category": "books-cooking",
+      "sort_order": 1,
+      "price_eur_minor": 943,
+      "original_price_eur_minor": null,
+      "rating_average": 4.6,
+      "rating_count": 139,
+      "text": {
+        "en": {
+          "title": "Everyday Bread",
+          "description": "Everyday Bread from our cooking range, made for everyday use."
+        },
+        "es": {
+          "title": "Pan de cada día",
+          "description": "Pan de cada día de nuestra gama de cocina, pensado para el día a día."
+        }
+      },
+      "images": [
+        {
+          "thumbnail": "catalogue/products/books-cooking-1/1/thumb.webp",
+          "detail": "catalogue/products/books-cooking-1/1/detail.webp"
+        },
+        {
+          "thumbnail": "catalogue/products/books-cooking-1/2/thumb.webp",
+          "detail": "catalogue/products/books-cooking-1/2/detail.webp"
+        }
+      ]
+    },
+    {
+      "slug": "books-cooking-2",
+      "category": "books-cooking",
+      "sort_order": 2,
+      "price_eur_minor": 2316,
+      "original_price_eur_minor": null,
+      "rating_average": 3.3,
+      "rating_count": 176,
+      "text": {
+        "en": {
+          "title": "Soups for All Seasons",
+          "description": "Soups for All Seasons from our cooking range, made for everyday use."
+        },
+        "es": {
+          "title": "Sopas para todo el año",
+          "description": "Sopas para todo el año de nuestra gama de cocina, pensado para el día a día."
+        }
+      },
+      "images": [
+        {
+          "thumbnail": "catalogue/products/books-cooking-2/1/thumb.webp",
+          "detail": "catalogue/products/books-cooking-2/1/detail.webp"
+        }
+      ]
+    },
+    {
+      "slug": "books-cooking-3",
+      "category": "books-cooking",
+      "sort_order": 3,
+      "price_eur_minor": 3689,
+      "original_price_eur_minor": 3989,
+      "rating_average": null,
+      "rating_count": 0,
+      "text": {
+        "en": {
+          "title": "Simple Pasta",
+          "description": "Simple Pasta from our cooking range, made for everyday use."
+        },
+        "es": {
+          "title": "Pasta sencilla",
+          "description": "Pasta sencilla de nuestra gama de cocina, pensado para el día a día."
+        }
+      },
+      "images": [
+        {
+          "thumbnail": "catalogue/products/books-cooking-3/1/thumb.webp",
+          "detail": "catalogue/products/books-cooking-3/1/detail.webp"
+        },
+        {
+          "thumbnail": "catalogue/products/books-cooking-3/2/thumb.webp",
+          "detail": "catalogue/products/books-cooking-3/2/detail.webp"
+        }
+      ]
+    },
+    {
+      "slug": "toys-board-games-1",
+      "category": "toys-board-games",
+      "sort_order": 1,
+      "price_eur_minor": 5062,
+      "original_price_eur_minor": null,
+      "rating_average": 4.7,
+      "rating_count": 250,
+      "text": {
+        "en": {
+          "title": "Harbour Traders",
+          "description": "Harbour Traders from our board games range, made for everyday use."
+        },
+        "es": {
+          "title": "Comerciantes del puerto",
+          "description": "Comerciantes del puerto de nuestra gama de juegos de mesa, pensado para el día a día."
+        }
+      },
+      "images": [
+        {
+          "thumbnail": "catalogue/products/toys-board-games-1/1/thumb.webp",
+          "detail": "catalogue/products/toys-board-games-1/1/detail.webp"
+        }
+      ]
+    },
+    {
+      "slug": "toys-board-games-2",
+      "category": "toys-board-games",
+      "sort_order": 2,
+      "price_eur_minor": 6435,
+      "original_price_eur_minor": null,
+      "rating_average": 3.4,
+      "rating_count": 287,
+      "text": {
+        "en": {
+          "title": "Tile Kingdoms",
+          "description": "Tile Kingdoms from our board games range, made for everyday use."
+        },
+        "es": {
+          "title": "Reinos de fichas",
+          "description": "Reinos de fichas de nuestra gama de juegos de mesa, pensado para el día a día."
+        }
+      },
+      "images": [
+        {
+          "thumbnail": "catalogue/products/toys-board-games-2/1/thumb.webp",
+          "detail": "catalogue/products/toys-board-games-2/1/detail.webp"
+        },
+        {
+          "thumbnail": "catalogue/products/toys-board-games-2/2/thumb.webp",
+          "detail": "catalogue/products/toys-board-games-2/2/detail.webp"
+        }
+      ]
+    },
+    {
+      "slug": "toys-board-games-3",
+      "category": "toys-board-games",
+      "sort_order": 3,
+      "price_eur_minor": 7808,
+      "original_price_eur_minor": 8408,
+      "rating_average": 4.1,
+      "rating_count": 324,
+      "text": {
+        "en": {
+          "title": "Word Ladder",
+          "description": "Word Ladder from our board games range, made for everyday use."
+        },
+        "es": {
+          "title": "Escalera de palabras",
+          "description": "Escalera de palabras de nuestra gama de juegos de mesa, pensado para el día a día."
+        }
+      },
+      "images": [
+        {
+          "thumbnail": "catalogue/products/toys-board-games-3/1/thumb.webp",
+          "detail": "catalogue/products/toys-board-games-3/1/detail.webp"
+        }
+      ]
+    },
+    {
+      "slug": "toys-building-1",
+      "category": "toys-building",
+      "sort_order": 1,
+      "price_eur_minor": 9181,
+      "original_price_eur_minor": null,
+      "rating_average": 4.8,
+      "rating_count": 361,
+      "text": {
+        "en": {
+          "title": "Castle Bricks",
+          "description": "Castle Bricks from our building sets range, made for everyday use."
+        },
+        "es": {
+          "title": "Ladrillos del castillo",
+          "description": "Ladrillos del castillo de nuestra gama de juegos de construcción, pensado para el día a día."
+        }
+      },
+      "images": [
+        {
+          "thumbnail": "catalogue/products/toys-building-1/1/thumb.webp",
+          "detail": "catalogue/products/toys-building-1/1/detail.webp"
+        },
+        {
+          "thumbnail": "catalogue/products/toys-building-1/2/thumb.webp",
+          "detail": "catalogue/products/toys-building-1/2/detail.webp"
+        }
+      ]
+    },
+    {
+      "slug": "toys-building-2",
+      "category": "toys-building",
+      "sort_order": 2,
+      "price_eur_minor": 10554,
+      "original_price_eur_minor": null,
+      "rating_average": null,
+      "rating_count": 0,
+      "text": {
+        "en": {
+          "title": "Robot Kit",
+          "description": "Robot Kit from our building sets range, made for everyday use."
+        },
+        "es": {
+          "title": "Kit de robot",
+          "description": "Kit de robot de nuestra gama de juegos de construcción, pensado para el día a día."
+        }
+      },
+      "images": [
+        {
+          "thumbnail": "catalogue/products/toys-building-2/1/thumb.webp",
+          "detail": "catalogue/products/toys-building-2/1/detail.webp"
+        }
+      ]
+    },
+    {
+      "slug": "toys-building-3",
+      "category": "toys-building",
+      "sort_order": 3,
+      "price_eur_minor": 11927,
+      "original_price_eur_minor": 12127,
+      "rating_average": 4.2,
+      "rating_count": 435,
+      "text": {
+        "en": {
+          "title": "Marble Run",
+          "description": "Marble Run from our building sets range, made for everyday use."
+        },
+        "es": {
+          "title": "Circuito de canicas",
+          "description": "Circuito de canicas de nuestra gama de juegos de construcción, pensado para el día a día."
+        }
+      },
+      "images": [
+        {
+          "thumbnail": "catalogue/products/toys-building-3/1/thumb.webp",
+          "detail": "catalogue/products/toys-building-3/1/detail.webp"
+        },
+        {
+          "thumbnail": "catalogue/products/toys-building-3/2/thumb.webp",
+          "detail": "catalogue/products/toys-building-3/2/detail.webp"
+        }
+      ]
+    },
+    {
+      "slug": "beauty-skincare-1",
+      "category": "beauty-skincare",
+      "sort_order": 1,
+      "price_eur_minor": 13300,
+      "original_price_eur_minor": null,
+      "rating_average": 4.9,
+      "rating_count": 472,
+      "text": {
+        "en": {
+          "title": "Daily Moisturiser",
+          "description": "Daily Moisturiser from our skincare range, made for everyday use."
+        },
+        "es": {
+          "title": "Crema hidratante diaria",
+          "description": "Crema hidratante diaria de nuestra gama de cuidado de la piel, pensado para el día a día."
+        }
+      },
+      "images": [
+        {
+          "thumbnail": "catalogue/products/beauty-skincare-1/1/thumb.webp",
+          "detail": "catalogue/products/beauty-skincare-1/1/detail.webp"
+        }
+      ]
+    },
+    {
+      "slug": "beauty-skincare-2",
+      "category": "beauty-skincare",
+      "sort_order": 2,
+      "price_eur_minor": 14673,
+      "original_price_eur_minor": null,
+      "rating_average": 3.6,
+      "rating_count": 509,
+      "text": {
+        "en": {
+          "title": "Mineral Sunscreen",
+          "description": "Mineral Sunscreen from our skincare range, made for everyday use."
+        },
+        "es": {
+          "title": "Protector solar mineral",
+          "description": "Protector solar mineral de nuestra gama de cuidado de la piel, pensado para el día a día."
+        }
+      },
+      "images": [
+        {
+          "thumbnail": "catalogue/products/beauty-skincare-2/1/thumb.webp",
+          "detail": "catalogue/products/beauty-skincare-2/1/detail.webp"
+        },
+        {
+          "thumbnail": "catalogue/products/beauty-skincare-2/2/thumb.webp",
+          "detail": "catalogue/products/beauty-skincare-2/2/detail.webp"
+        }
+      ]
+    },
+    {
+      "slug": "beauty-skincare-3",
+      "category": "beauty-skincare",
+      "sort_order": 3,
+      "price_eur_minor": 16046,
+      "original_price_eur_minor": 16546,
+      "rating_average": 4.3,
+      "rating_count": 546,
+      "text": {
+        "en": {
+          "title": "Gentle Cleanser",
+          "description": "Gentle Cleanser from our skincare range, made for everyday use."
+        },
+        "es": {
+          "title": "Limpiador suave",
+          "description": "Limpiador suave de nuestra gama de cuidado de la piel, pensado para el día a día."
+        }
+      },
+      "images": [
+        {
+          "thumbnail": "catalogue/products/beauty-skincare-3/1/thumb.webp",
+          "detail": "catalogue/products/beauty-skincare-3/1/detail.webp"
+        }
+      ]
+    },
+    {
+      "slug": "beauty-hair-1",
+      "category": "beauty-hair",
+      "sort_order": 1,
+      "price_eur_minor": 17419,
+      "original_price_eur_minor": null,
+      "rating_average": null,
+      "rating_count": 0,
+      "text": {
+        "en": {
+          "title": "Argan Shampoo",
+          "description": "Argan Shampoo from our hair care range, made for everyday use."
+        },
+        "es": {
+          "title": "Champú de argán",
+          "description": "Champú de argán de nuestra gama de cuidado del cabello, pensado para el día a día."
+        }
+      },
+      "images": [
+        {
+          "thumbnail": "catalogue/products/beauty-hair-1/1/thumb.webp",
+          "detail": "catalogue/products/beauty-hair-1/1/detail.webp"
+        },
+        {
+          "thumbnail": "catalogue/products/beauty-hair-1/2/thumb.webp",
+          "detail": "catalogue/products/beauty-hair-1/2/detail.webp"
+        }
+      ]
+    },
+    {
+      "slug": "beauty-hair-2",
+      "category": "beauty-hair",
+      "sort_order": 2,
+      "price_eur_minor": 18792,
+      "original_price_eur_minor": null,
+      "rating_average": 3.7,
+      "rating_count": 620,
+      "text": {
+        "en": {
+          "title": "Wide-Tooth Comb",
+          "description": "Wide-Tooth Comb from our hair care range, made for everyday use."
+        },
+        "es": {
+          "title": "Peine de púas anchas",
+          "description": "Peine de púas anchas de nuestra gama de cuidado del cabello, pensado para el día a día."
+        }
+      },
+      "images": [
+        {
+          "thumbnail": "catalogue/products/beauty-hair-2/1/thumb.webp",
+          "detail": "catalogue/products/beauty-hair-2/1/detail.webp"
+        }
+      ]
+    },
+    {
+      "slug": "beauty-hair-3",
+      "category": "beauty-hair",
+      "sort_order": 3,
+      "price_eur_minor": 1165,
+      "original_price_eur_minor": 1265,
+      "rating_average": 4.4,
+      "rating_count": 657,
+      "text": {
+        "en": {
+          "title": "Travel Hair Dryer",
+          "description": "Travel Hair Dryer from our hair care range, made for everyday use."
+        },
+        "es": {
+          "title": "Secador de viaje",
+          "description": "Secador de viaje de nuestra gama de cuidado del cabello, pensado para el día a día."
+        }
+      },
+      "images": [
+        {
+          "thumbnail": "catalogue/products/beauty-hair-3/1/thumb.webp",
+          "detail": "catalogue/products/beauty-hair-3/1/detail.webp"
+        },
+        {
+          "thumbnail": "catalogue/products/beauty-hair-3/2/thumb.webp",
+          "detail": "catalogue/products/beauty-hair-3/2/detail.webp"
+        }
+      ]
+    },
+    {
+      "slug": "garden-tools-1",
+      "category": "garden-tools",
+      "sort_order": 1,
+      "price_eur_minor": 2538,
+      "original_price_eur_minor": null,
+      "rating_average": 3.1,
+      "rating_count": 694,
+      "text": {
+        "en": {
+          "title": "Pruning Shears",
+          "description": "Pruning Shears from our garden tools range, made for everyday use."
+        },
+        "es": {
+          "title": "Tijeras de podar",
+          "description": "Tijeras de podar de nuestra gama de herramientas de jardín, pensado para el día a día."
+        }
+      },
+      "images": [
+        {
+          "thumbnail": "catalogue/products/garden-tools-1/1/thumb.webp",
+          "detail": "catalogue/products/garden-tools-1/1/detail.webp"
+        }
+      ]
+    },
+    {
+      "slug": "garden-tools-2",
+      "category": "garden-tools",
+      "sort_order": 2,
+      "price_eur_minor": 3911,
+      "original_price_eur_minor": null,
+      "rating_average": 3.8,
+      "rating_count": 731,
+      "text": {
+        "en": {
+          "title": "Hand Trowel",
+          "description": "Hand Trowel from our garden tools range, made for everyday use."
+        },
+        "es": {
+          "title": "Pala de mano",
+          "description": "Pala de mano de nuestra gama de herramientas de jardín, pensado para el día a día."
+        }
+      },
+      "images": [
+        {
+          "thumbnail": "catalogue/products/garden-tools-2/1/thumb.webp",
+          "detail": "catalogue/products/garden-tools-2/1/detail.webp"
+        },
+        {
+          "thumbnail": "catalogue/products/garden-tools-2/2/thumb.webp",
+          "detail": "catalogue/products/garden-tools-2/2/detail.webp"
+        }
+      ]
+    },
+    {
+      "slug": "garden-tools-3",
+      "category": "garden-tools",
+      "sort_order": 3,
+      "price_eur_minor": 5284,
+      "original_price_eur_minor": 5684,
+      "rating_average": null,
+      "rating_count": 0,
+      "text": {
+        "en": {
+          "title": "Garden Hose 25 m",
+          "description": "Garden Hose 25 m from our garden tools range, made for everyday use."
+        },
+        "es": {
+          "title": "Manguera de 25 m",
+          "description": "Manguera de 25 m de nuestra gama de herramientas de jardín, pensado para el día a día."
+        }
+      },
+      "images": [
+        {
+          "thumbnail": "catalogue/products/garden-tools-3/1/thumb.webp",
+          "detail": "catalogue/products/garden-tools-3/1/detail.webp"
+        }
+      ]
+    },
+    {
+      "slug": "garden-plants-1",
+      "category": "garden-plants",
+      "sort_order": 1,
+      "price_eur_minor": 6657,
+      "original_price_eur_minor": null,
+      "rating_average": 3.2,
+      "rating_count": 805,
+      "text": {
+        "en": {
+          "title": "Herb Seed Set",
+          "description": "Herb Seed Set from our plants & seeds range, made for everyday use."
+        },
+        "es": {
+          "title": "Set de semillas de hierbas",
+          "description": "Set de semillas de hierbas de nuestra gama de plantas y semillas, pensado para el día a día."
+        }
+      },
+      "images": [
+        {
+          "thumbnail": "catalogue/products/garden-plants-1/1/thumb.webp",
+          "detail": "catalogue/products/garden-plants-1/1/detail.webp"
+        },
+        {
+          "thumbnail": "catalogue/products/garden-plants-1/2/thumb.webp",
+          "detail": "catalogue/products/garden-plants-1/2/detail.webp"
+        }
+      ]
+    },
+    {
+      "slug": "garden-plants-2",
+      "category": "garden-plants",
+      "sort_order": 2,
+      "price_eur_minor": 8030,
+      "original_price_eur_minor": null,
+      "rating_average": 3.9,
+      "rating_count": 842,
+      "text": {
+        "en": {
+          "title": "Olive Tree",
+          "description": "Olive Tree from our plants & seeds range, made for everyday use."
+        },
+        "es": {
+          "title": "Olivo",
+          "description": "Olivo de nuestra gama de plantas y semillas, pensado para el día a día."
+        }
+      },
+      "images": [
+        {
+          "thumbnail": "catalogue/products/garden-plants-2/1/thumb.webp",
+          "detail": "catalogue/products/garden-plants-2/1/detail.webp"
+        }
+      ]
+    },
+    {
+      "slug": "garden-plants-3",
+      "category": "garden-plants",
+      "sort_order": 3,
+      "price_eur_minor": 9403,
+      "original_price_eur_minor": 10103,
+      "rating_average": 4.6,
+      "rating_count": 879,
+      "text": {
+        "en": {
+          "title": "Lavender Pot",
+          "description": "Lavender Pot from our plants & seeds range, made for everyday use."
+        },
+        "es": {
+          "title": "Maceta de lavanda",
+          "description": "Maceta de lavanda de nuestra gama de plantas y semillas, pensado para el día a día."
+        }
+      },
+      "images": [
+        {
+          "thumbnail": "catalogue/products/garden-plants-3/1/thumb.webp",
+          "detail": "catalogue/products/garden-plants-3/1/detail.webp"
+        },
+        {
+          "thumbnail": "catalogue/products/garden-plants-3/2/thumb.webp",
+          "detail": "catalogue/products/garden-plants-3/2/detail.webp"
+        }
+      ]
+    }
+  ]
+}

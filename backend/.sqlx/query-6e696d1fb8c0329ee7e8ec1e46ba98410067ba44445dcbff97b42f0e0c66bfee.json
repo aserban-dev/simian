@@ -1,0 +1,20 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "INSERT INTO products (id, category_id, sort_order, price_eur_minor, original_price_eur_minor, rating_average, rating_count) VALUES ($1, $2, $3, $4, $5, $6, $7) ON CONFLICT (id) DO UPDATE SET category_id = EXCLUDED.category_id, sort_order = EXCLUDED.sort_order, price_eur_minor = EXCLUDED.price_eur_minor, original_price_eur_minor = EXCLUDED.original_price_eur_minor, rating_average = EXCLUDED.rating_average, rating_count = EXCLUDED.rating_count",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid",
+        "Int4",
+        "Int8",
+        "Int8",
+        "Float8",
+        "Int4"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "6e696d1fb8c0329ee7e8ec1e46ba98410067ba44445dcbff97b42f0e0c66bfee"
+}

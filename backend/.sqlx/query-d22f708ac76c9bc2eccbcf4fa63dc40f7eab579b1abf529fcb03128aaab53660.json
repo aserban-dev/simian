@@ -1,0 +1,15 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "DELETE FROM product_images WHERE product_id = $1 AND sort_order >= $2",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Int4"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "d22f708ac76c9bc2eccbcf4fa63dc40f7eab579b1abf529fcb03128aaab53660"
+}
