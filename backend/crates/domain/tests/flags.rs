@@ -104,7 +104,7 @@ fn story_2_2_ac1_a_system_switch_turns_off_only_its_own_system() {
     for s in System::ALL {
         assert_eq!(
             flags.switch(&s.switch_key()),
-            s != System::Pixabay,
+            *s != System::Pixabay,
             "{}",
             s.name()
         );

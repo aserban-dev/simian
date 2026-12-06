@@ -123,7 +123,9 @@ fn story_2_2_ac3_a_system_switch_does_not_change_the_served_body() {
     let approved = all_rows_approved();
     let (on, _) = Flags::from_rows([]);
     let (off, dropped) = Flags::from_rows(
-        simian_domain::systems::System::ALL.map(|s| (s.switch_key(), json!(false))),
+        simian_domain::systems::System::ALL
+            .iter()
+            .map(|s| (s.switch_key(), json!(false))),
     );
     assert_eq!(dropped, 0);
     assert_eq!(

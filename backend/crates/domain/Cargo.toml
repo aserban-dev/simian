@@ -8,3 +8,7 @@ publish.workspace = true
 [dependencies]
 serde_json.workspace = true
 thiserror.workspace = true
+
+[features]
+# Dev-only external sources (ADR 0043 item 12); public builds never enable it.
+dev-sources = []
