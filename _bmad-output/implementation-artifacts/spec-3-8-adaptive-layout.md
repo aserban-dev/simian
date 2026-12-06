@@ -3,7 +3,7 @@ title: 'Breakpoints, tablet master-detail, rail navigation and safe areas'
 type: 'feature'
 created: '2026-12-06'
 status: 'done'
-baseline_revision: '33bca05a65c5efeb950a61e662ed50ce7ed359b4'
+baseline_revision: '7b536b9d3cd24ee0d33bed50a14abe8047757f06'
 review_loop_iteration: 0
 followup_review_recommended: false
 context: ['{project-root}/mobile/CLAUDE.md']
@@ -102,3 +102,4 @@ Listing rows: `SliverList` of `Row(crossAxisAlignment: start)` with `Expanded` c
 - Follow-up review recommended: false (one medium patched).
 - Verification: dart format clean, flutter analyze no issues, flutter test all passed.
 - Residual risk: not run on device or simulator; deferred test gaps above.
+- Round 2 (rebase): the round-1 integrate rebase conflicted with story 3-6 (offline cache, #45). Rebased onto `7b536b9d3cd24ee0d33bed50a14abe8047757f06` (baseline was `33bca05a65c5efeb950a61e662ed50ce7ed359b4`) and kept both sides: `adaptive_shell.dart` keeps `OfflineBanner` around the rail layout's `SafeArea`; `home_screen.dart` keeps the pull-to-refresh `RefreshIndicator` inside the bottom `SafeArea` with the adaptive margin; `listing_screen.dart` keeps the master-detail body, and `_ProductRows` now wraps its `CustomScrollView` in `RefreshIndicator(onRefresh: controller.refresh)` with `AlwaysScrollableScrollPhysics`; `epic-3-context.md` (add/add) keeps this story's copy. Verification after rebase: dart format clean, flutter analyze no issues, flutter test 217 passed plus the QA coverage tests, web unittest OK.
