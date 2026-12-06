@@ -8,6 +8,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:in_app_purchase/in_app_purchase.dart';
 import 'package:simian/core/integrations/integration_gate.dart';
+import 'package:simian/core/integrations/tips_google/google_tip_store.dart'
+    show restoreTimeout;
 import 'package:simian/features/tip/data/tip_products.dart';
 import 'package:simian/features/tip/data/tip_purchase_listener.dart';
 
@@ -146,6 +148,88 @@ void main() {
       await Future<void>.delayed(Duration.zero);
       expect(calls, ['H1', 'H1']);
       expect(outcomes.single, isA<TipThanked>());
+    });
+
+    test('C-8 a redelivery while the finish is still running is dropped; '
+        'the tip is thanked once when the finish completes', () async {
+      final stream = StreamController<List<PurchaseDetails>>();
+      final gate = Completer<void>();
+      var calls = 0;
+      final outcomes = <TipOutcome>[];
+      final listener = TipPurchaseListener(stream.stream, (_) {
+        calls++;
+        return gate.future;
+      })..start();
+      listener.outcomes.listen(outcomes.add);
+      addTearDown(listener.dispose);
+
+      stream.add([_p('F1', PurchaseStatus.purchased)]);
+      await Future<void>.delayed(Duration.zero);
+      stream.add([_p('F1', PurchaseStatus.restored)]);
+      await Future<void>.delayed(Duration.zero);
+      expect(calls, 1);
+      expect(outcomes, isEmpty);
+
+      gate.complete();
+      await Future<void>.delayed(Duration.zero);
+      await Future<void>.delayed(Duration.zero);
+      expect(outcomes.single, isA<TipThanked>());
+
+      stream.add([_p('F1', PurchaseStatus.purchased)]);
+      await Future<void>.delayed(Duration.zero);
+      expect(calls, 1);
+      expect(outcomes, hasLength(1));
+    });
+
+    test('C-8 a finish that completes after its timeout is not thanked; '
+        'only the redelivery is', () async {
+      final stream = StreamController<List<PurchaseDetails>>();
+      final slow = Completer<void>();
+      var calls = 0;
+      final outcomes = <TipOutcome>[];
+      final listener = TipPurchaseListener(stream.stream, (_) {
+        calls++;
+        return calls == 1 ? slow.future : Future.value();
+      }, finishTimeout: Duration.zero)..start();
+      listener.outcomes.listen(outcomes.add);
+      addTearDown(listener.dispose);
+
+      stream.add([_p('L1', PurchaseStatus.purchased)]);
+      await Future<void>.delayed(Duration.zero);
+      await Future<void>.delayed(Duration.zero);
+      slow.complete();
+      await Future<void>.delayed(Duration.zero);
+      expect(outcomes, isEmpty);
+
+      stream.add([_p('L1', PurchaseStatus.purchased)]);
+      await Future<void>.delayed(Duration.zero);
+      await Future<void>.delayed(Duration.zero);
+      expect(calls, 2);
+      expect(outcomes.single, isA<TipThanked>());
+    });
+
+    test('C-8 a hung complete of an error still emits TipFailed', () async {
+      final stream = StreamController<List<PurchaseDetails>>();
+      final outcomes = <TipOutcome>[];
+      final listener = TipPurchaseListener(
+        stream.stream,
+        (_) => Completer<void>().future,
+        finishTimeout: Duration.zero,
+      )..start();
+      listener.outcomes.listen(outcomes.add);
+      addTearDown(listener.dispose);
+
+      stream.add([_p('E9', PurchaseStatus.error)]);
+      await Future<void>.delayed(Duration.zero);
+      await Future<void>.delayed(Duration.zero);
+      expect(outcomes.single, isA<TipFailed>());
+    });
+
+    test('C-8 the finish and Play restore timeouts are bounded', () {
+      expect(tipFinishTimeout, greaterThan(Duration.zero));
+      expect(tipFinishTimeout, lessThanOrEqualTo(const Duration(minutes: 1)));
+      expect(restoreTimeout, greaterThan(Duration.zero));
+      expect(restoreTimeout, lessThanOrEqualTo(const Duration(minutes: 1)));
     });
 
     test('error completes when pending and emits TipFailed', () async {
