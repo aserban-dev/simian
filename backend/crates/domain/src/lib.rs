@@ -2,6 +2,7 @@
 
 pub mod alerts;
 pub mod catalogue;
+pub mod currency;
 pub mod flags;
 pub mod jobs;
 pub mod systems;

@@ -116,11 +116,12 @@ fn ac1_price_bounds_say_they_need_a_currency() {
 }
 
 #[test]
-fn ac2_currencies_is_public_pending_and_returns_currency_list() {
+fn ac2_currencies_is_public_served_and_returns_currency_list() {
     let doc = contract();
     let op = &doc["paths"]["/currencies"]["get"];
     assert_eq!(op["security"], json!([]));
-    assert_eq!(op["x-simian-pending"], "3-3-currency-service");
+    // Served since story 3-3, so the pending marker is gone.
+    assert!(op.get("x-simian-pending").is_none());
     assert_eq!(
         op["responses"]["200"]["content"]["application/json"]["schema"]["$ref"],
         "#/components/schemas/CurrencyList"

@@ -137,7 +137,6 @@ paths:
       operationId: listCurrencies
       summary: Exchange rates for the display currencies
       security: []
-      x-simian-pending: 3-3-currency-service
       responses:
         '200':
           description: One rate per display currency (EUR, USD, GBP).
