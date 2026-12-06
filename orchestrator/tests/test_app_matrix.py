@@ -437,7 +437,9 @@ async def test_failed_rebase_is_aborted(tmp_path):
     assert await orch.start(dry_run=True, fixtures=str(FIXTURES)) == 0
     wt = orch.state.scope("story:1-1-ean-input").worktree
     rebases = [i for i, c in enumerate(ports.git.calls) if c[:2] == ("rebase", wt)]
-    assert ports.git.calls[rebases[0] + 1] == ("abort_rebase", wt)
+    # the unmerged paths are read for the fix round's feedback, then the rebase is aborted
+    after = ports.git.calls[rebases[0] + 1 : rebases[0] + 3]
+    assert after == [("conflicts", wt), ("abort_rebase", wt)]
     assert orch.state.unit("story:1-1-ean-input", "build").round == 2
 
 

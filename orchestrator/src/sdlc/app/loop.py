@@ -131,6 +131,7 @@ SPRINT_STATUS = "_bmad-output/implementation-artifacts/sprint-status.yaml"
 USAGE_SUMMARY = ".sdlc/usage-summary.md"  # AD-24: written before an epic's retrospective
 DEFAULT_EPICS = "_bmad-output/planning-artifacts/epics.md"
 MAX_TICKS = 100_000
+
 STORIES_YAML = "stories.yaml"  # AD-22, AD-27: the issue run's story and its authorisation
 ISSUE_JSON = "issue.json"  # AD-27: the issue's title and body, as read at intake
 ISSUE_KINDS = (RunKind.STORY, RunKind.FIX)
@@ -139,6 +140,19 @@ StoriesReader = Callable[[str], str | None]
 
 PAUSE_FILE = "pause"  # issue #72: beside the lock, `{"run_id": ..., "at": ...}`
 OWNER_STOP = "owner stop"
+
+
+def conflict_feedback(files: tuple[str, ...] | list[str]) -> str:
+    """What the Developer fix round must do when the branch no longer rebases onto main.
+    A story that merged meanwhile changed the same lines, so only a rebase resolves it."""
+    where = f" in: {', '.join(files)}" if files else ""
+    return (
+        f"The story branch conflicts with origin/main{where}. A story merged meanwhile changed "
+        "the same lines. Fix this first in the fix round: run `git fetch origin` and "
+        "`git rebase origin/main`, resolve every conflict keeping both sides (main's merged "
+        "change and this story's), run `git rebase --continue` until it finishes, then run "
+        "the tests. Never drop main's side."
+    )
 
 
 def read_pause_request(path: Path) -> dict[str, str] | None:
@@ -1285,8 +1299,12 @@ class Orchestrator:
                         code, out = 0, "rebased onto origin/main"
                         head = await git.head(worktree)
                     else:
+                        files = await git.conflicts(worktree)  # read before the abort clears them
                         await git.abort_rebase(worktree)  # never leave it mid-rebase
-                        code, out = 1, "rebase conflict; rebase aborted"
+                        code, out = (
+                            1,
+                            "rebase conflict; rebase aborted\n" + conflict_feedback(files),
+                        )
                 case "open_pr":
                     code, out, opened, head = await self._open_pr(key, worktree)
                     events += opened
@@ -1297,6 +1315,10 @@ class Orchestrator:
                     code, out = (0, "required checks green") if ok else (1, "checks not green")
                     if not ok and scope.pr is not None:
                         out += await self._ci_excerpt(scope.pr, key)
+                        if await self._pr_conflicts(scope.pr, key):  # last: the tail is kept
+                            out += f"\nPR #{scope.pr} conflicts with main.\n" + conflict_feedback(
+                                ()
+                            )
                 case "merge_pr":
                     if scope.pr is None or not scope.head_sha:
                         code, out = 1, "no PR or no head SHA to merge"
@@ -1348,6 +1370,13 @@ class Orchestrator:
                 head_sha=head if code == 0 else None,
             ),
         ]
+
+    async def _pr_conflicts(self, pr: int, key: StepKey) -> bool:
+        """GitHub says the PR conflicts with main; a failing call is False (never raises)."""
+        try:
+            return await self.ports.gh.conflicting(pr, key=key)
+        except Exception:
+            return False
 
     async def _ci_excerpt(self, pr: int, key: StepKey) -> str:
         """Issue #87: the failed jobs' log excerpt of the PR head, or "" when it cannot be read
