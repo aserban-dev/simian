@@ -1,0 +1,139 @@
+# Brand names that must never appear in generated catalogue text (FR-58, spec 17.2).
+# One per line, matched as whole words, case-insensitive. Multi-word names match as a phrase.
+# Lines starting with # are comments.
+adidas
+nike
+puma
+reebok
+asics
+new balance
+under armour
+converse
+vans
+skechers
+fila
+umbro
+mizuno
+columbia
+north face
+patagonia
+timberland
+dr martens
+birkenstock
+crocs
+clarks
+zara
+h&m
+uniqlo
+levi
+levis
+wrangler
+lee cooper
+lacoste
+ralph lauren
+tommy hilfiger
+calvin klein
+gucci
+prada
+chanel
+dior
+versace
+armani
+burberry
+hermes
+louis vuitton
+fendi
+balenciaga
+givenchy
+hugo boss
+diesel
+guess
+michael kors
+kate spade
+coach
+fossil
+casio
+seiko
+citizen
+rolex
+omega
+swatch
+tissot
+timex
+garmin
+fitbit
+apple
+iphone
+ipad
+macbook
+samsung
+galaxy
+huawei
+xiaomi
+oppo
+vivo
+oneplus
+motorola
+nokia
+sony
+lg
+google
+pixel
+dell
+hp
+lenovo
+asus
+acer
+msi
+microsoft
+surface
+logitech
+razer
+corsair
+kingston
+sandisk
+seagate
+anker
+belkin
+bose
+jbl
+sennheiser
+beats
+ray-ban
+oakley
+pandora
+swarovski
+tiffany
+cartier
+l'oreal
+loreal
+maybelline
+nivea
+dove
+garnier
+olay
+neutrogena
+clinique
+estee lauder
+lancome
+mac
+sephora
+revlon
+avon
+rimmel
+pantene
+head & shoulders
+ikea
+zara home
+habitat
+dyson
+philips
+bosch
+tefal
+kitchenaid
+nespresso
+le creuset
+pyrex
+tupperware
+lego
+barbie

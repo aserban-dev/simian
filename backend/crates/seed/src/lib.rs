@@ -8,6 +8,7 @@ use simian_store::{PgPool, StoreError};
 pub mod config;
 pub mod fixture;
 pub mod flags;
+pub mod generate;
 pub mod systems;
 
 /// Timeout of applying pending migrations, matching the API's startup bound.
@@ -27,6 +28,8 @@ pub enum SeedError {
     #[error(transparent)]
     Fixture(#[from] fixture::FixtureError),
     #[error(transparent)]
+    Generate(#[from] generate::GenerateError),
+    #[error(transparent)]
     Store(#[from] StoreError),
     /// `systems unblock` named a system that does not exist.
     #[error("unknown external system")]
@@ -44,6 +47,7 @@ impl SeedError {
     pub fn code(&self) -> &'static str {
         match self {
             SeedError::Fixture(e) => e.code(),
+            SeedError::Generate(e) => e.code(),
             SeedError::Store(e) => e.code(),
             SeedError::SystemUnknown => "system_unknown",
             SeedError::Outbound { error, .. } => error.code(),
@@ -87,6 +91,19 @@ impl SeedError {
 /// the fixture in one transaction. Running it again leaves identical rows.
 pub async fn seed_fixture(pool: &PgPool, timeout: Duration) -> Result<SeedCounts, SeedError> {
     let seed = fixture::load()?;
+    simian_store::migrate(pool, MIGRATION_TIMEOUT).await?;
+    simian_store::catalogue::upsert_catalogue(pool, timeout, &seed).await?;
+    Ok(SeedCounts {
+        categories: seed.categories.len(),
+        products: seed.products.len(),
+        images: seed.products.iter().map(|p| p.images.len()).sum(),
+    })
+}
+
+/// Generates the deterministic catalogue (story 11-1), applies pending migrations and upserts
+/// it in one transaction. Running it again leaves identical rows.
+pub async fn seed_generated(pool: &PgPool, timeout: Duration) -> Result<SeedCounts, SeedError> {
+    let seed = generate::generate()?;
     simian_store::migrate(pool, MIGRATION_TIMEOUT).await?;
     simian_store::catalogue::upsert_catalogue(pool, timeout, &seed).await?;
     Ok(SeedCounts {

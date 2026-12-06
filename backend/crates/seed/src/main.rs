@@ -1,15 +1,17 @@
-//! `simian-seed seed --fixture`: loads the committed fixture catalogue into the database
-//! named by `SIMIAN_DATABASE_URL`. `simian-seed flags set <key> <json-value>`: sets one
-//! kill switch or limit (AD-15). `simian-seed systems unblock <system>`: clears a block (S-5). Prints only counts, keys and error codes (C-9).
+//! `simian-seed seed --fixture | --generate`: loads the committed fixture catalogue or the
+//! generated one into the database named by `SIMIAN_DATABASE_URL`.
+//! `simian-seed flags set <key> <json-value>`: sets one kill switch or limit (AD-15).
+//! `simian-seed systems unblock <system>`: clears a block (S-5). Prints only counts, keys
+//! and error codes (C-9).
 
 use std::process::ExitCode;
 
 use simian_seed::config::Config;
 
-const USAGE: &str = "usage: simian-seed seed --fixture\n       simian-seed flags set <key> <json-value>\n       simian-seed systems unblock <system>";
+const USAGE: &str = "usage: simian-seed seed --fixture | --generate\n       simian-seed flags set <key> <json-value>\n       simian-seed systems unblock <system>";
 
 enum Command {
-    Seed,
+    Seed { generate: bool },
     FlagSet(String, serde_json::Value),
     Unblock(String),
 }
@@ -17,7 +19,8 @@ enum Command {
 fn main() -> ExitCode {
     let args: Vec<String> = std::env::args().skip(1).collect();
     let command = match args.as_slice() {
-        [a, b] if a == "seed" && b == "--fixture" => Command::Seed,
+        [a, b] if a == "seed" && b == "--fixture" => Command::Seed { generate: false },
+        [a, b] if a == "seed" && b == "--generate" => Command::Seed { generate: true },
         [a, b, key, raw] if a == "flags" && b == "set" => {
             match simian_seed::flags::parse(key, raw) {
                 Ok(value) => Command::FlagSet(key.clone(), value),
@@ -60,8 +63,13 @@ fn main() -> ExitCode {
         }
     };
     match command {
-        Command::Seed => {
-            match runtime.block_on(simian_seed::seed_fixture(&pool, config.db_timeout)) {
+        Command::Seed { generate } => {
+            let result = if generate {
+                runtime.block_on(simian_seed::seed_generated(&pool, config.db_timeout))
+            } else {
+                runtime.block_on(simian_seed::seed_fixture(&pool, config.db_timeout))
+            };
+            match result {
                 Ok(c) => {
                     println!(
                         "simian-seed: categories={} products={} images={}",
