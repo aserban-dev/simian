@@ -517,6 +517,60 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Email {email}'**
   String aboutContactLabel(String email);
+
+  /// Settings row and picker title for the app language.
+  ///
+  /// In en, this message translates to:
+  /// **'Language'**
+  String get settingsLanguage;
+
+  /// Settings row and picker title for the price currency.
+  ///
+  /// In en, this message translates to:
+  /// **'Currency'**
+  String get settingsCurrency;
+
+  /// Picker option that clears the choice and follows the device.
+  ///
+  /// In en, this message translates to:
+  /// **'Use device setting'**
+  String get useDeviceSetting;
+
+  /// The English language, written in English.
+  ///
+  /// In en, this message translates to:
+  /// **'English'**
+  String get languageNameEn;
+
+  /// The Spanish language, written in Spanish.
+  ///
+  /// In en, this message translates to:
+  /// **'Español'**
+  String get languageNameEs;
+
+  /// Name of the euro in the currency picker.
+  ///
+  /// In en, this message translates to:
+  /// **'Euro (EUR)'**
+  String get currencyNameEur;
+
+  /// Name of the US dollar in the currency picker.
+  ///
+  /// In en, this message translates to:
+  /// **'US dollar (USD)'**
+  String get currencyNameUsd;
+
+  /// Name of the pound sterling in the currency picker.
+  ///
+  /// In en, this message translates to:
+  /// **'Pound sterling (GBP)'**
+  String get currencyNameGbp;
+
+  /// Shown in a picker when saving a setting fails.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not save your choice. Try again.'**
+  String get settingsSaveFailed;
 }
 
 class _AppLocalizationsDelegate

@@ -69,5 +69,14 @@
   "aboutSupportHeading": "Apoya a Simian",
   "aboutSupportBody": "Si te gusta Simian, puedes dejar una propina opcional.",
   "aboutContactHeading": "Contacto",
-  "aboutContactLabel": "Escribir a {email}"
+  "aboutContactLabel": "Escribir a {email}",
+  "settingsLanguage": "Idioma",
+  "settingsCurrency": "Moneda",
+  "useDeviceSetting": "Usar el ajuste del dispositivo",
+  "languageNameEn": "English",
+  "languageNameEs": "Español",
+  "currencyNameEur": "Euro (EUR)",
+  "currencyNameUsd": "Dólar estadounidense (USD)",
+  "currencyNameGbp": "Libra esterlina (GBP)",
+  "settingsSaveFailed": "No se pudo guardar tu elección. Inténtalo de nuevo."
 }

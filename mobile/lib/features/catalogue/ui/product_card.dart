@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:simian_api/simian_api.dart';
 
 import '../../../core/api/simian_client.dart';
+import '../../../core/currency/currency_preference.dart';
 import '../../../core/l10n/app_localizations.dart';
 import '../../../core/ui/states/skeleton.dart';
 import '../../../core/ui/theme/simian_tokens.dart';
@@ -9,7 +11,7 @@ import 'price_rating.dart';
 
 /// A product in a listing: thumbnail, name, price and rating, exposed to
 /// screen readers as one node with one label.
-class ProductCard extends StatelessWidget {
+class ProductCard extends ConsumerWidget {
   const ProductCard({
     super.key,
     required this.product,
@@ -24,13 +26,15 @@ class ProductCard extends StatelessWidget {
   final bool selected;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
+    final format = ref.watch(priceFormatterProvider);
     final p = product;
     final label = [
       p.name,
       PriceView.semanticsLabel(
         l10n,
+        format: format,
         priceEurMinor: p.priceEurMinor,
         originalPriceEurMinor: p.originalPriceEurMinor,
         discountPercentage: p.discountPercentage,

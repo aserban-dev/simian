@@ -266,4 +266,32 @@ class AppLocalizationsEs extends AppLocalizations {
   String aboutContactLabel(String email) {
     return 'Escribir a $email';
   }
+
+  @override
+  String get settingsLanguage => 'Idioma';
+
+  @override
+  String get settingsCurrency => 'Moneda';
+
+  @override
+  String get useDeviceSetting => 'Usar el ajuste del dispositivo';
+
+  @override
+  String get languageNameEn => 'English';
+
+  @override
+  String get languageNameEs => 'Español';
+
+  @override
+  String get currencyNameEur => 'Euro (EUR)';
+
+  @override
+  String get currencyNameUsd => 'Dólar estadounidense (USD)';
+
+  @override
+  String get currencyNameGbp => 'Libra esterlina (GBP)';
+
+  @override
+  String get settingsSaveFailed =>
+      'No se pudo guardar tu elección. Inténtalo de nuevo.';
 }

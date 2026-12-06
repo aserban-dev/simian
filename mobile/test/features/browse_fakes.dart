@@ -12,6 +12,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:simian/app.dart';
 import 'package:simian/core/api/simian_client.dart';
 import 'package:simian/core/config/app_config.dart';
+import 'package:simian/core/currency/currency_preference.dart';
 import 'package:simian/core/store/app_database.dart';
 import 'package:simian/core/store/cache_then_network.dart';
 
@@ -189,6 +190,8 @@ List<Override> fakeOverrides(
         return memory;
       }),
     clockProvider.overrideWithValue(now ?? () => fixedNow),
+    // Euro prices unless a test overrides the region.
+    deviceRegionProvider.overrideWithValue('ES'),
   ];
 }
 

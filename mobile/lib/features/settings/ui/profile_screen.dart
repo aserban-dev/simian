@@ -2,23 +2,41 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../core/currency/currency_preference.dart';
 import '../../../core/l10n/app_localizations.dart';
+import '../../../core/l10n/language_preference.dart';
 import '../domain/info_links.dart';
 import 'open_link.dart';
+import 'settings_screen.dart';
 
-/// The Profile tab: a settings list that works for guests (FR-17.AC-10).
+/// The Profile tab: a settings list that works for guests (FR-17.AC-10):
+/// language and currency (FR-29, FR-30), photo credits, privacy, about.
 class ProfileScreen extends ConsumerWidget {
   const ProfileScreen({super.key});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
+    final language = ref.watch(appLanguageProvider);
+    final currency = ref.watch(displayCurrencyProvider);
     return Scaffold(
       appBar: AppBar(title: Text(l10n.profileTitle)),
       body: SafeArea(
         top: false,
         child: ListView(
           children: [
+            ListTile(
+              title: Text(l10n.settingsLanguage),
+              subtitle: Text(languageName(l10n, language)),
+              trailing: const Icon(Icons.chevron_right),
+              onTap: () => context.push('/profile/language'),
+            ),
+            ListTile(
+              title: Text(l10n.settingsCurrency),
+              subtitle: Text(currencyName(l10n, currency)),
+              trailing: const Icon(Icons.chevron_right),
+              onTap: () => context.push('/profile/currency'),
+            ),
             _Row(
               icon: Icons.photo_library_outlined,
               label: l10n.photoCreditsTitle,

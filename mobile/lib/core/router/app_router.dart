@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 import '../../features/catalogue/ui/home_screen.dart';
 import '../../features/catalogue/ui/listing_screen.dart';
 import '../../features/catalogue/ui/subcategory_screen.dart';
+import '../../features/settings/ui/settings_screen.dart';
 import '../../features/product/ui/product_detail_screen.dart';
 import '../../features/settings/ui/about_screen.dart';
 import '../../features/settings/ui/credits_screen.dart';
@@ -73,12 +74,21 @@ final _shopRoute = GoRoute(
   ],
 );
 
-/// Profile: `/profile` (settings list), `/profile/credits` and
-/// `/profile/about`. The privacy policy opens in the external browser.
+/// Profile: `/profile` (settings list), `/profile/language` and
+/// `/profile/currency` (pickers), `/profile/credits` and `/profile/about`.
+/// The privacy policy opens in the external browser.
 final _profileRoute = GoRoute(
   path: AppTab.profile.path,
   builder: (context, state) => const ProfileScreen(),
   routes: [
+    GoRoute(
+      path: 'language',
+      builder: (context, state) => const LanguagePickerScreen(),
+    ),
+    GoRoute(
+      path: 'currency',
+      builder: (context, state) => const CurrencyPickerScreen(),
+    ),
     GoRoute(
       path: 'credits',
       builder: (context, state) => const CreditsScreen(),

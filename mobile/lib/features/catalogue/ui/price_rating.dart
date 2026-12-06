@@ -1,12 +1,14 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../core/currency/currency_preference.dart';
 import '../../../core/l10n/app_localizations.dart';
 import '../../../core/ui/theme/simian_theme.dart';
 import '../../../core/ui/theme/simian_tokens.dart';
 import '../domain/money.dart';
 
 /// Current price, the struck original price and the discount badge.
-class PriceView extends StatelessWidget {
+class PriceView extends ConsumerWidget {
   const PriceView({
     super.key,
     required this.priceEurMinor,
@@ -21,20 +23,20 @@ class PriceView extends StatelessWidget {
   /// Screen reader text for the same values.
   static String semanticsLabel(
     AppLocalizations l10n, {
+    required String Function(int, String) format,
     required int priceEurMinor,
     int? originalPriceEurMinor,
     int? discountPercentage,
   }) => [
-    l10n.priceLabel(formatEurMinor(priceEurMinor, l10n.localeName)),
+    l10n.priceLabel(format(priceEurMinor, l10n.localeName)),
     if (originalPriceEurMinor != null)
-      l10n.originalPriceLabel(
-        formatEurMinor(originalPriceEurMinor, l10n.localeName),
-      ),
+      l10n.originalPriceLabel(format(originalPriceEurMinor, l10n.localeName)),
     if (discountPercentage != null) l10n.discountLabel(discountPercentage),
   ].join(', ');
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
+    final format = ref.watch(priceFormatterProvider);
     final l10n = AppLocalizations.of(context);
     final palette = context.palette;
     final textTheme = Theme.of(context).textTheme;
@@ -45,14 +47,14 @@ class PriceView extends StatelessWidget {
       crossAxisAlignment: WrapCrossAlignment.center,
       children: [
         Text(
-          formatEurMinor(priceEurMinor, l10n.localeName),
+          format(priceEurMinor, l10n.localeName),
           style: textTheme.price.copyWith(
             color: discount != null ? palette.priceSale : palette.inkPrimary,
           ),
         ),
         if (original != null)
           Text(
-            formatEurMinor(original, l10n.localeName),
+            format(original, l10n.localeName),
             style: textTheme.bodySmall?.copyWith(
               color: palette.inkSecondary,
               decoration: TextDecoration.lineThrough,
