@@ -29,7 +29,7 @@ development_status:
   3-5-language-currency-prefs: backlog
   3-6-offline-cache: done
   3-7-errors-empty-states: in-progress
-  3-8-adaptive-layout: in-progress
+  3-8-adaptive-layout: done
   epic-3-retrospective: optional
   epic-4: in-progress
   4-1-contract-identity: in-progress
@@ -75,7 +75,7 @@ development_status:
   9-4-public-web-pages: done
   epic-9-retrospective: optional
   epic-10: in-progress
-  10-1-contract-credits: review
+  10-1-contract-credits: in-progress
   10-2-credits-api: backlog
   10-3-info-screens: backlog
   10-4-tip-purchase-listener: backlog
