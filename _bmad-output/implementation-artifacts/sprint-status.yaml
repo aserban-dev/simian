@@ -23,9 +23,9 @@ development_status:
   epic-2-retrospective: done
   epic-3: in-progress
   3-1-contract-search: done
-  3-2-search-api: in-progress
+  3-2-search-api: done
   3-3-currency-service: done
-  3-4-mobile-search-filter: backlog
+  3-4-mobile-search-filter: in-progress
   3-5-language-currency-prefs: in-progress
   3-6-offline-cache: done
   3-7-errors-empty-states: done
