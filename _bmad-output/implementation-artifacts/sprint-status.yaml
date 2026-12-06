@@ -10,7 +10,7 @@ development_status:
   1-3-contract-catalogue: done
   1-4-catalogue-api: done
   1-5-seed-fixture-catalogue: in-progress
-  1-6-mobile-browse: review
+  1-6-mobile-browse: done
   1-7-brand-theme: done
   epic-1-retrospective: optional
   epic-2: in-progress
@@ -27,7 +27,7 @@ development_status:
   3-3-currency-service: backlog
   3-4-mobile-search-filter: backlog
   3-5-language-currency-prefs: backlog
-  3-6-offline-cache: backlog
+  3-6-offline-cache: in-progress
   3-7-errors-empty-states: backlog
   3-8-adaptive-layout: backlog
   epic-3-retrospective: optional
