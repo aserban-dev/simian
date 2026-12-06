@@ -50,6 +50,11 @@ async fn main() -> ExitCode {
         std::sync::Arc::new(simian_api::jobs::random_jitter),
     ));
     simian_api::jobs::spawn(runner);
+    simian_api::config::flags::spawn_reloader(
+        state.pool.clone(),
+        state.db_timeout,
+        state.flags.clone(),
+    );
     let listener = match tokio::net::TcpListener::bind(config.bind_addr).await {
         Ok(l) => l,
         Err(_) => {

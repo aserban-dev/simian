@@ -189,7 +189,6 @@ paths:
         The client key family of the flags table. Every key is always present;
         a key is forced false when its adapter's register rows are not Approved.
       security: []
-      x-simian-pending: 2-2-flags-config
       responses:
         '200':
           description: The resolved client configuration.

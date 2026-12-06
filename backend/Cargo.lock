@@ -1161,6 +1161,10 @@ dependencies = [
 [[package]]
 name = "simian-domain"
 version = "0.1.0"
+dependencies = [
+ "serde_json",
+ "thiserror",
+]
 
 [[package]]
 name = "simian-integrations"

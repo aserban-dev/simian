@@ -1,0 +1,31 @@
+# Mobile adapters, their GET /config keys and the docs/source-register.md rows they
+# contact (AD-21, ADR 0045). Rows are named by the register's `System` column.
+# The API reads this file (embedded at build time) and forces a key false unless every
+# row of every adapter listed for it is `Approved`; the app's gate (story 2-6) reads it
+# too. Firebase-based adapters also name the `firebase` rows of `firebase_core`.
+# A key with an empty adapter list contacts no external system and is never forced.
+
+adapters:
+  firebase_core: [firebase]
+  auth: [firebase, firebase_auth]
+  auth_google: [firebase, firebase_auth, google_sign_in]
+  auth_facebook: [firebase, firebase_auth, facebook_login]
+  auth_apple: [firebase, firebase_auth, sign_in_with_apple]
+  push: [firebase, fcm]
+  integrity: [firebase, firebase_app_check]
+  maps: [google_maps_sdk]
+  tips_apple: [app_store_billing]
+  tips_google: [google_play_billing]
+  images: [cdn_public]
+
+keys:
+  auth.enabled: [firebase_core, auth]
+  auth.providers.google: [firebase_core, auth, auth_google]
+  auth.providers.facebook: [firebase_core, auth, auth_facebook]
+  auth.providers.apple: [firebase_core, auth, auth_apple]
+  maps.enabled: [maps]
+  push.enabled: [firebase_core, push]
+  tips.enabled: [tips_apple, tips_google]
+  reviews.write_enabled: []
+  images.enabled: [images]
+  integrity.enabled: [firebase_core, integrity]

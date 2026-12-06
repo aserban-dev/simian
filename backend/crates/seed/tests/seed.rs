@@ -251,3 +251,23 @@ async fn ac4_rerun_keeps_row_counts(pool: PgPool) {
     assert_eq!(first[0] as usize, first_counts.categories);
     assert_eq!(first[4] as usize, first_counts.images);
 }
+
+#[sqlx::test(migrations = "../../migrations")]
+async fn story_2_2_ac1_flags_set_upserts_one_validated_row(pool: PgPool) {
+    use serde_json::json;
+    simian_seed::flags::set(&pool, TIMEOUT, "maps.enabled", &json!(false))
+        .await
+        .unwrap();
+    simian_seed::flags::set(&pool, TIMEOUT, "maps.enabled", &json!(true))
+        .await
+        .unwrap();
+    assert_eq!(
+        simian_seed::flags::set(&pool, TIMEOUT, "ratelimit.user_burst", &json!(31))
+            .await
+            .unwrap_err()
+            .code(),
+        "flag_invalid"
+    );
+    let rows = simian_store::flags::load_all(&pool, TIMEOUT).await.unwrap();
+    assert_eq!(rows, vec![("maps.enabled".to_string(), json!(true))]);
+}

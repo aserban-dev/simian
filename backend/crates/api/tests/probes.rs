@@ -16,6 +16,7 @@ fn state(url: &str, timeout: Duration) -> AppState {
     AppState {
         pool: simian_store::connect(url, timeout).expect("valid url"),
         db_timeout: timeout,
+        flags: Default::default(),
     }
 }
 
@@ -77,6 +78,7 @@ async fn ac2_readyz_is_200_with_live_db(pool: simian_store::PgPool) {
     let state = AppState {
         pool,
         db_timeout: Duration::from_secs(5),
+        flags: Default::default(),
     };
     let response = get(state, "/readyz").await;
     assert_eq!(response.status(), StatusCode::OK);
