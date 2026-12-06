@@ -1,0 +1,5 @@
+# Files the generator must not overwrite (C-M3: everything else is generated).
+tool/**
+test/contract_round_trip_test.dart
+.gitignore
+test/contract_generation_test.dart

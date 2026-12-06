@@ -11,7 +11,7 @@ use axum::extract::{MatchedPath, Request, State};
 use axum::http::{StatusCode, header};
 use axum::middleware::{self, Next};
 use axum::response::{IntoResponse, Response};
-use axum::routing::get;
+use axum::routing::{MethodRouter, get};
 use simian_store::PgPool;
 use tracing::{error, info, warn};
 use uuid::Uuid;
@@ -29,11 +29,35 @@ pub struct AppState {
     pub db_timeout: Duration,
 }
 
+/// One served route: method, path template and the handler `app()` registers for it.
+pub struct Route {
+    pub method: &'static str,
+    pub path: &'static str,
+    handler: fn() -> MethodRouter<AppState>,
+}
+
+/// Every served route; `app()` registers exactly these, and the `contract_routes`
+/// test compares them with `openapi/simian.yaml` (AD-3).
+pub const ROUTES: &[Route] = &[
+    Route {
+        method: "GET",
+        path: "/healthz",
+        handler: || get(healthz),
+    },
+    Route {
+        method: "GET",
+        path: "/readyz",
+        handler: || get(readyz),
+    },
+];
+
 /// Builds the router with the probes and the request-log middleware.
 pub fn app(state: AppState) -> Router {
-    Router::new()
-        .route("/healthz", get(healthz))
-        .route("/readyz", get(readyz))
+    ROUTES
+        .iter()
+        .fold(Router::new(), |router, route| {
+            router.route(route.path, (route.handler)())
+        })
         .route_layer(middleware::from_fn(log_request))
         .with_state(state)
 }

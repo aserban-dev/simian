@@ -22,3 +22,4 @@ uuid.workspace = true
 http-body-util.workspace = true
 sqlx.workspace = true
 tower.workspace = true
+serde_yaml_ng.workspace = true

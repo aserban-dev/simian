@@ -24,3 +24,4 @@ tracing = "0.1"
 tracing-subscriber = { version = "0.3.23", default-features = false, features = ["std", "registry", "fmt"] }
 uuid = { version = "1.29.3", features = ["v7"] }
 http-body-util = "0.1.5"
+serde_yaml_ng = "0.10"
