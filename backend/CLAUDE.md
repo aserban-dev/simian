@@ -9,6 +9,7 @@ Rust Cargo workspace for the simian API (axum, tokio, sqlx/PostgreSQL, tracing).
 - Test: `DATABASE_URL=… SQLX_OFFLINE=true cargo test --workspace --no-fail-fast`
 - DB-backed tests use `#[sqlx::test]` (C-B1): set `DATABASE_URL` to a PostgreSQL 17 server whose user may create databases; each test gets its own fresh database. Without `DATABASE_URL` those tests fail, they are not skipped; `--no-fail-fast` still runs every other test binary.
 - Checked queries (`sqlx::query!`, C-B5) build offline from `.sqlx/` (workspace root). With `DATABASE_URL` set at build time and `SQLX_OFFLINE` unset, they are checked against that database instead; the `sqlx::test` server is not migrated, so set `SQLX_OFFLINE=true` when running tests. After adding or changing a query, run `cargo sqlx prepare --workspace` (sqlx-cli 0.9, `--no-default-features --features rustls,postgres`) with `DATABASE_URL` pointing at a migrated database, and commit `.sqlx/`.
+- Pitfall: neither the orchestrator's `tests` gate nor CI runs these cargo commands yet, and nothing there provides `DATABASE_URL`. Run them yourself before handing off. Adding them to the `sdlc-commands` block in `AGENTS.md` and a PostgreSQL-backed CI job is an owner action (Epic 12).
 - Run the API: `cargo run -p simian-api` with `SIMIAN_DATABASE_URL` (required), `SIMIAN_BIND_ADDR` (default `0.0.0.0:8080`) and `SIMIAN_DB_TIMEOUT_MS` (default 2000).
 
 ## Crates and dependency directions (AD-1, AD-2)
