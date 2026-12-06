@@ -43,7 +43,7 @@ development_status:
   4-9-mobile-app-check: backlog
   epic-4-retrospective: optional
   epic-5: in-progress
-  5-1-contract-orders: review
+  5-1-contract-orders: done
   5-2-cart: backlog
   5-3-addresses-api: backlog
   5-4-mobile-addresses: backlog
@@ -61,7 +61,7 @@ development_status:
   7-3-mobile-push: backlog
   epic-7-retrospective: optional
   epic-8: in-progress
-  8-1-contract-wishlist-reviews: review
+  8-1-contract-wishlist-reviews: in-progress
   8-2-wishlist-api: backlog
   8-3-mobile-profile-wishlist: backlog
   8-4-reviews-api: backlog
