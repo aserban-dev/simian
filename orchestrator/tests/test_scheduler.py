@@ -181,6 +181,19 @@ def test_max_parallel_and_serial_paths(pipeline):
     assert starts == ["story:1-1-s", "story:1-3-s", "story:1-4-s"]
 
 
+def test_a_finished_story_integrates_before_new_builds_take_the_slots(pipeline):
+    """With every slot contested, a story waiting only to integrate starts first, so it merges
+    before main drifts further from its branch."""
+    stories = tuple(Story(key=f"1-{i}-s", title="S", sources=()) for i in range(1, 6))
+    s = pass_unit(pipeline, at_stories(pipeline, stories), "story:1-5-s", "build")
+    starts = [(a.scope, a.stage) for a in decide(pipeline, s, NONE) if isinstance(a, StartUnit)]
+    assert starts == [
+        ("story:1-5-s", "integrate"),
+        ("story:1-1-s", "build"),
+        ("story:1-2-s", "build"),
+    ]
+
+
 def test_serial_paths_match_by_prefix_both_ways(pipeline):
     from sdlc.core.stories import path_overlaps
 

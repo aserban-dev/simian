@@ -659,6 +659,21 @@ def test_proposals_every_writing_prompt_has_the_factory_rules(pipeline):
     rules = factory_rules(pipeline.settings)
     for entry in (*OWNER_ONLY, *PROTECTED, ".github/workflows/"):
         assert f"`{entry}`" in rules
+    # AD-21, D-1: the bookkeeping paths, folder CLAUDE.md files included, are named too.
+    for entry in pipeline.settings.bookkeeping_paths:
+        assert f"`{entry}`" in rules
+    assert "*/CLAUDE.md" in pipeline.settings.bookkeeping_paths
+
+
+def test_folder_claude_md_is_bookkeeping_but_root_files_still_match():
+    import fnmatch
+
+    from sdlc.core.models import Settings
+
+    pats = Settings(run_budget_usd=1).bookkeeping_paths
+    for path in ("backend/CLAUDE.md", "mobile/CLAUDE.md", "terraform/envs/CLAUDE.md", "CLAUDE.md"):
+        assert any(fnmatch.fnmatchcase(path, p) for p in pats), path
+    assert not any(fnmatch.fnmatchcase("backend/src/lib.rs", p) for p in pats)
 
 
 # --------------------------------------------------------------------------- legacy state

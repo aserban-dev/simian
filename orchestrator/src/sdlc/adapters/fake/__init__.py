@@ -298,7 +298,9 @@ class FakeGit:
             }
         )
 
-    async def rebase(self, worktree: str, onto: str, key: StepKey | None = None) -> bool:
+    async def rebase(
+        self, worktree: str, onto: str, key: StepKey | None = None, resolve: tuple[str, ...] = ()
+    ) -> bool:
         self.calls.append(("rebase", worktree, onto))
         return _script_ok(self.book, key)
 

@@ -7,6 +7,8 @@ only waits for `resume_at` it returns `Wait(until)` (AD-1, AD-11, AD-18).
 
 from __future__ import annotations
 
+from collections.abc import Sequence
+
 from sdlc.core.models import (
     Action,
     BlockUnit,
@@ -138,7 +140,7 @@ def decide(pipeline: Pipeline, state: RunState, inputs: TickInputs) -> tuple[Act
             )
 
     learn_next = _next_learn(t)
-    for u in state.units:
+    for u in _slot_order(pipeline, state.units):
         if u.status is Status.PENDING:
             _pending(t, u, learn_next)
         elif u.status is Status.BLOCKED:
@@ -155,6 +157,18 @@ def decide(pipeline: Pipeline, state: RunState, inputs: TickInputs) -> tuple[Act
             all_done = all(u.status in DONE for u in state.units) and not state.halted
             t.actions.append(Finish(exit_code=0 if all_done else 2))
     return tuple(t.actions)
+
+
+def _slot_order(pipeline: Pipeline, units: Sequence[Unit]) -> list[Unit]:
+    """Units in state order, except that a story's later stages (integrate) come before every
+    story's first stage (build): a finished story takes a free slot ahead of a new build, so it
+    merges before main drifts further from its branch. The sort is stable."""
+    first = next((s.id for s in pipeline.stages if s.family == "story"), None)
+
+    def later_story_stage(u: Unit) -> bool:
+        return pipeline.stage(u.stage).family == "story" and u.stage != first
+
+    return sorted(units, key=lambda u: 0 if later_story_stage(u) else 1)
 
 
 def _has_work(state: RunState) -> bool:

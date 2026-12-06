@@ -22,6 +22,9 @@ _FAIL = frozenset({"fail", "cancel"})
 _RUN_FAILED = frozenset({"failure", "timed_out", "startup_failure"})
 _CLEAN_STATUS = "is in clean status"  # `gh pr merge --auto` on a PR that can merge now
 _NO_SHA_POLLS = 3  # polls to wait for the merge commit SHA after the PR reports MERGED
+# Polls in a row that must report CONFLICTING before a wait gives up early: GitHub reports
+# UNKNOWN while it recomputes, so one answer is not trusted.
+_CONFLICT_POLLS = 2
 _DEFAULTS = Settings(run_budget_usd=1)
 # AD-27: one query, so the text, the state and its last editor are read together.
 _ISSUE_QUERY = (
@@ -123,9 +126,12 @@ class GhCli:
         """AD-20: every required check passes, at least one of them `pass`.
 
         No checks yet, or a failed `gh` call, keeps polling until the deadline: zero required
-        checks is never green. A failure or cancellation, or only skipped checks, is final.
+        checks is never green. A failure or cancellation, or only skipped checks, is final, and
+        so is a PR that conflicts with its base while it has no checks: GitHub runs no
+        `pull_request` checks on it, so waiting for the deadline only delays the rebase.
         """
         deadline = time.monotonic() + timeout_min * 60
+        conflicts = 0
         while True:
             # `gh pr checks` exits non-zero while checks are pending or failing; read the JSON.
             checks = await self._json(
@@ -137,6 +143,11 @@ class GhCli:
                 return False
             if buckets and buckets <= _PASS:
                 return "pass" in buckets  # only skipped checks is not green
+            if not entries:
+                view = await self._json("pr", "view", str(pr), "--json", "mergeable", check=False)
+                conflicts = conflicts + 1 if _conflicting(view) else 0
+                if conflicts >= _CONFLICT_POLLS:
+                    return False
             if time.monotonic() + self.poll_s > deadline:
                 return False
             await asyncio.sleep(self.poll_s)
@@ -167,7 +178,8 @@ class GhCli:
     async def _view(self, pr: int) -> dict[str, Any] | None:
         """`gh pr view`, or None when the call fails (a transient error is polled again)."""
         view = await self._json(
-            "pr", "view", str(pr), "--json", "state,mergeCommit,labels,files,changedFiles",
+            "pr", "view", str(pr),
+            "--json", "state,mergeCommit,labels,files,changedFiles,mergeable",
             check=False,
         )  # fmt: skip
         return view if isinstance(view, dict) else None
@@ -193,8 +205,10 @@ class GhCli:
         """Auto-merge pinned to `head_sha` (never `--admin`); the merge SHA, or None.
 
         A PR that is already merged (a resume) returns its SHA without a new merge call. On a
-        timeout, auto-merge is turned off again. Refused (AD-26, AD-27): a PR labelled
-        owner-review, and one touching protected or review paths outside a factory story.
+        timeout, or when the PR conflicts with its base (main moved while auto-merge waited, so
+        it can never complete), auto-merge is turned off again and None is returned. Refused
+        (AD-26, AD-27): a PR labelled owner-review, and one touching protected or review paths
+        outside a factory story.
         `paths` are the branch's own changed paths (`git diff`); without them the PR's file
         list is read, and a missing or truncated list refuses (fail closed).
         """
@@ -220,6 +234,7 @@ class GhCli:
                 await self._gh("pr", "merge", str(pr), *pinned)
         deadline = time.monotonic() + self.merge_timeout_min * 60
         no_sha = 0
+        conflicts = 0
         while True:
             if state == "MERGED":
                 sha = _merge_sha(view)
@@ -230,7 +245,9 @@ class GhCli:
                     raise AdapterError(f"PR #{pr} merged without SHA")
             elif state == "CLOSED":
                 return None
-            if time.monotonic() + self.poll_s > deadline:
+            else:
+                conflicts = conflicts + 1 if _conflicting(view) else 0
+            if conflicts >= _CONFLICT_POLLS or time.monotonic() + self.poll_s > deadline:
                 await self._gh("pr", "merge", str(pr), "--disable-auto", check=False)
                 return None
             await asyncio.sleep(self.poll_s)
@@ -434,6 +451,11 @@ def refuse_paths(
             f"refusing to merge PR #{pr}: it touches {', '.join(hit[:5])} (protected or review "
             "paths); only the owner merges it (AD-26, AD-27)"
         )
+
+
+def _conflicting(view: Any) -> bool:
+    """A `pr view --json mergeable` answer saying the PR conflicts with its base."""
+    return isinstance(view, dict) and str(view.get("mergeable", "")).upper() == "CONFLICTING"
 
 
 def _state(view: dict[str, Any] | None) -> str:
