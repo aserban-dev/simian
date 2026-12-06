@@ -339,7 +339,9 @@ async def test_real_rebase_stops_when_a_conflict_is_not_bookkeeping(repo):
     git(repo, "push", "--quiet", "origin", "HEAD:refs/heads/main")
     await g.fetch()
     assert await g.rebase(path, "origin/main", resolve=BOOKKEEPING) is False
+    assert await g.conflicts(path) == [CONTEXT, "a.txt"]  # the commit stopped on both
     assert await g.abort_rebase(path) is True
+    assert await g.conflicts(path) == []
     assert await g.rebase(path, "origin/main") is False  # without resolve: as before
     assert await g.abort_rebase(path) is True
 
@@ -527,6 +529,13 @@ async def test_real_checks_give_up_on_a_conflicting_pr(stubs, tmp_path, monkeypa
     assert len(_gh(log, "pr", "checks")) == 2
     gh_config(tmp_path, monkeypatch, checks_seq=[[], [PASS]], view=[conflicting])
     assert await GhCli(tmp_path, poll_s=0.01).checks_green(5, 60) is True
+
+
+async def test_real_conflicting_reads_mergeable(stubs, tmp_path, monkeypatch):
+    gh_config(tmp_path, monkeypatch, view=[{"state": "OPEN", "mergeable": "CONFLICTING"}])
+    assert await GhCli(tmp_path).conflicting(5) is True
+    gh_config(tmp_path, monkeypatch, view=[{"state": "OPEN", "mergeable": "UNKNOWN"}])
+    assert await GhCli(tmp_path).conflicting(5) is False
 
 
 async def test_real_merge_without_sha(stubs, tmp_path, monkeypatch):

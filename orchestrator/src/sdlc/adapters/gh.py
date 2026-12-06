@@ -152,6 +152,11 @@ class GhCli:
                 return False
             await asyncio.sleep(self.poll_s)
 
+    async def conflicting(self, pr: int, key: StepKey | None = None) -> bool:
+        """GitHub's `mergeable` says CONFLICTING; a failed call or UNKNOWN is False."""
+        view = await self._json("pr", "view", str(pr), "--json", "mergeable", check=False)
+        return _conflicting(view)
+
     async def failed_ci_log(self, pr: int, key: StepKey | None = None) -> str:
         """Issue #87: `gh run view --log-failed` of every failed run on the PR head SHA.
 

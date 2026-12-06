@@ -302,7 +302,14 @@ class FakeGit:
         self, worktree: str, onto: str, key: StepKey | None = None, resolve: tuple[str, ...] = ()
     ) -> bool:
         self.calls.append(("rebase", worktree, onto))
+        self._last_rebase_key = key
         return _script_ok(self.book, key)
+
+    async def conflicts(self, worktree: str) -> list[str]:
+        """The `conflicts` list of the last rebase's script entry."""
+        self.calls.append(("conflicts", worktree))
+        key = getattr(self, "_last_rebase_key", None)
+        return [str(p) for p in _script_entry(self.book, key).get("conflicts", [])]
 
     async def push(self, worktree: str, branch: str, force: bool = False) -> None:
         refuse_main(branch)
@@ -388,6 +395,11 @@ class FakeGh:
     async def checks_green(self, pr: int, timeout_min: int, key: StepKey | None = None) -> bool:
         self.calls.append(("checks_green", pr))
         return _script_ok(self.book, key)
+
+    async def conflicting(self, pr: int, key: StepKey | None = None) -> bool:
+        """`conflicting: true` in the step's script entry."""
+        self.calls.append(("conflicting", pr))
+        return bool(_script_entry(self.book, key).get("conflicting"))
 
     async def failed_ci_log(self, pr: int, key: StepKey | None = None) -> str:
         """The `ci_log` text of the step's script entry, else `ci_logs[pr]`; an entry
@@ -530,6 +542,12 @@ class FakeGh:
         state = str(states.get(str(pr), "OPEN")).upper()
         merge = _sha(f"owner-merge:{pr}") if state == "MERGED" else None
         return state, merge, heads.get(str(pr), self.head_of(pr))
+
+
+def _script_entry(book: FixtureBook | None, key: StepKey | None) -> dict[str, Any]:
+    if book is None or key is None:
+        return {}
+    return dict(book.lookup(key.scope, key.step, key.round, "script"))
 
 
 def _script_ok(book: FixtureBook | None, key: StepKey | None) -> bool:

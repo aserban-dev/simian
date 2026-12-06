@@ -129,3 +129,43 @@ async def test_gh_failed_ci_log_reads_only_failed_runs_on_the_head(tmp_path):
     gh._gh = fake_gh  # type: ignore[method-assign]
     assert await gh.failed_ci_log(5) == "log 1"
     assert viewed == ["1"]
+
+
+async def test_rebase_conflict_names_the_files_and_asks_for_a_rebase(tmp_path):
+    """A rebase that stops on a code conflict tells the fix round which files and what to do."""
+    orch, ports = _orch(
+        tmp_path,
+        {f"{SCOPE}/rebase/r1": {"exit_code": 1, "conflicts": ["backend/src/lib.rs", "a.txt"]}},
+    )
+    await orch.start(dry_run=True, fixtures=str(FIXTURES))
+    rec = next(r for r in orch.state.steps if r.scope == SCOPE and r.step == "rebase")
+    assert rec.round == 1 and rec.outcome == "error"
+    calls = [c[0] for c in ports.git.calls]
+    assert calls.index("conflicts") < calls.index("abort_rebase")  # read before the abort
+    prompt = _dev_prompt(ports, 2)
+    assert "conflicts with origin/main in: backend/src/lib.rs, a.txt" in prompt
+    assert "git rebase origin/main" in prompt
+
+
+async def test_conflicting_pr_asks_the_fix_round_for_a_rebase(tmp_path):
+    """ci_green that gives up on a conflicting PR says so, after the CI excerpt."""
+    orch, ports = _orch(
+        tmp_path, {f"{SCOPE}/ci_green/r1": {"exit_code": 1, "conflicting": True, "ci_log": CI_LOG}}
+    )
+    await orch.start(dry_run=True, fixtures=str(FIXTURES))
+    summary = next(
+        f["summary"] for f in _ci_green_verdict(orch, 1)["findings"] if "ci_green" in f["id"]
+    )
+    pr = ports.gh.prs[orch.state.scope(SCOPE).branch]
+    assert f"PR #{pr} conflicts with main." in summary
+    assert summary.index("cannot find symbol") < summary.index("conflicts with main")
+    assert "git rebase origin/main" in _dev_prompt(ports, 2)
+
+
+async def test_plain_red_ci_does_not_mention_a_conflict(tmp_path):
+    orch, _ = _orch(tmp_path, {f"{SCOPE}/ci_green/r1": {"exit_code": 1}})
+    await orch.start(dry_run=True, fixtures=str(FIXTURES))
+    summary = next(
+        f["summary"] for f in _ci_green_verdict(orch, 1)["findings"] if "ci_green" in f["id"]
+    )
+    assert "conflicts with" not in summary

@@ -284,6 +284,13 @@ class GitCli:
             return False
         raise AdapterError(f"git rebase {onto} failed without a conflict: {res.tail(500)}")
 
+    async def conflicts(self, worktree: str) -> list[str]:
+        """The paths left unmerged by a stopped rebase; [] when none or unreadable."""
+        try:
+            return await self._unmerged(worktree)
+        except Exception:
+            return []
+
     async def _unmerged(self, worktree: str) -> list[str]:
         out = (await self._git(worktree, "diff", "--name-only", "--diff-filter=U", "-z")).stdout
         return sorted({p for p in out.split("\0") if p})
