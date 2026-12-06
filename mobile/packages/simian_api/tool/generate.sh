@@ -26,6 +26,7 @@ java -jar "$jar" generate \
   -i "$spec" \
   -g dart-dio \
   -o "$pkg" \
+  --global-property=modelTests=false,apiTests=false \
   --additional-properties=pubName=simian_api,pubVersion=0.1.0,serializationLibrary=built_value,enumUnknownDefaultCase=true,nullSafe=true
 
 dart pub get

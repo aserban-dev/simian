@@ -32,4 +32,3 @@ lib/src/model/product_summary.dart
 lib/src/model/subcategory.dart
 lib/src/serializers.dart
 pubspec.yaml
-test/image_test.dart
