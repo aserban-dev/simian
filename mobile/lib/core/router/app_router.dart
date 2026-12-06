@@ -5,6 +5,9 @@ import '../../features/catalogue/ui/home_screen.dart';
 import '../../features/catalogue/ui/listing_screen.dart';
 import '../../features/catalogue/ui/subcategory_screen.dart';
 import '../../features/product/ui/product_detail_screen.dart';
+import '../../features/settings/ui/about_screen.dart';
+import '../../features/settings/ui/credits_screen.dart';
+import '../../features/settings/ui/profile_screen.dart';
 import '../ui/adaptive/adaptive_shell.dart';
 
 /// The four top-level tabs, in display order.
@@ -30,6 +33,8 @@ GoRouter buildRouter() => GoRouter(
             routes: [
               if (tab == AppTab.shop)
                 _shopRoute
+              else if (tab == AppTab.profile)
+                _profileRoute
               else
                 GoRoute(
                   path: tab.path,
@@ -65,6 +70,20 @@ final _shopRoute = GoRoute(
       builder: (context, state) =>
           ProductDetailScreen(productId: state.pathParameters['id']!),
     ),
+  ],
+);
+
+/// Profile: `/profile` (settings list), `/profile/credits` and
+/// `/profile/about`. The privacy policy opens in the external browser.
+final _profileRoute = GoRoute(
+  path: AppTab.profile.path,
+  builder: (context, state) => const ProfileScreen(),
+  routes: [
+    GoRoute(
+      path: 'credits',
+      builder: (context, state) => const CreditsScreen(),
+    ),
+    GoRoute(path: 'about', builder: (context, state) => const AboutScreen()),
   ],
 );
 

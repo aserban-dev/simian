@@ -239,5 +239,66 @@
         "type": "int"
       }
     }
+  },
+  "profileTitle": "Profile",
+  "@profileTitle": {
+    "description": "Title of the Profile screen (settings list)."
+  },
+  "photoCreditsTitle": "Photo credits",
+  "privacyPolicyTitle": "Privacy policy",
+  "aboutTitle": "About",
+  "openLinkHint": "Opens in your browser",
+  "@openLinkHint": {
+    "description": "Screen reader hint on rows that open an external link."
+  },
+  "linkOpenFailed": "Couldn't open the link",
+  "creditsSourcesHeading": "Image sources",
+  "creditsPhotosHeading": "Photos",
+  "creditsSourceLicense": "Licence: {license}",
+  "@creditsSourceLicense": {
+    "placeholders": {
+      "license": {
+        "type": "String"
+      }
+    }
+  },
+  "creditsUnknownCreator": "Unknown creator",
+  "creditsItemLabel": "{creator}, {source}, licence {license}",
+  "@creditsItemLabel": {
+    "description": "Screen reader label of one credited photo.",
+    "placeholders": {
+      "creator": {
+        "type": "String"
+      },
+      "source": {
+        "type": "String"
+      },
+      "license": {
+        "type": "String"
+      }
+    }
+  },
+  "creditsLoadMore": "Load more",
+  "creditsLoading": "Loading credits",
+  "aboutVersion": "Version {version}",
+  "@aboutVersion": {
+    "placeholders": {
+      "version": {
+        "type": "String"
+      }
+    }
+  },
+  "aboutPurchasesPretend": "Purchases in Simian are pretend: nothing is charged and nothing is shipped.",
+  "aboutTipsReal": "Tips are real payments and unlock nothing.",
+  "aboutSupportHeading": "Support Simian",
+  "aboutSupportBody": "If you enjoy Simian, you can leave an optional tip.",
+  "aboutContactHeading": "Contact",
+  "aboutContactLabel": "Email {email}",
+  "@aboutContactLabel": {
+    "placeholders": {
+      "email": {
+        "type": "String"
+      }
+    }
   }
 }

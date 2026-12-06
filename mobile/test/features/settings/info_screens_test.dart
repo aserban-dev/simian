@@ -1,0 +1,161 @@
+import 'package:dio/dio.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:simian/features/settings/ui/credits_screen.dart';
+import 'package:simian/features/settings/domain/info_links.dart';
+
+import '../browse_fakes.dart';
+
+Map<String, Object?> creditItem(String n, {String? creator}) => {
+  'source': 'Wikimedia Commons',
+  'license': 'CC BY 4.0',
+  'creator_name': creator,
+  'source_url': 'https://example.test/$n',
+};
+
+FakeResponse creditsHandler(RequestOptions r) {
+  if (r.path != '/credits') return defaultHandler(r);
+  final cursor = r.queryParameters['cursor'] as String?;
+  return cursor == null
+      ? (
+          status: 200,
+          body: {
+            'sources': [
+              {'source': 'Wikimedia Commons', 'license': 'CC BY 4.0'},
+            ],
+            'items': [creditItem('1', creator: 'Ada'), creditItem('2')],
+            'next_cursor': 'n2',
+          },
+        )
+      : (
+          status: 200,
+          body: {
+            'sources': [
+              {'source': 'Wikimedia Commons', 'license': 'CC BY 4.0'},
+            ],
+            'items': [creditItem('3', creator: 'Bo')],
+            'next_cursor': null,
+          },
+        );
+}
+
+Future<(FakeApiAdapter, List<Uri>)> pump(
+  WidgetTester tester, {
+  FakeResponse Function(RequestOptions)? handler,
+  bool launchOk = true,
+}) async {
+  final adapter = FakeApiAdapter(handler ?? creditsHandler);
+  final launched = <Uri>[];
+  await pumpBrowseApp(
+    tester,
+    adapter: adapter,
+    extra: [
+      externalLinkLauncherProvider.overrideWithValue((uri) async {
+        launched.add(uri);
+        return launchOk;
+      }),
+      appVersionProvider.overrideWith((ref) async => '1.2.3'),
+    ],
+  );
+  await tester.tap(find.text('Profile'));
+  await tester.pumpAndSettle();
+  return (adapter, launched);
+}
+
+void main() {
+  testWidgets('AC-1 guest sees sources, creators, unknown creator, paging', (
+    tester,
+  ) async {
+    final (adapter, launched) = await pump(tester);
+    await tester.tap(find.text('Photo credits'));
+    await tester.pumpAndSettle();
+    expect(find.text('Licence: CC BY 4.0'), findsOneWidget);
+    expect(find.text('Ada'), findsOneWidget);
+    expect(find.text('Unknown creator'), findsOneWidget);
+    expect(find.text('Load more'), findsOneWidget);
+
+    await tester.tap(find.text('Ada'));
+    await tester.pump();
+    expect(launched, [Uri.parse('https://example.test/1')]);
+
+    await tester.tap(find.text('Load more'));
+    await tester.pumpAndSettle();
+    expect(adapter.requests.last.queryParameters['cursor'], 'n2');
+    expect(find.text('Bo'), findsOneWidget);
+    expect(find.text('Ada'), findsOneWidget);
+    expect(find.text('Load more'), findsNothing);
+    expect(find.text('Licence: CC BY 4.0'), findsOneWidget);
+  });
+
+  test('AC-1 only well-formed http(s) source links are opened', () {
+    expect(
+      webLink('https://example.test/1'),
+      Uri.parse('https://example.test/1'),
+    );
+    expect(webLink('javascript:alert(1)'), isNull);
+    expect(webLink('file:///etc/hosts'), isNull);
+    expect(webLink('https://'), isNull);
+    expect(webLink('http://[bad'), isNull);
+  });
+
+  testWidgets('AC-1 load failure shows ErrorPanel and Retry refetches', (
+    tester,
+  ) async {
+    var fail = true;
+    final (_, _) = await pump(
+      tester,
+      handler: (r) => r.path == '/credits' && fail
+          ? (status: 503, body: {'code': 'unavailable'})
+          : creditsHandler(r),
+    );
+    await tester.tap(find.text('Photo credits'));
+    await tester.pumpAndSettle();
+    expect(find.text('Retry'), findsOneWidget);
+    fail = false;
+    await tester.tap(find.text('Retry'));
+    await tester.pumpAndSettle();
+    expect(find.text('Ada'), findsOneWidget);
+  });
+
+  testWidgets('AC-1 a failed launch shows the snackbar', (tester) async {
+    await pump(tester, launchOk: false);
+    await tester.tap(find.text('Photo credits'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Ada'));
+    await tester.pump();
+    expect(find.text("Couldn't open the link"), findsOneWidget);
+  });
+
+  testWidgets('AC-2 privacy policy launches the store-listed URL', (
+    tester,
+  ) async {
+    final (_, launched) = await pump(tester);
+    await tester.tap(find.text('Privacy policy'));
+    await tester.pump();
+    expect(launched, [Uri.parse('https://simian.example/privacy.html')]);
+  });
+
+  testWidgets('AC-2 privacy policy launch failure shows the snackbar', (
+    tester,
+  ) async {
+    await pump(tester, launchOk: false);
+    await tester.tap(find.text('Privacy policy'));
+    await tester.pump();
+    expect(find.text("Couldn't open the link"), findsOneWidget);
+  });
+
+  testWidgets('AC-3 About shows name, version, copy, support and contact', (
+    tester,
+  ) async {
+    final (_, launched) = await pump(tester);
+    await tester.tap(find.text('About'));
+    await tester.pumpAndSettle();
+    expect(find.text('Simian'), findsOneWidget);
+    expect(find.text('Version 1.2.3'), findsOneWidget);
+    expect(find.textContaining('pretend'), findsOneWidget);
+    expect(find.textContaining('real payments'), findsOneWidget);
+    expect(find.text('Support Simian'), findsOneWidget);
+    await tester.tap(find.text('support@simian.example'));
+    await tester.pump();
+    expect(launched, [Uri.parse('mailto:support@simian.example')]);
+  });
+}

@@ -391,6 +391,126 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'{current} of {total}'**
   String carouselPosition(int current, int total);
+
+  /// Title of the Profile screen (settings list).
+  ///
+  /// In en, this message translates to:
+  /// **'Profile'**
+  String get profileTitle;
+
+  /// No description provided for @photoCreditsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Photo credits'**
+  String get photoCreditsTitle;
+
+  /// No description provided for @privacyPolicyTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Privacy policy'**
+  String get privacyPolicyTitle;
+
+  /// No description provided for @aboutTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'About'**
+  String get aboutTitle;
+
+  /// Screen reader hint on rows that open an external link.
+  ///
+  /// In en, this message translates to:
+  /// **'Opens in your browser'**
+  String get openLinkHint;
+
+  /// No description provided for @linkOpenFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t open the link'**
+  String get linkOpenFailed;
+
+  /// No description provided for @creditsSourcesHeading.
+  ///
+  /// In en, this message translates to:
+  /// **'Image sources'**
+  String get creditsSourcesHeading;
+
+  /// No description provided for @creditsPhotosHeading.
+  ///
+  /// In en, this message translates to:
+  /// **'Photos'**
+  String get creditsPhotosHeading;
+
+  /// No description provided for @creditsSourceLicense.
+  ///
+  /// In en, this message translates to:
+  /// **'Licence: {license}'**
+  String creditsSourceLicense(String license);
+
+  /// No description provided for @creditsUnknownCreator.
+  ///
+  /// In en, this message translates to:
+  /// **'Unknown creator'**
+  String get creditsUnknownCreator;
+
+  /// Screen reader label of one credited photo.
+  ///
+  /// In en, this message translates to:
+  /// **'{creator}, {source}, licence {license}'**
+  String creditsItemLabel(String creator, String source, String license);
+
+  /// No description provided for @creditsLoadMore.
+  ///
+  /// In en, this message translates to:
+  /// **'Load more'**
+  String get creditsLoadMore;
+
+  /// No description provided for @creditsLoading.
+  ///
+  /// In en, this message translates to:
+  /// **'Loading credits'**
+  String get creditsLoading;
+
+  /// No description provided for @aboutVersion.
+  ///
+  /// In en, this message translates to:
+  /// **'Version {version}'**
+  String aboutVersion(String version);
+
+  /// No description provided for @aboutPurchasesPretend.
+  ///
+  /// In en, this message translates to:
+  /// **'Purchases in Simian are pretend: nothing is charged and nothing is shipped.'**
+  String get aboutPurchasesPretend;
+
+  /// No description provided for @aboutTipsReal.
+  ///
+  /// In en, this message translates to:
+  /// **'Tips are real payments and unlock nothing.'**
+  String get aboutTipsReal;
+
+  /// No description provided for @aboutSupportHeading.
+  ///
+  /// In en, this message translates to:
+  /// **'Support Simian'**
+  String get aboutSupportHeading;
+
+  /// No description provided for @aboutSupportBody.
+  ///
+  /// In en, this message translates to:
+  /// **'If you enjoy Simian, you can leave an optional tip.'**
+  String get aboutSupportBody;
+
+  /// No description provided for @aboutContactHeading.
+  ///
+  /// In en, this message translates to:
+  /// **'Contact'**
+  String get aboutContactHeading;
+
+  /// No description provided for @aboutContactLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Email {email}'**
+  String aboutContactLabel(String email);
 }
 
 class _AppLocalizationsDelegate
