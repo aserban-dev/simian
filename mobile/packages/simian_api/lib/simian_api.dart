@@ -12,13 +12,19 @@ export 'package:simian_api/src/model/date.dart';
 
 export 'package:simian_api/src/api/default_api.dart';
 
+export 'package:simian_api/src/model/auth_config.dart';
+export 'package:simian_api/src/model/auth_providers.dart';
 export 'package:simian_api/src/model/category.dart';
 export 'package:simian_api/src/model/category_list.dart';
 export 'package:simian_api/src/model/cdn_image.dart';
+export 'package:simian_api/src/model/client_config.dart';
+export 'package:simian_api/src/model/feature_switch.dart';
 export 'package:simian_api/src/model/problem.dart';
 export 'package:simian_api/src/model/problem_code.dart';
 export 'package:simian_api/src/model/product_detail.dart';
 export 'package:simian_api/src/model/product_page.dart';
 export 'package:simian_api/src/model/product_summary.dart';
+export 'package:simian_api/src/model/rate_limits.dart';
+export 'package:simian_api/src/model/reviews_config.dart';
 export 'package:simian_api/src/model/subcategory.dart';
 

@@ -9,12 +9,52 @@ All URIs are relative to *http://localhost*
 
 Method | HTTP request | Description
 ------------- | ------------- | -------------
+[**getConfig**](DefaultApi.md#getconfig) | **GET** /config | Client kill switches and rate limits (AD-15, ADR 0040)
 [**getHealth**](DefaultApi.md#gethealth) | **GET** /healthz | Liveness probe
 [**getProduct**](DefaultApi.md#getproduct) | **GET** /products/{id} | One product with its full detail
 [**getReady**](DefaultApi.md#getready) | **GET** /readyz | Readiness probe
 [**listCategories**](DefaultApi.md#listcategories) | **GET** /categories | Categories with their subcategories
 [**listProducts**](DefaultApi.md#listproducts) | **GET** /products | One page of products of a category
 
+
+# **getConfig**
+> ClientConfig getConfig()
+
+Client kill switches and rate limits (AD-15, ADR 0040)
+
+The client key family of the flags table. Every key is always present; a key is forced false when its adapter's register rows are not Approved. 
+
+### Example
+```dart
+import 'package:simian_api/api.dart';
+
+final api = SimianApi().getDefaultApi();
+
+try {
+    final response = api.getConfig();
+    print(response);
+} catch on DioException (e) {
+    print('Exception when calling DefaultApi->getConfig: $e\n');
+}
+```
+
+### Parameters
+This endpoint does not need any parameter.
+
+### Return type
+
+[**ClientConfig**](ClientConfig.md)
+
+### Authorization
+
+No authorization required
+
+### HTTP request headers
+
+ - **Content-Type**: Not defined
+ - **Accept**: application/json, application/problem+json
+
+[[Back to top]](#) [[Back to API list]](../README.md#documentation-for-api-endpoints) [[Back to Model list]](../README.md#documentation-for-models) [[Back to README]](../README.md)
 
 # **getHealth**
 > getHealth()
