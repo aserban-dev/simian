@@ -68,6 +68,10 @@ web/                            # static public pages (privacy, delete-account, 
 ├── styles.css                  # DESIGN.md colour tokens, light and dark (only stylesheet)
 ├── README.md                   # test command, placeholder support address, hosting in story 12-2
 └── tests/                      # stdlib unittest suite: python3 -m unittest discover -s web/tests -t web
+store/                          # store presence; README.md has owner steps and the test command  [story 13-1]
+├── listings/                   # en.json, es.json (both stores' texts), screenshot-plan.md
+├── assets/                     # src/*.svg sources, generate.py (rsvg-convert), store icon and feature graphic PNGs
+└── tests/                      # stdlib unittest suite: python3 -m unittest discover -s store/tests -t store
 store/privacy/                  # Apple privacy label, Play Data safety answers, GDPR Art. 30 processing record  [story 13-2]
 ├── README.md                   # owner steps, test command
 └── tests/                      # stdlib unittest suite: python3 -m unittest discover -s store/privacy/tests -t store/privacy
