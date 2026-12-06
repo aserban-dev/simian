@@ -6,6 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:simian_api/simian_api.dart';
 
 import '../config/app_config.dart';
+import '../connectivity/connectivity.dart';
 import '../ui/theme/simian_theme.dart';
 import 'api_base_url.dart';
 
@@ -24,9 +25,16 @@ final dioProvider = Provider<Dio>((ref) {
 });
 
 /// The generated contract client (story 1.3), pointed at [dioProvider].
-final defaultApiProvider = Provider<DefaultApi>(
-  (ref) => SimianApi(dio: ref.watch(dioProvider)).getDefaultApi(),
-);
+/// Installs the [ConnectivityInterceptor] on the dio once (FR-41).
+final defaultApiProvider = Provider<DefaultApi>((ref) {
+  final dio = ref.watch(dioProvider);
+  if (!dio.interceptors.any((i) => i is ConnectivityInterceptor)) {
+    dio.interceptors.add(
+      ConnectivityInterceptor(ref.read(connectivityProvider.notifier)),
+    );
+  }
+  return SimianApi(dio: dio).getDefaultApi();
+});
 
 /// The `lang` query value for [locale]: its language when the API supports
 /// it (`en`, `es`), otherwise `en`.

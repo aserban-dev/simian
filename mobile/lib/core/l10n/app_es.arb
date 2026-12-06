@@ -7,6 +7,8 @@
   "tabProfile": "Perfil",
   "logoLabel": "Logotipo de Simian",
   "loadErrorMessage": "Algo ha fallado. Comprueba tu conexión e inténtalo de nuevo.",
+  "offlineBanner": "Estás sin conexión. Te mostramos lo que guardamos antes.",
+  "offlineNeedsConnection": "Esto necesita conexión. Comprueba tu señal e inténtalo de nuevo.",
   "retry": "Reintentar",
   "listingEnd": "Eso es todo",
   "noRatingsYet": "Aún sin valoraciones",

@@ -140,6 +140,18 @@ abstract class AppLocalizations {
   /// **'Something went wrong. Check your connection and try again.'**
   String get loadErrorMessage;
 
+  /// Persistent strip shown while the backend cannot be reached (FR-41).
+  ///
+  /// In en, this message translates to:
+  /// **'You\'re offline. Showing what we saved earlier.'**
+  String get offlineBanner;
+
+  /// Shown instead of the load error when offline and nothing is cached.
+  ///
+  /// In en, this message translates to:
+  /// **'This needs a connection. Check your signal and try again.'**
+  String get offlineNeedsConnection;
+
   /// Button that repeats a failed request.
   ///
   /// In en, this message translates to:

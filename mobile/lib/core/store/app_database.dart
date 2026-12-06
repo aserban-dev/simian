@@ -22,6 +22,17 @@ class ConfigEntries extends Table {
   Set<Column<Object>> get primaryKey => {key};
 }
 
+/// `catalogue` scope: cached API responses (cache-then-network, AD-11).
+/// [body] is the JSON of the cached value; [fetchedAt] is in epoch ms.
+class CacheEntries extends Table {
+  TextColumn get key => text()();
+  TextColumn get body => text()();
+  IntColumn get fetchedAt => integer()();
+
+  @override
+  Set<Column<Object>> get primaryKey => {key};
+}
+
 /// `user` scope: per-user values.
 class UserEntries extends Table {
   TextColumn get key => text()();
@@ -32,16 +43,24 @@ class UserEntries extends Table {
 }
 
 /// The only place Drift tables are defined.
-@DriftDatabase(tables: [ConfigEntries, UserEntries])
+@DriftDatabase(tables: [ConfigEntries, CacheEntries, UserEntries])
 class AppDatabase extends _$AppDatabase {
   AppDatabase(super.executor);
 
   @override
-  int get schemaVersion => 1;
+  int get schemaVersion => 2;
+
+  @override
+  MigrationStrategy get migration => MigrationStrategy(
+    onUpgrade: (m, from, to) async {
+      if (from < 2) await m.createTable(cacheEntries);
+    },
+  );
 
   /// The scope of every table; a test checks no table is missing.
   static const tableScopes = {
     'config_entries': StoreScope.catalogue,
+    'cache_entries': StoreScope.catalogue,
     'user_entries': StoreScope.user,
   };
 

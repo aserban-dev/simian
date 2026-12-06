@@ -58,12 +58,14 @@ void main() {
   group('AC-2 ListingController', () {
     test('AC-2 pages until next_cursor is null and drops duplicates', () async {
       final cursors = <String?>[];
-      final c = ListingController((cursor) async {
-        cursors.add(cursor);
-        return cursor == null
-            ? _page(['a', 'b'], 'c1')
-            : _page(['b', 'c'], null);
-      });
+      final c = ListingController(
+        (cursor, {force = false}) => Stream.fromFuture(() async {
+          cursors.add(cursor);
+          return cursor == null
+              ? _page(['a', 'b'], 'c1')
+              : _page(['b', 'c'], null);
+        }()),
+      );
       await c.loadMore();
       expect(c.state.isDone, isFalse);
       await c.loadMore();
@@ -76,9 +78,9 @@ void main() {
     test('AC-2 loadMore is a no-op while a page is loading', () async {
       final pending = Completer<ProductPage>();
       var calls = 0;
-      final c = ListingController((_) {
+      final c = ListingController((_, {force = false}) {
         calls++;
-        return pending.future;
+        return Stream.fromFuture(pending.future);
       });
       final first = c.loadMore();
       expect(c.state.isLoading, isTrue);
@@ -92,11 +94,13 @@ void main() {
     test('AC-2 a failed page keeps items and retry reloads it', () async {
       var fail = true;
       final cursors = <String?>[];
-      final c = ListingController((cursor) async {
-        cursors.add(cursor);
-        if (cursor == 'c1' && fail) throw StateError('boom');
-        return cursor == null ? _page(['a'], 'c1') : _page(['b'], null);
-      });
+      final c = ListingController(
+        (cursor, {force = false}) => Stream.fromFuture(() async {
+          cursors.add(cursor);
+          if (cursor == 'c1' && fail) throw StateError('boom');
+          return cursor == null ? _page(['a'], 'c1') : _page(['b'], null);
+        }()),
+      );
       await c.loadMore();
       await c.loadMore();
       expect(c.state.error, isNotNull);
@@ -107,5 +111,48 @@ void main() {
       expect(c.state.items.map((p) => p.id), ['a', 'b']);
       expect(cursors, [null, 'c1', 'c1']);
     });
+
+    test(
+      'AC-1 a later emission replaces its page and drops later pages',
+      () async {
+        final first = StreamController<ProductPage>();
+        final c = ListingController(
+          (cursor, {force = false}) =>
+              cursor == null ? first.stream : Stream.value(_page(['c'], null)),
+        );
+        final loaded = c.loadMore();
+        first.add(_page(['a'], 'c1'));
+        await loaded;
+        await c.loadMore();
+        expect(c.state.items.map((p) => p.id), ['a', 'c']);
+        first.add(_page(['a2', 'b2'], 'c1'));
+        await pumpEventQueue();
+        expect(c.state.items.map((p) => p.id), ['a2', 'b2']);
+        expect(c.state.isDone, isFalse);
+        await first.close();
+        c.dispose();
+      },
+    );
+
+    test(
+      'AC-2 refresh forces the first page; a failure keeps the items',
+      () async {
+        var fail = false;
+        final forced = <bool>[];
+        final c = ListingController((cursor, {force = false}) {
+          forced.add(force);
+          if (fail) return Stream.error(StateError('offline'));
+          return Stream.value(_page([force ? 'new' : 'old'], null));
+        });
+        await c.loadMore();
+        await c.refresh();
+        expect(c.state.items.map((p) => p.id), ['new']);
+        fail = true;
+        await c.refresh();
+        expect(c.state.items.map((p) => p.id), ['new']);
+        expect(c.state.error, isNull);
+        expect(forced, [false, true, true]);
+      },
+    );
   });
 }

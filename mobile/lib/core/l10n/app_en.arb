@@ -28,6 +28,14 @@
   "@loadErrorMessage": {
     "description": "Shown when catalogue data could not be loaded."
   },
+  "offlineBanner": "You're offline. Showing what we saved earlier.",
+  "@offlineBanner": {
+    "description": "Persistent strip shown while the backend cannot be reached (FR-41)."
+  },
+  "offlineNeedsConnection": "This needs a connection. Check your signal and try again.",
+  "@offlineNeedsConnection": {
+    "description": "Shown instead of the load error when offline and nothing is cached."
+  },
   "retry": "Retry",
   "@retry": {
     "description": "Button that repeats a failed request."
