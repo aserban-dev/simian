@@ -17,6 +17,7 @@ import 'package:simian/core/router/app_router.dart';
 import 'package:simian/core/ui/states/empty_state.dart';
 import 'package:simian/core/ui/states/skeleton.dart';
 import 'package:simian/features/catalogue/ui/home_screen.dart';
+import 'package:simian/features/catalogue/ui/listing_screen.dart';
 import 'package:simian/features/catalogue/ui/product_card.dart';
 
 import '../core/ui/states/states_harness.dart';
@@ -286,5 +287,70 @@ void main() {
         expect(subtitle.width, lessThan(title.width));
       });
     }
+  });
+
+  group('3-7 AC-2 listing errors are inline with Retry', () {
+    testWidgets('3-7 AC-2 a 5xx on the first listing page shows backend copy '
+        'and Retry recovers', (tester) async {
+      final l10n = lookupAppLocalizations(const Locale('en'));
+      var failing = true;
+      final adapter = FakeApiAdapter((r) {
+        if (r.path == '/products' && failing) {
+          return (status: 503, body: {'code': 'unavailable'});
+        }
+        return defaultHandler(r);
+      });
+      await pumpBrowseApp(tester, size: tallPhone, adapter: adapter);
+      await tester.tap(find.text('Category 2'));
+      await tester.pumpAndSettle();
+
+      expect(find.byType(ListingScreen), findsOneWidget);
+      expect(find.text(l10n.errorBackend), findsOneWidget);
+      expect(find.text(l10n.retry), findsOneWidget);
+      expect(find.textContaining('503'), findsNothing);
+      expect(find.byType(Dialog), findsNothing);
+      expect(find.byType(ProductCardSkeleton), findsNothing);
+
+      failing = false;
+      await tester.tap(find.text(l10n.retry));
+      await tester.pumpAndSettle();
+      expect(find.text(l10n.errorBackend), findsNothing);
+      expect(find.byType(ProductCard), findsWidgets);
+    });
+
+    testWidgets('3-7 AC-2 a failed next page keeps loaded cards and shows '
+        'offline copy with Retry below them', (tester) async {
+      final l10n = lookupAppLocalizations(const Locale('en'));
+      var failing = true;
+      final adapter = FakeApiAdapter((r) {
+        if (r.path == '/products' &&
+            r.queryParameters['cursor'] != null &&
+            failing) {
+          throw DioException.connectionError(requestOptions: r, reason: 'x');
+        }
+        return defaultHandler(r);
+      });
+      final container = await pumpBrowseApp(
+        tester,
+        size: tallPhone,
+        adapter: adapter,
+      );
+      await tester.tap(find.text('Category 2'));
+      await tester.pumpAndSettle();
+
+      expect(find.byType(ProductCard), findsNWidgets(3));
+      expect(find.text(l10n.errorOffline), findsOneWidget);
+      expect(find.text(l10n.retry), findsOneWidget);
+      expect(find.byType(Dialog), findsNothing);
+
+      failing = false;
+      await tester.tap(find.text(l10n.retry));
+      await tester.pumpAndSettle();
+      expect(find.text(l10n.errorOffline), findsNothing);
+      expect(find.byType(ProductCard), findsNWidgets(4));
+      expect(find.text(l10n.listingEnd), findsOneWidget);
+      // An offline failure starts the 3-6 probe; stop its timer (T-5).
+      container.read(connectivityProvider.notifier).reportOnline();
+    });
   });
 }
