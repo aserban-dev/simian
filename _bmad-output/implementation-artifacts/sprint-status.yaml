@@ -19,12 +19,12 @@ development_status:
   2-3-outbound-client: done
   2-4-system-blocks-holds: in-progress
   2-5-job-runner: done
-  2-6-mobile-integration-gate: review
+  2-6-mobile-integration-gate: done
   epic-2-retrospective: optional
   epic-3: in-progress
   3-1-contract-search: done
   3-2-search-api: backlog
-  3-3-currency-service: in-progress
+  3-3-currency-service: review
   3-4-mobile-search-filter: backlog
   3-5-language-currency-prefs: backlog
   3-6-offline-cache: done
@@ -78,7 +78,7 @@ development_status:
   10-1-contract-credits: review
   10-2-credits-api: backlog
   10-3-info-screens: backlog
-  10-4-tip-purchase-listener: backlog
+  10-4-tip-purchase-listener: in-progress
   10-5-tip-sheet: backlog
   epic-10-retrospective: optional
   epic-11: in-progress
