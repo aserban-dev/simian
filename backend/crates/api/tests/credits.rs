@@ -176,3 +176,186 @@ async fn story_10_2_ac1_database_rejects_bad_attribution(pool: PgPool) {
         .await;
     assert!(partial.is_err(), "source without licence and url accepted");
 }
+
+// QA (Eufrosina) additions, story 10-2 round 1: page boundaries, cursor edges and
+// reused images (T-1).
+
+fn cursor(product_id: uuid::Uuid, sort_key: i64) -> String {
+    simian_domain::catalogue::Cursor {
+        sort_key,
+        id: product_id.into_bytes(),
+    }
+    .encode()
+}
+
+fn urls(page: &Value) -> Vec<String> {
+    page["items"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|i| i["source_url"].as_str().unwrap().to_owned())
+        .collect()
+}
+
+#[sqlx::test(migrations = "../../migrations")]
+async fn story_10_2_ac1_page_boundary_inside_one_product_skips_unattributed_rows(pool: PgPool) {
+    // Product 1 holds 15 attributed rows at even sort orders, interleaved with
+    // unattributed rows at odd ones; product 2 holds 10. The first page ends inside
+    // product 2, so the cursor must carry both product id and sort order.
+    let mut expected = Vec::new();
+    for (n, count) in [(1u32, 15i32), (2, 10)] {
+        let p = uuid(n);
+        product(&pool, p).await;
+        for k in 0..count {
+            let url = format!("https://example.org/p{n}/{k}");
+            image(
+                &pool,
+                p,
+                k * 2,
+                Some(("Openverse", "CC BY 4.0", Some("A"), &url)),
+            )
+            .await
+            .unwrap();
+            image(&pool, p, k * 2 + 1, None).await.unwrap();
+            expected.push(url);
+        }
+    }
+    let first = get(&pool, "/credits", "/credits", StatusCode::OK).await;
+    let next = first["next_cursor"].as_str().expect("cursor").to_owned();
+    assert_eq!(
+        next,
+        cursor(uuid(2), 8),
+        "cursor names the last row on the page"
+    );
+    let second = get(
+        &pool,
+        "/credits",
+        &format!("/credits?cursor={next}"),
+        StatusCode::OK,
+    )
+    .await;
+    assert!(second["next_cursor"].is_null());
+    let mut seen = urls(&first);
+    seen.extend(urls(&second));
+    assert_eq!(seen, expected);
+}
+
+#[sqlx::test(migrations = "../../migrations")]
+async fn story_10_2_ac1_exactly_one_full_page_has_no_next_cursor(pool: PgPool) {
+    let p = uuid(1);
+    product(&pool, p).await;
+    for s in 0..20 {
+        let url = format!("https://example.org/{s}");
+        image(&pool, p, s, Some(("Burst", "Burst licence", None, &url)))
+            .await
+            .unwrap();
+    }
+    let body = get(&pool, "/credits", "/credits", StatusCode::OK).await;
+    assert_eq!(body["items"].as_array().unwrap().len(), 20);
+    assert!(body["next_cursor"].is_null(), "no empty trailing page");
+}
+
+#[sqlx::test(migrations = "../../migrations")]
+async fn story_10_2_ac1_cursor_past_last_row_is_empty_page_with_sources(pool: PgPool) {
+    let p = uuid(1);
+    product(&pool, p).await;
+    image(
+        &pool,
+        p,
+        0,
+        Some(("Openverse", "CC0", None, "https://example.org/a")),
+    )
+    .await
+    .unwrap();
+    let after = cursor(p, 0);
+    let body = get(
+        &pool,
+        "/credits",
+        &format!("/credits?cursor={after}"),
+        StatusCode::OK,
+    )
+    .await;
+    assert_eq!(
+        body,
+        json!({
+            "sources": [{"source": "Openverse", "license": "CC0"}],
+            "items": [],
+            "next_cursor": null,
+        })
+    );
+}
+
+#[sqlx::test(migrations = "../../migrations")]
+async fn story_10_2_ac1_cursor_sort_key_out_of_int4_range_is_validation_failed(pool: PgPool) {
+    for key in [i64::from(i32::MAX) + 1, i64::from(i32::MIN) - 1] {
+        let bad = cursor(uuid(1), key);
+        let body = get(
+            &pool,
+            "/credits",
+            &format!("/credits?cursor={bad}"),
+            StatusCode::BAD_REQUEST,
+        )
+        .await;
+        assert_eq!(body["code"], "validation_failed", "sort key {key}");
+        assert!(body["fields"]["cursor"].is_string());
+    }
+}
+
+#[sqlx::test(migrations = "../../migrations")]
+async fn story_10_2_ac1_image_reused_by_two_products_listed_once_per_product(pool: PgPool) {
+    let shared = (
+        "Openverse",
+        "CC BY-SA 4.0",
+        Some("Ana"),
+        "https://example.org/shared",
+    );
+    for n in [1, 2] {
+        product(&pool, uuid(n)).await;
+        image(&pool, uuid(n), 0, Some(shared)).await.unwrap();
+    }
+    let body = get(&pool, "/credits", "/credits", StatusCode::OK).await;
+    assert_eq!(
+        body["sources"],
+        json!([{"source": "Openverse", "license": "CC BY-SA 4.0"}]),
+        "sources are distinct pairs"
+    );
+    assert_eq!(urls(&body), vec![shared.3, shared.3]);
+    for item in body["items"].as_array().unwrap() {
+        assert_eq!(item["creator_name"], "Ana");
+        assert_eq!(item["license"], "CC BY-SA 4.0");
+    }
+}
+
+#[sqlx::test(migrations = "../../migrations")]
+async fn story_10_2_ac1_same_source_with_two_licences_is_two_source_entries(pool: PgPool) {
+    let p = uuid(1);
+    product(&pool, p).await;
+    image(
+        &pool,
+        p,
+        0,
+        Some(("Openverse", "CC0", None, "https://example.org/a")),
+    )
+    .await
+    .unwrap();
+    image(
+        &pool,
+        p,
+        1,
+        Some(("Openverse", "CC BY 4.0", None, "https://example.org/b")),
+    )
+    .await
+    .unwrap();
+    let body = get(&pool, "/credits", "/credits", StatusCode::OK).await;
+    // Order between the two licences follows the database collation (en_US vs C), so
+    // only membership is asserted here.
+    let sources: HashSet<String> = body["sources"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|s| format!("{}|{}", s["source"], s["license"]))
+        .collect();
+    assert_eq!(body["sources"].as_array().unwrap().len(), 2);
+    assert!(sources.contains("\"Openverse\"|\"CC0\""));
+    assert!(sources.contains("\"Openverse\"|\"CC BY 4.0\""));
+}
