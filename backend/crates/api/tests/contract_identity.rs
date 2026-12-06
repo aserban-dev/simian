@@ -1,5 +1,5 @@
-//! Story 4-1 AC-1 to AC-3: `/me`, the auth security schemes, the 401
-//! `Unauthenticated` response and `Retry-After` on 429 in
+//! Story 4-1 AC-1 and AC-2 (epics.md): `/me`, the auth security schemes, the
+//! 401 `Unauthenticated` response and `Retry-After` on 429 in
 //! `backend/openapi/simian.yaml`.
 
 use serde_json::Value;
@@ -163,7 +163,7 @@ fn ac2_me_401_names_both_auth_codes_with_examples() {
 }
 
 #[test]
-fn ac3_every_429_has_required_integer_retry_after() {
+fn ac2_every_429_has_required_integer_retry_after() {
     let doc = contract();
     let mut seen = 0;
     for (_, item) in doc["paths"].as_object().expect("paths") {
@@ -178,4 +178,65 @@ fn ac3_every_429_has_required_integer_retry_after() {
         }
     }
     assert!(seen >= 3);
+}
+
+#[test]
+fn ac1_me_patch_fields_are_typed_preferences() {
+    let doc = contract();
+    let props = &doc["components"]["schemas"]["MePatch"]["properties"];
+    assert_eq!(props["language"]["$ref"], "#/components/schemas/Language");
+    assert_eq!(props["currency"]["$ref"], "#/components/schemas/Currency");
+    assert_eq!(props["notifications_enabled"]["type"], "boolean");
+    let me = &doc["components"]["schemas"]["Me"]["properties"];
+    assert_eq!(me["language"]["$ref"], "#/components/schemas/Language");
+    assert_eq!(me["currency"]["$ref"], "#/components/schemas/Currency");
+    assert_eq!(me["notifications_enabled"]["type"], "boolean");
+}
+
+#[test]
+fn ac1_auth_schemes_apply_only_to_me_not_globally() {
+    let doc = contract();
+    assert!(doc.get("security").is_none(), "no global security");
+    for (path, item) in doc["paths"].as_object().expect("paths") {
+        for (method, op) in item.as_object().expect("item") {
+            if path != "/me" {
+                let public = match op.get("security") {
+                    None => true,
+                    Some(s) => s.as_array().is_some_and(Vec::is_empty),
+                };
+                assert!(public, "{method} {path} is public");
+            }
+        }
+    }
+}
+
+#[test]
+fn ac2_problem_code_enum_has_both_auth_codes() {
+    let doc = contract();
+    let codes: Vec<&str> = doc["components"]["schemas"]["ProblemCode"]["enum"]
+        .as_array()
+        .expect("enum")
+        .iter()
+        .filter_map(Value::as_str)
+        .collect();
+    assert!(codes.contains(&"unauthenticated"), "{codes:?}");
+    assert!(codes.contains(&"integrity_required"), "{codes:?}");
+    assert!(codes.contains(&"rate_limited"), "{codes:?}");
+}
+
+#[test]
+fn ac2_every_me_operation_has_401_and_429_with_retry_after() {
+    let doc = contract();
+    for method in ["get", "patch", "delete"] {
+        let responses = &me_op(&doc, method)["responses"];
+        assert_eq!(
+            responses["401"]["$ref"], "#/components/responses/Unauthenticated",
+            "{method}"
+        );
+        let r429 = resolve(&doc, &responses["429"]);
+        assert!(r429.is_object(), "{method} has 429");
+        let h = resolve(&doc, &r429["headers"]["Retry-After"]);
+        assert_eq!(h["required"], true, "{method}");
+        assert_eq!(h["schema"]["type"], "integer", "{method}");
+    }
 }

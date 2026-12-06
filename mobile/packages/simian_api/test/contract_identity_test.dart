@@ -1,4 +1,4 @@
-// Hand-written; kept by .openapi-generator-ignore. Covers story 4-1 AC-1..AC-4.
+// Hand-written; kept by .openapi-generator-ignore. Covers story 4-1 AC-1 and AC-2 (epics.md).
 import 'dart:convert';
 import 'dart:io';
 
@@ -70,5 +70,61 @@ void main() {
           code == 'unauthenticated' ? 'unauthenticated' : 'integrityRequired');
       expect(p.code, isNot(ProblemCode.unknownDefaultOpenApi));
     }
+  });
+
+  test('AC-1 getMe is GET and updateMe is PATCH with a MePatch body', () {
+    final source = File('lib/src/api/default_api.dart').readAsStringSync();
+    String op(String name) {
+      final start = source.indexOf('> $name(');
+      expect(start, isNonNegative, reason: '$name missing');
+      final end = source.indexOf('Future<', start + 1);
+      return source.substring(start, end < 0 ? source.length : end);
+    }
+
+    expect(op('getMe'), contains("method: r'GET'"));
+    expect(op('getMe'), contains("r'/me'"));
+    final update = op('updateMe');
+    expect(update, contains("method: r'PATCH'"));
+    expect(update, contains('MePatch'));
+    for (final name in ['getMe', 'updateMe', 'deleteMe']) {
+      expect(op(name), contains("'name': 'bearerAuth'"), reason: name);
+      expect(op(name), contains("'name': 'appCheck'"), reason: name);
+    }
+  });
+
+  test('AC-1 MePatch carries language, currency and notifications together',
+      () {
+    final json = <String, dynamic>{
+      'language': 'en',
+      'currency': 'EUR',
+      'notifications_enabled': true,
+    };
+    final patch = decode<MePatch>(json);
+    expect(patch.language, Language.en);
+    expect(patch.currency, Currency.EUR);
+    expect(patch.notificationsEnabled, isTrue);
+    expect(roundTrip(patch), json);
+  });
+
+  test('AC-1 the generated client has no Apple endpoint or model (AD-20)', () {
+    final files = Directory('lib')
+        .listSync(recursive: true)
+        .whereType<File>()
+        .where((f) => f.path.endsWith('.dart'));
+    for (final f in files) {
+      expect(f.path.toLowerCase(), isNot(contains('apple')));
+      expect(f.readAsStringSync().toLowerCase(), isNot(contains('apple')),
+          reason: f.path);
+    }
+  });
+
+  test('AC-2 rate_limited problem code decodes for 429', () {
+    final p = decode<Problem>({
+      'type': 'about:blank',
+      'title': 't',
+      'status': 429,
+      'code': 'rate_limited'
+    });
+    expect(p.code, ProblemCode.rateLimited);
   });
 }
