@@ -96,3 +96,9 @@ deferred: []
 | Manifest test misses `tools:replace` / resource-ref values / plugin-merged manifests | low | defer | needs a Gradle merged-manifest check once plugins exist |
 | Missing server key turns `reviews.write_enabled` off | false | reject | `ClientConfig` fields are required (contract test); missing means fail-closed by design |
 | Spec AC list lacks AC-3 line | false | reject | AC-3 is in the I/O matrix rows (cache) and epics; tests named AC-3 |
+
+## Auto Run Result
+
+Status: done
+
+Round 2: round 1 failed only because GitHub rejected the push of `story/2-6-mobile-integration-gate` with a generic `[remote rejected] (failed)` error. No code change was needed. The branch has no workflow files, no secret-like strings and no objects over 26 KB, and it uses the same author email as the pushed `story/2-3-outbound-client`, so the rejection looks transient on GitHub's side. Re-checked: `flutter test test/core/integrations` (36 passed) and `flutter analyze` (no issues).
