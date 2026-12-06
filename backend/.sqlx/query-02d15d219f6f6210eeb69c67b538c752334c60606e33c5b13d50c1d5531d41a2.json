@@ -1,0 +1,15 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "INSERT INTO system_blocks (system, reason_code) VALUES ($1, $2) ON CONFLICT (system) DO NOTHING",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Text",
+        "Text"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "02d15d219f6f6210eeb69c67b538c752334c60606e33c5b13d50c1d5531d41a2"
+}

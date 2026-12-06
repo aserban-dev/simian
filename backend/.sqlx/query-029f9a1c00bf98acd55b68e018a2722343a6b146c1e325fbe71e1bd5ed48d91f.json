@@ -1,0 +1,28 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT (SELECT reason_code FROM system_blocks WHERE system = $1) AS \"reason_code?\", (SELECT EXTRACT(EPOCH FROM (hold_until - now()))::float8 FROM system_holds WHERE system = $1) AS \"hold_secs?\"",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "reason_code?",
+        "type_info": "Text"
+      },
+      {
+        "ordinal": 1,
+        "name": "hold_secs?",
+        "type_info": "Float8"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Text"
+      ]
+    },
+    "nullable": [
+      true,
+      true
+    ]
+  },
+  "hash": "029f9a1c00bf98acd55b68e018a2722343a6b146c1e325fbe71e1bd5ed48d91f"
+}

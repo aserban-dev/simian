@@ -1,0 +1,26 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE system_holds SET announced_at = now() WHERE announced_at IS NULL AND long_hold AND hold_until > now() RETURNING system AS \"system!\", EXTRACT(EPOCH FROM hold_until)::bigint AS \"retry_at!\"",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "system!",
+        "type_info": "Text"
+      },
+      {
+        "ordinal": 1,
+        "name": "retry_at!",
+        "type_info": "Int8"
+      }
+    ],
+    "parameters": {
+      "Left": []
+    },
+    "nullable": [
+      false,
+      false
+    ]
+  },
+  "hash": "dc1bfec97816fc3b9cc7bbe79ab0e1e0e373aacca4d734b36fc2ad811f3227c0"
+}

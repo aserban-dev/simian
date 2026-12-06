@@ -6,7 +6,8 @@
 //! never follows a redirect, uses no proxy and a fixed `User-Agent`, and retries
 //! idempotent requests with full-jitter backoff that honours `Retry-After`.
 //!
-//! Holds, blocks, throttle events and rate limits are story 2-4.
+//! Holds, throttle events and blocks (story 2-4) live in the [`SystemState`] port, read
+//! from the database on every call. Rate limits are not built yet.
 
 pub mod policy;
 pub mod register;
@@ -24,7 +25,7 @@ use std::sync::Arc;
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
 use simian_domain::flags::Flags;
-use simian_domain::systems::System;
+use simian_domain::systems::{BlockReason, System, SystemState, should_block};
 use tracing::{debug, info, warn};
 
 pub use reqwest::Method;
@@ -49,6 +50,10 @@ pub enum OutboundError {
     Redirect,
     #[error("external system asked to wait longer than the in-line limit")]
     Throttled { retry_at: SystemTime },
+    #[error("external system blocked until the owner unblocks it")]
+    Blocked,
+    #[error("system state unavailable")]
+    StateUnavailable,
     #[error("connection to external system failed")]
     Connect,
     #[error("external system timed out")]
@@ -65,6 +70,8 @@ impl OutboundError {
             OutboundError::HostNotAllowed => "outbound_host_not_allowed",
             OutboundError::Redirect => "outbound_redirect",
             OutboundError::Throttled { .. } => "outbound_throttled",
+            OutboundError::Blocked => "outbound_blocked",
+            OutboundError::StateUnavailable => "outbound_state_unavailable",
             OutboundError::Connect => "outbound_connect",
             OutboundError::Timeout => "outbound_timeout",
             OutboundError::Transport => "outbound_transport",
@@ -259,6 +266,7 @@ pub struct OutboundClient<T: Transport = ReqwestTransport> {
     rows: Cow<'static, [Row]>,
     transport: T,
     switches: Arc<dyn Switches>,
+    state: Arc<dyn SystemState>,
     jitter: Jitter,
     clock: Clock,
 }
@@ -267,11 +275,15 @@ impl OutboundClient<ReqwestTransport> {
     /// The production client: the embedded register, the reqwest transport, random
     /// jitter and the system clock. There is no way to inject another register outside
     /// `#[cfg(test)]` code.
-    pub fn new(switches: Arc<dyn Switches>) -> Result<OutboundClient, OutboundError> {
+    pub fn new(
+        switches: Arc<dyn Switches>,
+        state: Arc<dyn SystemState>,
+    ) -> Result<OutboundClient, OutboundError> {
         Ok(OutboundClient {
             rows: Cow::Borrowed(register::embedded()),
             transport: ReqwestTransport::new()?,
             switches,
+            state,
             jitter: Arc::new(random_jitter),
             clock: Arc::new(SystemTime::now),
         })
@@ -284,6 +296,7 @@ impl<T: Transport> OutboundClient<T> {
         rows: Vec<Row>,
         transport: T,
         switches: Arc<dyn Switches>,
+        state: Arc<dyn SystemState>,
         jitter: Jitter,
         clock: Clock,
     ) -> OutboundClient<T> {
@@ -291,6 +304,7 @@ impl<T: Transport> OutboundClient<T> {
             rows: Cow::Owned(rows),
             transport,
             switches,
+            state,
             jitter,
             clock,
         }
@@ -316,13 +330,82 @@ impl<T: Transport> OutboundClient<T> {
         Ok(())
     }
 
+    /// Blocks `system` for `reason` and returns the error for the caller. A failed write
+    /// is logged; this call is refused either way.
+    async fn block(
+        &self,
+        system: System,
+        reason: BlockReason,
+        attempt: u32,
+        status: u16,
+    ) -> OutboundError {
+        let e = OutboundError::Blocked;
+        if self.state.block(system, reason).await.is_err() {
+            warn!(
+                event = "outbound_state_failed",
+                system = system.name(),
+                error_code = OutboundError::StateUnavailable.code()
+            );
+        }
+        warn!(
+            event = "outbound_blocked",
+            system = system.name(),
+            attempt,
+            status,
+            reason_code = reason.code(),
+            error_code = e.code()
+        );
+        e
+    }
+
+    fn state_unavailable(system: System) -> OutboundError {
+        let e = OutboundError::StateUnavailable;
+        warn!(
+            event = "outbound_refused",
+            system = system.name(),
+            error_code = e.code()
+        );
+        e
+    }
+
     /// Sends `req`, retrying as the rules allow. A non-redirect response, even an error
-    /// status, is `Ok` once no further attempt is made.
+    /// status, is `Ok` once no further attempt is made, except where a hold, a block or
+    /// the throttle rules turn it into an error (ADR 0043 items 6 and 8).
     pub async fn send(&self, req: OutboundRequest) -> Result<Response, OutboundError> {
         let system = req.system.name();
         if let Err(e) = self.check(&req) {
             warn!(event = "outbound_refused", system, error_code = e.code());
             return Err(e);
+        }
+        // Block and hold are read from the database on every call, uncached (fail closed).
+        let status = self
+            .state
+            .status(req.system)
+            .await
+            .map_err(|_| Self::state_unavailable(req.system))?;
+        if let Some(reason) = status.blocked {
+            let e = OutboundError::Blocked;
+            warn!(
+                event = "outbound_refused",
+                system,
+                reason_code = reason.code(),
+                error_code = e.code()
+            );
+            return Err(e);
+        }
+        if let Some(left) = status.hold_remaining {
+            if left > retry::MAX_INLINE_WAIT {
+                let retry_at = (self.clock)() + left;
+                let e = OutboundError::Throttled { retry_at };
+                warn!(
+                    event = "outbound_throttled",
+                    system,
+                    error_code = e.code(),
+                    retry_at = unix_secs(retry_at)
+                );
+                return Err(e);
+            }
+            tokio::time::sleep(left).await;
         }
         let retry_allowed = req.retry_allowed();
         let mut attempt: u32 = 1;
@@ -340,29 +423,86 @@ impl<T: Transport> OutboundClient<T> {
                     );
                     return Err(e);
                 }
-                Ok(resp) => {
-                    let retry_after = if matches!(resp.status, 429 | 503) {
-                        resp.headers
-                            .get(reqwest::header::RETRY_AFTER)
-                            .and_then(|v| v.to_str().ok())
-                            .and_then(|v| retry::parse_retry_after(v, (self.clock)()))
+                Ok(resp) if resp.status == 403 || resp.status == 451 => {
+                    let reason = if resp.status == 403 {
+                        BlockReason::Http403
                     } else {
-                        None
+                        BlockReason::Http451
                     };
-                    if let Some(ra) = retry_after.filter(|ra| *ra > retry::MAX_INLINE_WAIT) {
-                        let e = OutboundError::Throttled {
-                            retry_at: (self.clock)() + ra,
-                        };
+                    return Err(self.block(req.system, reason, attempt, resp.status).await);
+                }
+                Ok(resp) if resp.status == 401 && policy::credential_exchange(req.system) => {
+                    return Err(self
+                        .block(
+                            req.system,
+                            BlockReason::CredentialRejected,
+                            attempt,
+                            resp.status,
+                        )
+                        .await);
+                }
+                Ok(resp) if matches!(resp.status, 429 | 503) => {
+                    let retry_after = resp
+                        .headers
+                        .get(reqwest::header::RETRY_AFTER)
+                        .and_then(|v| v.to_str().ok())
+                        .and_then(|v| retry::parse_retry_after(v, (self.clock)()));
+                    let asked = retry::backoff(attempt, (self.jitter)())
+                        .max(retry_after.unwrap_or(Duration::ZERO));
+                    let left = self
+                        .state
+                        .hold(req.system, asked, asked > retry::MAX_INLINE_WAIT)
+                        .await
+                        .map_err(|_| Self::state_unavailable(req.system))?;
+                    let long = left > retry::MAX_INLINE_WAIT;
+                    let outlasted = !more;
+                    if long || (resp.status == 429 && outlasted) {
+                        let count = self
+                            .state
+                            .record_throttle_event(req.system)
+                            .await
+                            .map_err(|_| Self::state_unavailable(req.system))?;
+                        if should_block(count) {
+                            return Err(self
+                                .block(
+                                    req.system,
+                                    BlockReason::ThrottleRepeated,
+                                    attempt,
+                                    resp.status,
+                                )
+                                .await);
+                        }
+                        let retry_at = (self.clock)() + left;
+                        let e = OutboundError::Throttled { retry_at };
                         warn!(
                             event = "outbound_throttled",
                             system,
                             attempt,
                             status = resp.status,
                             error_code = e.code(),
-                            retry_at = unix_secs((self.clock)() + ra)
+                            retry_at = unix_secs(retry_at)
                         );
                         return Err(e);
                     }
+                    if outlasted {
+                        debug!(
+                            event = "outbound_response",
+                            system,
+                            attempt,
+                            status = resp.status
+                        );
+                        return Ok(resp);
+                    }
+                    info!(
+                        event = "outbound_retry",
+                        system,
+                        attempt,
+                        status = resp.status,
+                        retry_at = unix_secs((self.clock)() + left)
+                    );
+                    left
+                }
+                Ok(resp) => {
                     if !(more && retry::retryable(resp.status)) {
                         debug!(
                             event = "outbound_response",
@@ -372,8 +512,7 @@ impl<T: Transport> OutboundClient<T> {
                         );
                         return Ok(resp);
                     }
-                    let wait = retry::backoff(attempt, (self.jitter)())
-                        .max(retry_after.unwrap_or(Duration::ZERO));
+                    let wait = retry::backoff(attempt, (self.jitter)());
                     info!(
                         event = "outbound_retry",
                         system,

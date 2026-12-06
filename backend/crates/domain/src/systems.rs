@@ -3,6 +3,88 @@
 //! `systems.<name>.enabled` (AD-15). The dev-only sources exist only under the
 //! `dev-sources` cargo feature, which public builds never enable (ADR 0043 item 12).
 
+use std::future::Future;
+use std::pin::Pin;
+use std::time::Duration;
+
+/// Throttle events within this window are counted toward a block (ADR 0043 item 8).
+pub const THROTTLE_WINDOW: Duration = Duration::from_secs(10 * 60);
+/// The throttle event that reaches this count in the window blocks the system.
+pub const THROTTLE_LIMIT: u32 = 3;
+
+/// Whether `count` throttle events inside [`THROTTLE_WINDOW`] block the system.
+pub fn should_block(count: u32) -> bool {
+    count >= THROTTLE_LIMIT
+}
+
+/// Why a system is blocked; `code()` is the stored `reason_code`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum BlockReason {
+    ThrottleRepeated,
+    Http403,
+    Http451,
+    CredentialRejected,
+}
+
+impl BlockReason {
+    pub fn code(self) -> &'static str {
+        match self {
+            BlockReason::ThrottleRepeated => "throttle_repeated",
+            BlockReason::Http403 => "http_403",
+            BlockReason::Http451 => "http_451",
+            BlockReason::CredentialRejected => "credential_rejected",
+        }
+    }
+
+    pub fn parse(code: &str) -> Option<BlockReason> {
+        [
+            BlockReason::ThrottleRepeated,
+            BlockReason::Http403,
+            BlockReason::Http451,
+            BlockReason::CredentialRejected,
+        ]
+        .into_iter()
+        .find(|r| r.code() == code)
+    }
+}
+
+/// What the state store says about one system right now.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub struct SystemStatus {
+    pub blocked: Option<BlockReason>,
+    /// Time left on the hold; `None` when there is none or it has passed.
+    pub hold_remaining: Option<Duration>,
+}
+
+/// The state store could not be read or written.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, thiserror::Error)]
+#[error("system state unavailable")]
+pub struct StateError;
+
+pub type BoxFuture<'a, T> = Pin<Box<dyn Future<Output = T> + Send + 'a>>;
+
+/// Holds, throttle events and blocks, shared by every process (AD-19). Implemented by
+/// `simian_store::systems`; the outbound client reads it uncached on every call.
+pub trait SystemState: Send + Sync {
+    fn status(&self, system: System) -> BoxFuture<'_, Result<SystemStatus, StateError>>;
+
+    /// Sets the hold to `max(existing, now + wait)` and returns the time it has left.
+    /// `long` marks a request for more than the in-line wait.
+    fn hold(
+        &self,
+        system: System,
+        wait: Duration,
+        long: bool,
+    ) -> BoxFuture<'_, Result<Duration, StateError>>;
+
+    /// Records a throttle event; returns how many fall inside [`THROTTLE_WINDOW`],
+    /// this one included.
+    fn record_throttle_event(&self, system: System) -> BoxFuture<'_, Result<u32, StateError>>;
+
+    /// Blocks the system; an existing block keeps its first reason.
+    fn block(&self, system: System, reason: BlockReason) -> BoxFuture<'_, Result<(), StateError>>;
+}
+
 /// An external system the backend may call.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord)]
 pub enum System {
@@ -70,6 +152,11 @@ impl System {
         }
     }
 
+    /// The variant with this `name()`.
+    pub fn parse(name: &str) -> Option<System> {
+        System::ALL.iter().copied().find(|s| s.name() == name)
+    }
+
     /// The variant's kill-switch key.
     pub fn switch_key(self) -> String {
         format!("systems.{}.enabled", self.name())
@@ -105,6 +192,35 @@ mod tests {
         assert_eq!(seen.len(), System::ALL.len());
         let names: std::collections::BTreeSet<_> = System::ALL.iter().map(|s| s.name()).collect();
         assert_eq!(names.len(), System::ALL.len());
+    }
+
+    #[test]
+    fn story_2_4_ac2_parse_round_trips_names_and_rejects_unknown() {
+        for &s in System::ALL {
+            assert_eq!(System::parse(s.name()), Some(s));
+        }
+        assert_eq!(System::parse("nope"), None);
+        assert_eq!(System::parse(""), None);
+    }
+
+    #[test]
+    fn story_2_4_ac2_third_throttle_event_blocks() {
+        assert!(!should_block(THROTTLE_LIMIT - 1));
+        assert!(should_block(THROTTLE_LIMIT));
+        assert!(should_block(THROTTLE_LIMIT + 1));
+    }
+
+    #[test]
+    fn story_2_4_ac2_block_reason_codes_round_trip() {
+        for r in [
+            BlockReason::ThrottleRepeated,
+            BlockReason::Http403,
+            BlockReason::Http451,
+            BlockReason::CredentialRejected,
+        ] {
+            assert_eq!(BlockReason::parse(r.code()), Some(r));
+        }
+        assert_eq!(BlockReason::parse("other"), None);
     }
 
     #[cfg(feature = "dev-sources")]

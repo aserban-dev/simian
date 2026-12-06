@@ -8,6 +8,7 @@ use std::pin::Pin;
 use std::sync::Arc;
 use std::time::Duration;
 
+use simian_domain::alerts::AlertEvent;
 use simian_domain::jobs::{
     self, JobKind, Outcome, POLL_INTERVAL, STUCK_AFTER, THROTTLE_RETENTION, Transition,
 };
@@ -112,7 +113,7 @@ impl Runner {
             self.apply(job.id, &job.kind, job.attempts, transition)
                 .await;
         }
-        let deleted = simian_store::jobs::prune_throttle_events(
+        let deleted = simian_store::systems::prune_throttle_events(
             &self.pool,
             self.db_timeout,
             THROTTLE_RETENTION.as_secs_f64(),
@@ -122,6 +123,28 @@ impl Runner {
             stuck: stuck.len(),
             throttle_events_deleted: deleted,
         })
+    }
+
+    /// Logs each unannounced block and long hold once (S-5, ADR 0043 item 9). The
+    /// store marks them announced in the same statement, so replicas announce once.
+    pub async fn announce_once(&self) -> Result<usize, StoreError> {
+        let blocks = simian_store::systems::announce_blocks(&self.pool, self.db_timeout).await?;
+        for b in &blocks {
+            info!(
+                event = AlertEvent::ExternalSystemBlocked.name(),
+                system = b.system.as_str(),
+                reason_code = b.reason_code.as_str(),
+            );
+        }
+        let holds = simian_store::systems::announce_holds(&self.pool, self.db_timeout).await?;
+        for h in &holds {
+            info!(
+                event = AlertEvent::ExternalSystemThrottled.name(),
+                system = h.system.as_str(),
+                retry_at = h.retry_at,
+            );
+        }
+        Ok(blocks.len() + holds.len())
     }
 
     async fn apply(&self, id: i64, kind: &str, attempts: i32, transition: Transition) {
@@ -171,7 +194,7 @@ impl Runner {
     }
 }
 
-/// Spawns the poll loop: a run pass then a reaper pass every `POLL_INTERVAL`.
+/// Spawns the poll loop: a run pass, a reaper pass and an announce pass every `POLL_INTERVAL`.
 pub fn spawn(runner: Arc<Runner>) -> tokio::task::JoinHandle<()> {
     tokio::spawn(async move {
         let mut tick = tokio::time::interval(POLL_INTERVAL);
@@ -183,6 +206,9 @@ pub fn spawn(runner: Arc<Runner>) -> tokio::task::JoinHandle<()> {
             }
             if let Err(e) = runner.reap_once().await {
                 warn!(event = "job_reap_failed", error_code = e.code());
+            }
+            if let Err(e) = runner.announce_once().await {
+                warn!(event = "announce_failed", error_code = e.code());
             }
         }
     })

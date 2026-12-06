@@ -119,7 +119,11 @@ fn story_2_3_ac3_client_builder_applies_the_variant_timeouts() {
 
 #[tokio::test]
 async fn story_2_3_ac1_production_client_refuses_variants_without_an_approved_row() {
-    let c = OutboundClient::new(Arc::new(Flags::default())).unwrap();
+    let c = OutboundClient::new(
+        Arc::new(Flags::default()),
+        Arc::new(super::tests::FakeState::default()),
+    )
+    .unwrap();
     for &s in System::ALL {
         let approved = register::find(register::embedded(), s.name()).is_some_and(|r| r.approved());
         if approved {

@@ -2,13 +2,13 @@
 
 use std::time::Duration;
 
-// Declared per AD-1 so the dependency direction is fixed before code uses it.
-use simian_integrations as _;
+use simian_integrations::http::OutboundError;
 use simian_store::{PgPool, StoreError};
 
 pub mod config;
 pub mod fixture;
 pub mod flags;
+pub mod systems;
 
 /// Timeout of applying pending migrations, matching the API's startup bound.
 pub const MIGRATION_TIMEOUT: Duration = Duration::from_secs(300);
@@ -28,6 +28,16 @@ pub enum SeedError {
     Fixture(#[from] fixture::FixtureError),
     #[error(transparent)]
     Store(#[from] StoreError),
+    /// `systems unblock` named a system that does not exist.
+    #[error("unknown external system")]
+    SystemUnknown,
+    /// An outbound call was refused or throttled (ADR 0043 item 10). The seed makes no
+    /// outbound call yet; story 11-1 returns this.
+    #[error("outbound call to {system} failed: {error}")]
+    Outbound {
+        system: &'static str,
+        error: OutboundError,
+    },
 }
 
 impl SeedError {
@@ -35,6 +45,40 @@ impl SeedError {
         match self {
             SeedError::Fixture(e) => e.code(),
             SeedError::Store(e) => e.code(),
+            SeedError::SystemUnknown => "system_unknown",
+            SeedError::Outbound { error, .. } => error.code(),
+        }
+    }
+
+    /// The process exit code: 3 for a blocked, unapproved or throttled system, else 1.
+    pub fn exit_code(&self) -> u8 {
+        match self {
+            SeedError::Outbound {
+                error:
+                    OutboundError::Blocked
+                    | OutboundError::NotApproved
+                    | OutboundError::Throttled { .. },
+                ..
+            } => 3,
+            _ => 1,
+        }
+    }
+
+    /// The line printed on failure: the code, plus the system and `retry_at` (Unix
+    /// seconds) for an outbound error.
+    pub fn message(&self) -> String {
+        match self {
+            SeedError::Outbound { system, error } => {
+                let mut m = format!("error {} system={system}", error.code());
+                if let OutboundError::Throttled { retry_at } = error {
+                    let at = retry_at
+                        .duration_since(std::time::UNIX_EPOCH)
+                        .map_or(0, |d| d.as_secs());
+                    m.push_str(&format!(" retry_at={at}"));
+                }
+                m
+            }
+            other => format!("error {}", other.code()),
         }
     }
 }

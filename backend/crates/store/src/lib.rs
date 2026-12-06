@@ -9,6 +9,7 @@ use sqlx::postgres::PgPoolOptions;
 pub mod catalogue;
 pub mod flags;
 pub mod jobs;
+pub mod systems;
 
 pub use sqlx::PgPool;
 

@@ -1,17 +1,17 @@
 //! `simian-seed seed --fixture`: loads the committed fixture catalogue into the database
 //! named by `SIMIAN_DATABASE_URL`. `simian-seed flags set <key> <json-value>`: sets one
-//! kill switch or limit (AD-15). Prints only counts, keys and error codes (C-9).
+//! kill switch or limit (AD-15). `simian-seed systems unblock <system>`: clears a block (S-5). Prints only counts, keys and error codes (C-9).
 
 use std::process::ExitCode;
 
 use simian_seed::config::Config;
 
-const USAGE: &str =
-    "usage: simian-seed seed --fixture\n       simian-seed flags set <key> <json-value>";
+const USAGE: &str = "usage: simian-seed seed --fixture\n       simian-seed flags set <key> <json-value>\n       simian-seed systems unblock <system>";
 
 enum Command {
     Seed,
     FlagSet(String, serde_json::Value),
+    Unblock(String),
 }
 
 fn main() -> ExitCode {
@@ -27,6 +27,7 @@ fn main() -> ExitCode {
                 }
             }
         }
+        [a, b, name] if a == "systems" && b == "unblock" => Command::Unblock(name.clone()),
         _ => {
             eprintln!("{USAGE}");
             return ExitCode::from(2);
@@ -71,6 +72,26 @@ fn main() -> ExitCode {
                 Err(e) => {
                     eprintln!("simian-seed: error {}", e.code());
                     ExitCode::from(1)
+                }
+            }
+        }
+        Command::Unblock(name) => {
+            match runtime.block_on(simian_seed::systems::unblock(
+                &pool,
+                config.db_timeout,
+                &name,
+            )) {
+                Ok(true) => {
+                    println!("system unblocked {name}");
+                    ExitCode::SUCCESS
+                }
+                Ok(false) => {
+                    println!("system not blocked {name}");
+                    ExitCode::SUCCESS
+                }
+                Err(e) => {
+                    eprintln!("simian-seed: {}", e.message());
+                    ExitCode::from(e.exit_code())
                 }
             }
         }
