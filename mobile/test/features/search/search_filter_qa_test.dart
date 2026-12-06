@@ -4,6 +4,8 @@
 import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:simian/core/currency/currency.dart';
+import 'package:simian/core/currency/currency_preference.dart';
 import 'package:simian/core/store/cache_then_network.dart';
 import 'package:simian/features/search/data/recent_searches_repository.dart';
 import 'package:simian/features/search/ui/search_screen.dart';
@@ -299,5 +301,42 @@ void main() {
     expect(find.text('Nothing matched that search'), findsOneWidget);
     // The chip stays so the guest can widen the search.
     expect(find.byTooltip('Remove filter 4★ & up'), findsOneWidget);
+  });
+
+  testWidgets('AC-2 price range uses the guest-chosen currency, not EUR', (
+    tester,
+  ) async {
+    final adapter = FakeApiAdapter(defaultHandler);
+    final container = await pumpBrowseApp(
+      tester,
+      adapter: adapter,
+      size: tallPhone,
+    );
+    // The device region is ES (EUR); the guest overrides it (story 3-5).
+    expect(
+      await container
+          .read(currencyOverrideProvider.notifier)
+          .set(DisplayCurrency.usd),
+      isTrue,
+    );
+    await tester.pumpAndSettle();
+    await _openResults(tester, 'lamp');
+    await _openSheet(tester);
+
+    expect(find.text('Price (USD)'), findsOneWidget);
+    expect(find.textContaining('EUR'), findsNothing);
+    await tester.enterText(find.widgetWithText(TextField, 'Min'), '10');
+    await tester.enterText(find.widgetWithText(TextField, 'Max'), '50');
+    await tester.pumpAndSettle();
+    await _applySheet(tester);
+
+    final req = _products(adapter).last;
+    expect(req.queryParameters['currency'], 'USD');
+    expect(req.queryParameters['min_price_minor'], 1000);
+    expect(req.queryParameters['max_price_minor'], 5000);
+    // The chip shows the bounds as typed, in dollars, with no conversion.
+    expect(find.byType(InputChip), findsOneWidget);
+    expect(find.textContaining(r'$10.00'), findsOneWidget);
+    expect(find.textContaining(r'$50.00'), findsOneWidget);
   });
 }
