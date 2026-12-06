@@ -12,11 +12,11 @@ development_status:
   1-5-seed-fixture-catalogue: done
   1-6-mobile-browse: done
   1-7-brand-theme: done
-  epic-1-retrospective: optional
+  epic-1-retrospective: done
   epic-2: in-progress
   2-1-contract-config: done
-  2-2-flags-config: in-progress
-  2-3-outbound-client: backlog
+  2-2-flags-config: done
+  2-3-outbound-client: in-progress
   2-4-system-blocks-holds: backlog
   2-5-job-runner: done
   2-6-mobile-integration-gate: backlog
@@ -24,7 +24,7 @@ development_status:
   epic-3: in-progress
   3-1-contract-search: done
   3-2-search-api: backlog
-  3-3-currency-service: in-progress
+  3-3-currency-service: review
   3-4-mobile-search-filter: backlog
   3-5-language-currency-prefs: backlog
   3-6-offline-cache: done
@@ -43,7 +43,7 @@ development_status:
   4-9-mobile-app-check: backlog
   epic-4-retrospective: optional
   epic-5: in-progress
-  5-1-contract-orders: review
+  5-1-contract-orders: in-progress
   5-2-cart: backlog
   5-3-addresses-api: backlog
   5-4-mobile-addresses: backlog
@@ -81,8 +81,8 @@ development_status:
   10-4-tip-purchase-listener: backlog
   10-5-tip-sheet: backlog
   epic-10-retrospective: optional
-  epic-11: backlog
-  11-1-catalogue-generator: backlog
+  epic-11: in-progress
+  11-1-catalogue-generator: in-progress
   11-2-seeded-reviews: backlog
   11-3-image-pipeline: backlog
   11-4-seed-verify: backlog
