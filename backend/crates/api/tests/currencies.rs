@@ -18,6 +18,7 @@ fn state() -> AppState {
         pool: simian_store::connect("postgres://simian@127.0.0.1:1/simian", timeout)
             .expect("valid url"),
         db_timeout: timeout,
+        flags: Default::default(),
     }
 }
 
