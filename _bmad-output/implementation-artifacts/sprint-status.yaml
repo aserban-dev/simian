@@ -24,7 +24,7 @@ development_status:
   epic-3: in-progress
   3-1-contract-search: done
   3-2-search-api: backlog
-  3-3-currency-service: review
+  3-3-currency-service: in-progress
   3-4-mobile-search-filter: backlog
   3-5-language-currency-prefs: backlog
   3-6-offline-cache: done
@@ -76,8 +76,8 @@ development_status:
   epic-9-retrospective: optional
   epic-10: in-progress
   10-1-contract-credits: done
-  10-2-credits-api: in-progress
-  10-3-info-screens: backlog
+  10-2-credits-api: done
+  10-3-info-screens: in-progress
   10-4-tip-purchase-listener: done
   10-5-tip-sheet: backlog
   epic-10-retrospective: optional
