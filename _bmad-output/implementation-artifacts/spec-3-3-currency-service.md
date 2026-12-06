@@ -162,3 +162,9 @@ Status: done
 - Fixed CL-2 (C-7): `convert_unit` now returns `None` for `rate_ppm < 1` (so `convert_line` and `convert_total` do too), and Dart `convertUnitAt` throws `ArgumentError`, matching `filter_bounds_to_eur` and the contract minimum. Tests `ac4_rate_below_one_ppm_is_rejected` (Rust) and `AC-4 a rate below 1 ppm is rejected, not used` (Dart).
 - CL-1 (Dart overflow wraps), CL-3 (`RateSource` in `AppState`) and CL-5 (line-based lints) stay deferred as already recorded. CL-4 is for Aglaia (Knowledge Keeper) after the merge: drop `GET /currencies` from the pending list in `backend/CLAUDE.md` and add `domain::currency` / `rate_use_lint` and `mobile/lib/core/currency` notes.
 - Verified: `cargo fmt --all --check`, `cargo clippy -p simian-domain --all-targets -D warnings`, `cargo test -p simian-domain` (currency unit, `currency_qa`, `rate_use_lint`); `dart format`, `flutter analyze` (no issues), `flutter test test/core/currency` (21 passed).
+
+### Round 5 (ci_green)
+
+- The red check was again `api-client` (attempt 1 of CI run 47671363526 on head `f3e03393168b0e76d27fefa88cc7acbb377c0fc2`): `curl` got HTTP 429 from Maven Central while `tool/generate.sh` downloaded the generator jar. The `deploy-api` push run also shows failed on story branches ("workflow file issue"), but it is not a PR check and fails on `main` as well; it is out of scope for this story.
+- Attempt 2 of that run completed `success` (`api-client` and `ci` green).
+- To stop the flake recurring, `mobile/packages/simian_api/tool/generate.sh` now downloads with `curl --retry 5 --retry-max-time 180` (retries 408/429/5xx and honours `Retry-After`). It does not change the generated output.
