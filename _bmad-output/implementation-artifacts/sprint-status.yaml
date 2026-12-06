@@ -99,7 +99,7 @@ development_status:
   12-8-ansible-tls-keyvault: backlog
   epic-12-retrospective: optional
   epic-13: in-progress
-  13-1-store-listings: in-progress
+  13-1-store-listings: done
   13-2-privacy-declarations: done
   13-3-e2e-accessibility: backlog
   epic-13-retrospective: optional
