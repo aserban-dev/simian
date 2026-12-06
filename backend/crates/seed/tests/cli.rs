@@ -28,7 +28,7 @@ fn ac1_no_or_unknown_arguments_print_usage_and_exit_2() {
     ] {
         let out = run(args, &[]);
         assert_eq!(out.status.code(), Some(2), "args {args:?}");
-        assert!(stderr(&out).contains("usage: simian-seed seed --fixture"));
+        assert!(stderr(&out).contains("usage: simian-seed seed --fixture | --generate"));
     }
 }
 
@@ -107,4 +107,12 @@ fn story_2_2_ac1_flags_usage() {
         assert_eq!(out.status.code(), Some(2), "args {args:?}");
         assert!(stderr(&out).contains("simian-seed flags set <key> <json-value>"));
     }
+}
+
+#[test]
+fn story_11_1_generate_without_database_url_exits_1_naming_the_variable() {
+    let out = run(&["seed", "--generate"], &[]);
+    assert_eq!(out.status.code(), Some(1));
+    assert!(stderr(&out).contains("SIMIAN_DATABASE_URL"));
+    assert!(out.stdout.is_empty());
 }
