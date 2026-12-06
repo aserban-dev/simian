@@ -30,7 +30,7 @@ development_status:
   3-6-offline-cache: done
   3-7-errors-empty-states: done
   3-8-adaptive-layout: done
-  epic-3-retrospective: optional
+  epic-3-retrospective: done
   epic-4: in-progress
   4-1-contract-identity: done
   4-2-auth-extractor: backlog
