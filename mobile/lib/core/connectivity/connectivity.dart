@@ -33,6 +33,7 @@ class ConnectivityNotifier extends StateNotifier<NetworkStatus> {
   final Future<void> Function() probe;
   final Duration probeInterval;
   Timer? _timer;
+  bool _probing = false;
 
   void reportOnline() {
     _timer?.cancel();
@@ -43,7 +44,16 @@ class ConnectivityNotifier extends StateNotifier<NetworkStatus> {
   void reportOffline() {
     if (!mounted) return;
     state = NetworkStatus.offline;
-    _timer ??= Timer.periodic(probeInterval, (_) => probe());
+    _timer ??= Timer.periodic(probeInterval, (_) async {
+      // A slow probe is not overlapped by the next tick.
+      if (_probing) return;
+      _probing = true;
+      try {
+        await probe();
+      } finally {
+        _probing = false;
+      }
+    });
   }
 
   @override

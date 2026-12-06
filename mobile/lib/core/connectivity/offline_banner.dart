@@ -17,45 +17,49 @@ class OfflineBanner extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final offline = ref.watch(connectivityProvider) == NetworkStatus.offline;
-    if (!offline) return child;
     final palette = context.palette;
+    // The same Column wraps the child online and offline, so showing the
+    // strip never rebuilds the shell (tab and navigator state stay).
     return Column(
       children: [
-        Material(
-          key: const Key('offline-banner'),
-          color: palette.offlineBanner,
-          child: SafeArea(
-            bottom: false,
-            child: Padding(
-              padding: const EdgeInsets.symmetric(
-                horizontal: SimianSpacing.s4,
-                vertical: SimianSpacing.s2,
-              ),
-              child: Row(
-                children: [
-                  Icon(
-                    Icons.cloud_off_outlined,
-                    size: 18,
-                    color: palette.onOfflineBanner,
+        if (offline)
+          Semantics(
+            liveRegion: true,
+            child: Material(
+              key: const Key('offline-banner'),
+              color: palette.offlineBanner,
+              child: SafeArea(
+                bottom: false,
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: SimianSpacing.s4,
+                    vertical: SimianSpacing.s2,
                   ),
-                  const SizedBox(width: SimianSpacing.s2),
-                  Expanded(
-                    child: Text(
-                      AppLocalizations.of(context).offlineBanner,
-                      style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                  child: Row(
+                    children: [
+                      Icon(
+                        Icons.cloud_off_outlined,
+                        size: 18,
                         color: palette.onOfflineBanner,
                       ),
-                    ),
+                      const SizedBox(width: SimianSpacing.s2),
+                      Expanded(
+                        child: Text(
+                          AppLocalizations.of(context).offlineBanner,
+                          style: Theme.of(context).textTheme.bodySmall
+                              ?.copyWith(color: palette.onOfflineBanner),
+                        ),
+                      ),
+                    ],
                   ),
-                ],
+                ),
               ),
             ),
           ),
-        ),
         Expanded(
           child: MediaQuery.removePadding(
             context: context,
-            removeTop: true,
+            removeTop: offline,
             child: child,
           ),
         ),

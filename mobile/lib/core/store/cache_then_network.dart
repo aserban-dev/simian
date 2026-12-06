@@ -53,7 +53,10 @@ final cacheStoreProvider = Provider<CacheStore>(
 /// [force] is set; a fetched value is upserted and emitted.
 ///
 /// A failed fetch is swallowed when a cached value was emitted (offline shows
-/// what was saved earlier) and is the stream's error otherwise.
+/// what was saved earlier) and is the stream's error otherwise. A [force]d
+/// fetch always reports its failure, so a refresh can tell it failed. An
+/// entry dated in the future counts as expired, and a failed cache write
+/// does not hide a fetched value.
 Stream<T> cacheThenNetwork<T>({
   required CacheStore store,
   required String key,
@@ -76,15 +79,20 @@ Stream<T> cacheThenNetwork<T>({
     }
     if (hasCached) yield cached as T;
   }
-  final fresh = hasCached && now().difference(entry!.fetchedAt) < ttl && !force;
+  final age = hasCached ? now().difference(entry!.fetchedAt) : Duration.zero;
+  final fresh = hasCached && !age.isNegative && age < ttl && !force;
   if (fresh) return;
   final T value;
   try {
     value = await fetch();
   } catch (_) {
-    if (hasCached) return;
+    if (hasCached && !force) return;
     rethrow;
   }
-  await store.put(key, encode(value), now());
+  try {
+    await store.put(key, encode(value), now());
+  } catch (_) {
+    // The fetched value is still shown; the next read fetches again.
+  }
   yield value;
 }

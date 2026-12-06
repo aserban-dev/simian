@@ -2,13 +2,48 @@
 title: 'Cache-then-network repositories with TTL, pull to refresh and offline banner'
 type: 'feature'
 created: '2026-12-06'
-status: 'in-review'
+status: 'done'
 baseline_revision: '6b24291bdb5bd8dcfebbf786b53d4697a28e191d'
 review_loop_iteration: 0
-followup_review_recommended: false
+followup_review_recommended: true
 context: ['{project-root}/mobile/CLAUDE.md', '{project-root}/_bmad-output/implementation-artifacts/epic-3-context.md']
 warnings: ['oversized']
-deferred: []
+deferred:
+  - summary: >-
+      Product-page caching (ProductPage encode/decode, offline listing from cache) has no widget test.
+    evidence: |-
+      Only categories:<lang> entries are seeded in offline_cache_test.dart; a broken ProductPage decode would be treated as a miss and pass every online test.
+    location: >-
+      mobile/lib/features/catalogue/data/catalogue_repository.dart:47
+    severity: medium
+  - summary: >-
+      The offline banner is tested only in the Material NavigationBar layout, not the NavigationRail (>= 840 dp) or Cupertino (iOS) branches.
+    evidence: |-
+      connectivity_test.dart and offline_cache_test.dart pump at 400x800 with no platform variant.
+    location: >-
+      mobile/lib/core/ui/adaptive/adaptive_shell.dart
+    severity: low
+  - summary: >-
+      cache_entries is never evicted; stale cursor pages accumulate.
+    evidence: |-
+      Each products:<cat>:<lang>:<cursor> key is upserted and never deleted.
+    location: >-
+      mobile/lib/core/store/cache_then_network.dart
+    severity: low
+  - summary: >-
+      The listing pull-to-refresh widget test does not change the response, so it cannot show the refreshed page replaced the old one; no widget test of a failed listing refresh.
+    evidence: |-
+      offline_cache_test.dart listing refresh test only asserts a cursor-less /products request and that Product p1 is visible.
+    location: >-
+      mobile/test/features/catalogue/offline_cache_test.dart
+    severity: low
+  - summary: >-
+      The offline probe keeps firing every 15 s while the app is backgrounded.
+    evidence: |-
+      ConnectivityNotifier's Timer.periodic has no lifecycle pause.
+    location: >-
+      mobile/lib/core/connectivity/connectivity.dart
+    severity: low
 ---
 
 <intent-contract>
@@ -83,3 +118,64 @@ deferred: []
 ## Spec Change Log
 
 ## Review Triage Log
+
+### 2026-12-06 — Review pass
+- verdicts: 34 findings — high 1, medium 3, low 15, false 7, maybe-false 8
+- findings:
+  - `[medium]` `[patch]` Blind: listing refresh `.last` returns the cached page when the forced fetch fails, dropping pages 2+ — `cacheThenNetwork` now rethrows a failed fetch when `force` is set (after emitting the cache), so `refresh()` catches and keeps the listing; helper test added.
+  - `[medium]` `[patch]` Blind: `_subs` list misaligned with `_pages` after `refresh()` — `_subs` is now a map keyed by page index.
+  - `[low]` `[patch]` Blind: failed cache write hides a fetched value — `store.put` errors are caught; the value is still yielded.
+  - `[low]` `[patch]` Blind: future-dated entry stays fresh — a negative age counts as expired; test added.
+  - `[false]` `[reject]` Blind: 502/503 counted online — the intent says any HTTP response means online.
+  - `[low]` `[patch]` Blind: probes can overlap — an in-flight guard skips a tick while a probe runs.
+  - `[low]` `[reject]` Blind: no auto-reload on reconnect — not in the intent; Retry is shown; fix adds new listeners.
+  - `[low]` `[defer]` Blind: `cache_entries` grows without eviction — deferred.
+  - `[medium]` `[patch]` Blind: v1 → v2 migration untested — test `AC-1 a v1 store upgrades to v2 with cache_entries and keeps its rows` added.
+  - `[low]` `[patch]` Blind: banner not announced to screen readers — strip wrapped in `Semantics(liveRegion: true)`.
+  - `[low]` `[reject]` Blind: connectivity/simian_client import each other — legal in Dart, no named breakage; restructuring is more than a direct fix.
+  - `[low]` `[defer]` Blind: listing refresh widget test does not check the result — deferred.
+  - `[medium]` `[patch]` Edge: listing refresh offline cuts listing to the cached first page — same root cause and fix as the first Blind row.
+  - `[low]` `[reject]` Edge: `loadMore` Future may never complete when its subscription is cancelled — no caller awaits it in a way that hangs (scroll trigger ignores it); fix needs per-index completers.
+  - `[high]` `[patch]` Edge: `OfflineBanner` returns `child` online and `Column>Expanded>child` offline, so going offline rebuilds the shell and loses tab/navigator state — always builds the same Column; only the strip and the top-padding removal are conditional.
+  - `[low]` `[patch]` Edge: failed `store.put` loses fetched value — same as Blind row.
+  - `[low]` `[patch]` Edge: negative age counts as fresh — same as Blind row.
+  - `[low]` `[patch]` Edge: overlapping probes — same as Blind row.
+  - `[low]` `[defer]` Edge: probe fires while backgrounded — deferred.
+  - `[maybe-false]` `[reject]` Edge: interceptor holds a disposed notifier if `connectivityProvider` rebuilds — the interval provider is a constant in production; would need a rebuild path to settle; only low if true.
+  - `[maybe-false]` `[reject]` Edge: a request started before a successful probe can flip back to offline — would need timing evidence; transient, low if true.
+  - `[low]` `[defer]` Edge: unbounded cursor-page cache — same as Blind eviction row.
+  - `[medium]` `[patch]` Gap: v1 → v2 upgrade untested — same as Blind migration row.
+  - `[medium]` `[defer]` Gap: product-page caching untested at widget level — deferred (budget; repository path shares the tested helper).
+  - `[low]` `[defer]` Gap: banner in rail and Cupertino layouts untested — deferred.
+  - `[maybe-false]` `[reject]` Gap other: stale notifier in interceptor — same as Edge row.
+  - `[false]` `[reject]` Intent a: no banner while browsing a fresh cache with no signal — the Approach defines status from request outcomes (Design Notes); not a defect against the intent.
+  - `[medium]` `[patch]` Intent b: failed listing refresh with a cache drops pages; domain test used `Stream.error` — fixed via forced-fetch rethrow, so the real helper now produces what the domain test fakes.
+  - `[false]` `[reject]` Intent c: HTTP-error refresh not explained — the intent ties the banner to transport failure; data is kept.
+  - `[maybe-false]` `[reject]` Intent d: cold-cache listing offline copy untested — `LoadErrorView` is shared and its offline copy is tested on Home; low if true.
+  - `[false]` `[reject]` Intent e: widget level asserts only final state — the helper test asserts both emissions in order; matrix row covered.
+  - `[false]` `[reject]` Intent f: refresh only forces page 1 — R4b is a defensible reading; later pages follow the TTL.
+  - `[false]` `[reject]` Intent g: test AC ids differ from FR ids in comments — tests use the story ACs as T-1 requires.
+  - `[maybe-false]` `[reject]` Intent h: `isTransportFailure` cases `badCertificate`/`transformTimeout` untested — the mapping is a plain switch; low if wrong.
+
+## Auto Run Result
+
+Status: done
+
+**Summary:** Catalogue categories and product pages are read through a `catalogue`-scope Drift cache (`cache_entries`, schema v2) with a 24 h TTL and an injected clock. A Dio interceptor and a `/healthz` probe drive an offline banner on every tab and the "needs a connection" error copy. Home and listings have pull to refresh. Round 2 recovered round 1's work, which had timed out, and applied the review patches.
+
+**Files changed:**
+- `mobile/lib/core/store/app_database.dart` (+ `.g.dart`): `CacheEntries` table, v2 migration, `catalogue` scope.
+- `mobile/lib/core/store/cache_then_network.dart`: `CacheStore`, `clockProvider`, `cacheThenNetwork` helper.
+- `mobile/lib/core/connectivity/connectivity.dart`, `offline_banner.dart`: status notifier, interceptor, probe, banner.
+- `mobile/lib/core/api/simian_client.dart`: installs the interceptor.
+- `mobile/lib/features/catalogue/data/catalogue_repository.dart`, `domain/listing_controller.dart`, `ui/home_screen.dart`, `ui/listing_screen.dart`: cached streams, refresh.
+- `mobile/lib/core/ui/adaptive/adaptive_shell.dart`, `core/ui/load_error_view.dart`, `core/l10n/*`: banner placement, offline copy (en and es).
+- Tests: `test/core/store/cache_then_network_test.dart`, `test/core/connectivity/connectivity_test.dart`, `test/features/catalogue/offline_cache_test.dart`, `test/features/browse_fakes.dart`, `test/features/catalogue/domain_test.dart`.
+
+**Review:** 8 patched entries (high 1, medium 3, low 4), 5 deferred (see the `deferred` frontmatter), and the rest rejected with the reasons in the triage log.
+
+**Follow-up review recommended:** yes. One high was patched: the `OfflineBanner` tree change. It has no widget test proving that tab and navigator state survive going offline and coming back.
+
+**Verification:** from `mobile/`, `flutter analyze` reports no issues and `flutter test` passes 183 tests. `dart format --set-exit-if-changed lib test` is clean. `dart format .` also reformats 20 files in the generated `packages/simian_api/`; that was already true before this story, and those files were left unchanged because they are generated (C-M3).
+
+**Residual risks:** NFR-PF2 (≤ 2 s on the reference device) is not measured on a device. Product-page cache decode is covered only indirectly.

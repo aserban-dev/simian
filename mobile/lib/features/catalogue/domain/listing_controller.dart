@@ -39,7 +39,7 @@ class ListingController extends StateNotifier<ListingState> {
 
   final FetchProductPage _fetch;
   final _pages = <ProductPage>[];
-  final _subs = <StreamSubscription<ProductPage>>[];
+  final _subs = <int, StreamSubscription<ProductPage>>{};
 
   ListingState _stateFromPages({bool isLoading = false, Object? error}) {
     final seen = <String>{};
@@ -59,8 +59,9 @@ class ListingController extends StateNotifier<ListingState> {
   }
 
   void _cancelFrom(int index) {
-    while (_subs.length > index) {
-      _subs.removeLast().cancel();
+    final stale = _subs.keys.where((i) => i >= index).toList();
+    for (final i in stale) {
+      _subs.remove(i)!.cancel();
     }
   }
 
@@ -74,31 +75,29 @@ class ListingController extends StateNotifier<ListingState> {
     state = _stateFromPages(isLoading: true);
     final first = Completer<void>();
     _cancelFrom(index);
-    _subs.add(
-      _fetch(cursor).listen(
-        (page) {
-          if (!mounted) return;
-          if (index < _pages.length) {
-            _pages.removeRange(index, _pages.length);
-            _cancelFrom(index + 1);
-          }
-          if (index == _pages.length) {
-            _pages.add(page);
-            state = _stateFromPages();
-          }
-          if (!first.isCompleted) first.complete();
-        },
-        onError: (Object e) {
-          if (mounted && index >= _pages.length) {
-            _cancelFrom(index);
-            state = _stateFromPages(error: e);
-          }
-          if (!first.isCompleted) first.complete();
-        },
-        onDone: () {
-          if (!first.isCompleted) first.complete();
-        },
-      ),
+    _subs[index] = _fetch(cursor).listen(
+      (page) {
+        if (!mounted) return;
+        if (index < _pages.length) {
+          _pages.removeRange(index, _pages.length);
+          _cancelFrom(index + 1);
+        }
+        if (index == _pages.length) {
+          _pages.add(page);
+          state = _stateFromPages();
+        }
+        if (!first.isCompleted) first.complete();
+      },
+      onError: (Object e) {
+        if (mounted && index >= _pages.length) {
+          _cancelFrom(index);
+          state = _stateFromPages(error: e);
+        }
+        if (!first.isCompleted) first.complete();
+      },
+      onDone: () {
+        if (!first.isCompleted) first.complete();
+      },
     );
     return first.future;
   }
