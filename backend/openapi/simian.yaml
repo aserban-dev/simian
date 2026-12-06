@@ -198,7 +198,7 @@ components:
         request_id:
           type: string
           description: Present for internal errors.
-    Image:
+    CdnImage:
       type: object
       description: CDN paths of one image's 300 px and 1200 px WebP variants, never absolute URLs.
       required: [thumbnail_path, detail_path, alt_text]
@@ -220,7 +220,7 @@ components:
           type: string
         image:
           allOf:
-            - $ref: '#/components/schemas/Image'
+            - $ref: '#/components/schemas/CdnImage'
           nullable: true
           description: Null when the category has no image.
     Category:
@@ -234,7 +234,7 @@ components:
           type: string
         image:
           allOf:
-            - $ref: '#/components/schemas/Image'
+            - $ref: '#/components/schemas/CdnImage'
           nullable: true
           description: Null when the category has no image.
         children:
@@ -290,7 +290,7 @@ components:
           format: int32
         primary_image:
           allOf:
-            - $ref: '#/components/schemas/Image'
+            - $ref: '#/components/schemas/CdnImage'
           nullable: true
     ProductPage:
       type: object
@@ -345,4 +345,4 @@ components:
         images:
           type: array
           items:
-            $ref: '#/components/schemas/Image'
+            $ref: '#/components/schemas/CdnImage'

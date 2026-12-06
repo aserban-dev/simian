@@ -14,7 +14,7 @@ export 'package:simian_api/src/api/default_api.dart';
 
 export 'package:simian_api/src/model/category.dart';
 export 'package:simian_api/src/model/category_list.dart';
-export 'package:simian_api/src/model/image.dart';
+export 'package:simian_api/src/model/cdn_image.dart';
 export 'package:simian_api/src/model/problem.dart';
 export 'package:simian_api/src/model/problem_code.dart';
 export 'package:simian_api/src/model/product_detail.dart';

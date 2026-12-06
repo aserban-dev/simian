@@ -3,7 +3,7 @@
 //
 
 // ignore_for_file: unused_element
-import 'package:simian_api/src/model/image.dart';
+import 'package:simian_api/src/model/cdn_image.dart';
 import 'package:built_value/built_value.dart';
 import 'package:built_value/serializer.dart';
 
@@ -25,7 +25,7 @@ abstract class Subcategory implements Built<Subcategory, SubcategoryBuilder> {
 
   /// Null when the category has no image.
   @BuiltValueField(wireName: r'image')
-  Image? get image;
+  CdnImage? get image;
 
   Subcategory._();
 
@@ -63,7 +63,7 @@ class _$SubcategorySerializer implements PrimitiveSerializer<Subcategory> {
     yield r'image';
     yield object.image == null ? null : serializers.serialize(
       object.image,
-      specifiedType: const FullType.nullable(Image),
+      specifiedType: const FullType.nullable(CdnImage),
     );
   }
 
@@ -105,8 +105,8 @@ class _$SubcategorySerializer implements PrimitiveSerializer<Subcategory> {
         case r'image':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType.nullable(Image),
-          ) as Image?;
+            specifiedType: const FullType.nullable(CdnImage),
+          ) as CdnImage?;
           if (valueDes == null) continue;
           result.image.replace(valueDes);
           break;

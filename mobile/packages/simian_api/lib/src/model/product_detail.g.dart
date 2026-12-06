@@ -24,7 +24,7 @@ class _$ProductDetail extends ProductDetail {
   @override
   final int ratingCount;
   @override
-  final BuiltList<Image> images;
+  final BuiltList<CdnImage> images;
 
   factory _$ProductDetail([void Function(ProductDetailBuilder)? updates]) =>
       (ProductDetailBuilder()..update(updates))._build();
@@ -134,9 +134,10 @@ class ProductDetailBuilder
   int? get ratingCount => _$this._ratingCount;
   set ratingCount(int? ratingCount) => _$this._ratingCount = ratingCount;
 
-  ListBuilder<Image>? _images;
-  ListBuilder<Image> get images => _$this._images ??= ListBuilder<Image>();
-  set images(ListBuilder<Image>? images) => _$this._images = images;
+  ListBuilder<CdnImage>? _images;
+  ListBuilder<CdnImage> get images =>
+      _$this._images ??= ListBuilder<CdnImage>();
+  set images(ListBuilder<CdnImage>? images) => _$this._images = images;
 
   ProductDetailBuilder() {
     ProductDetail._defaults(this);

@@ -12,7 +12,7 @@ class _$Category extends Category {
   @override
   final String name;
   @override
-  final Image? image;
+  final CdnImage? image;
   @override
   final BuiltList<Subcategory> children;
 
@@ -75,9 +75,9 @@ class CategoryBuilder implements Builder<Category, CategoryBuilder> {
   String? get name => _$this._name;
   set name(String? name) => _$this._name = name;
 
-  ImageBuilder? _image;
-  ImageBuilder get image => _$this._image ??= ImageBuilder();
-  set image(ImageBuilder? image) => _$this._image = image;
+  CdnImageBuilder? _image;
+  CdnImageBuilder get image => _$this._image ??= CdnImageBuilder();
+  set image(CdnImageBuilder? image) => _$this._image = image;
 
   ListBuilder<Subcategory>? _children;
   ListBuilder<Subcategory> get children =>

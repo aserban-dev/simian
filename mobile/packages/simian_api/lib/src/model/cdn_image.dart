@@ -6,7 +6,7 @@
 import 'package:built_value/built_value.dart';
 import 'package:built_value/serializer.dart';
 
-part 'image.g.dart';
+part 'cdn_image.g.dart';
 
 /// CDN paths of one image's 300 px and 1200 px WebP variants, never absolute URLs.
 ///
@@ -15,7 +15,7 @@ part 'image.g.dart';
 /// * [detailPath] 
 /// * [altText] 
 @BuiltValue()
-abstract class Image implements Built<Image, ImageBuilder> {
+abstract class CdnImage implements Built<CdnImage, CdnImageBuilder> {
   @BuiltValueField(wireName: r'thumbnail_path')
   String get thumbnailPath;
 
@@ -25,27 +25,27 @@ abstract class Image implements Built<Image, ImageBuilder> {
   @BuiltValueField(wireName: r'alt_text')
   String get altText;
 
-  Image._();
+  CdnImage._();
 
-  factory Image([void updates(ImageBuilder b)]) = _$Image;
+  factory CdnImage([void updates(CdnImageBuilder b)]) = _$CdnImage;
 
   @BuiltValueHook(initializeBuilder: true)
-  static void _defaults(ImageBuilder b) => b;
+  static void _defaults(CdnImageBuilder b) => b;
 
   @BuiltValueSerializer(custom: true)
-  static Serializer<Image> get serializer => _$ImageSerializer();
+  static Serializer<CdnImage> get serializer => _$CdnImageSerializer();
 }
 
-class _$ImageSerializer implements PrimitiveSerializer<Image> {
+class _$CdnImageSerializer implements PrimitiveSerializer<CdnImage> {
   @override
-  final Iterable<Type> types = const [Image, _$Image];
+  final Iterable<Type> types = const [CdnImage, _$CdnImage];
 
   @override
-  final String wireName = r'Image';
+  final String wireName = r'CdnImage';
 
   Iterable<Object?> _serializeProperties(
     Serializers serializers,
-    Image object, {
+    CdnImage object, {
     FullType specifiedType = FullType.unspecified,
   }) sync* {
     yield r'thumbnail_path';
@@ -68,7 +68,7 @@ class _$ImageSerializer implements PrimitiveSerializer<Image> {
   @override
   Object serialize(
     Serializers serializers,
-    Image object, {
+    CdnImage object, {
     FullType specifiedType = FullType.unspecified,
   }) {
     return _serializeProperties(serializers, object, specifiedType: specifiedType).toList();
@@ -79,7 +79,7 @@ class _$ImageSerializer implements PrimitiveSerializer<Image> {
     Object serialized, {
     FullType specifiedType = FullType.unspecified,
     required List<Object?> serializedList,
-    required ImageBuilder result,
+    required CdnImageBuilder result,
     required List<Object?> unhandled,
   }) {
     for (var i = 0; i < serializedList.length; i += 2) {
@@ -116,12 +116,12 @@ class _$ImageSerializer implements PrimitiveSerializer<Image> {
   }
 
   @override
-  Image deserialize(
+  CdnImage deserialize(
     Serializers serializers,
     Object serialized, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    final result = ImageBuilder();
+    final result = CdnImageBuilder();
     final serializedList = (serialized as Iterable<Object?>).toList();
     final unhandled = <Object?>[];
     _deserializeProperties(

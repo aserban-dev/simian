@@ -1,4 +1,4 @@
-# simian_api.model.Image
+# simian_api.model.CdnImage
 
 ## Load the model package
 ```dart

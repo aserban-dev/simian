@@ -15,7 +15,7 @@ Name | Type | Description | Notes
 **discountPercentage** | **int** | Whole percent off; null when not discounted. | 
 **ratingAverage** | **double** | Average rating; null when rating_count is 0. | 
 **ratingCount** | **int** |  | 
-**primaryImage** | [**Image**](Image.md) |  | 
+**primaryImage** | [**CdnImage**](CdnImage.md) |  | 
 
 [[Back to Model list]](../README.md#documentation-for-models) [[Back to API list]](../README.md#documentation-for-api-endpoints) [[Back to README]](../README.md)
 

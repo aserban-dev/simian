@@ -16,7 +16,7 @@ Name | Type | Description | Notes
 **discountPercentage** | **int** |  | 
 **ratingAverage** | **double** |  | 
 **ratingCount** | **int** |  | 
-**images** | [**BuiltList&lt;Image&gt;**](Image.md) |  | 
+**images** | [**BuiltList&lt;CdnImage&gt;**](CdnImage.md) |  | 
 
 [[Back to Model list]](../README.md#documentation-for-models) [[Back to API list]](../README.md#documentation-for-api-endpoints) [[Back to README]](../README.md)
 

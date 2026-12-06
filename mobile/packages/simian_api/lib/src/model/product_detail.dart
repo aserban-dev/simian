@@ -4,7 +4,7 @@
 
 // ignore_for_file: unused_element
 import 'package:built_collection/built_collection.dart';
-import 'package:simian_api/src/model/image.dart';
+import 'package:simian_api/src/model/cdn_image.dart';
 import 'package:built_value/built_value.dart';
 import 'package:built_value/serializer.dart';
 
@@ -49,7 +49,7 @@ abstract class ProductDetail implements Built<ProductDetail, ProductDetailBuilde
   int get ratingCount;
 
   @BuiltValueField(wireName: r'images')
-  BuiltList<Image> get images;
+  BuiltList<CdnImage> get images;
 
   ProductDetail._();
 
@@ -117,7 +117,7 @@ class _$ProductDetailSerializer implements PrimitiveSerializer<ProductDetail> {
     yield r'images';
     yield serializers.serialize(
       object.images,
-      specifiedType: const FullType(BuiltList, [FullType(Image)]),
+      specifiedType: const FullType(BuiltList, [FullType(CdnImage)]),
     );
   }
 
@@ -204,8 +204,8 @@ class _$ProductDetailSerializer implements PrimitiveSerializer<ProductDetail> {
         case r'images':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(BuiltList, [FullType(Image)]),
-          ) as BuiltList<Image>;
+            specifiedType: const FullType(BuiltList, [FullType(CdnImage)]),
+          ) as BuiltList<CdnImage>;
           result.images.replace(valueDes);
           break;
         default:

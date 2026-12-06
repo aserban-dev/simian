@@ -22,7 +22,7 @@ class _$ProductSummary extends ProductSummary {
   @override
   final int ratingCount;
   @override
-  final Image? primaryImage;
+  final CdnImage? primaryImage;
 
   factory _$ProductSummary([void Function(ProductSummaryBuilder)? updates]) =>
       (ProductSummaryBuilder()..update(updates))._build();
@@ -124,9 +124,10 @@ class ProductSummaryBuilder
   int? get ratingCount => _$this._ratingCount;
   set ratingCount(int? ratingCount) => _$this._ratingCount = ratingCount;
 
-  ImageBuilder? _primaryImage;
-  ImageBuilder get primaryImage => _$this._primaryImage ??= ImageBuilder();
-  set primaryImage(ImageBuilder? primaryImage) =>
+  CdnImageBuilder? _primaryImage;
+  CdnImageBuilder get primaryImage =>
+      _$this._primaryImage ??= CdnImageBuilder();
+  set primaryImage(CdnImageBuilder? primaryImage) =>
       _$this._primaryImage = primaryImage;
 
   ProductSummaryBuilder() {

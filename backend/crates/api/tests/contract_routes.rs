@@ -9,7 +9,9 @@ use serde_json::Value;
 use simian_api::{AppState, ROUTES, app};
 use tower::ServiceExt;
 
-const METHODS: [&str; 5] = ["get", "put", "post", "delete", "patch"];
+const METHODS: [&str; 8] = [
+    "get", "put", "post", "delete", "patch", "head", "options", "trace",
+];
 
 fn contract() -> Value {
     let text = std::fs::read_to_string(concat!(
@@ -131,5 +133,22 @@ async fn ac4_every_route_is_matched_and_other_methods_are_405() {
                 "{other} {path}"
             );
         }
+    }
+}
+
+#[tokio::test]
+async fn ac4_pending_and_unknown_paths_are_404_from_the_router() {
+    let mut paths: Vec<String> = operations(&contract())
+        .into_iter()
+        .filter(|(_, _, pending)| *pending)
+        .map(|(_, p, _)| p.replace("{id}", "00000000-0000-0000-0000-000000000000"))
+        .collect();
+    paths.push("/not-in-the-contract".to_owned());
+    for path in paths {
+        let response = app(state())
+            .oneshot(Request::get(path.as_str()).body(Body::empty()).unwrap())
+            .await
+            .unwrap();
+        assert_eq!(response.status(), StatusCode::NOT_FOUND, "{path}");
     }
 }

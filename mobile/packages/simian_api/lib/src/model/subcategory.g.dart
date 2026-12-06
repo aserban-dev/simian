@@ -12,7 +12,7 @@ class _$Subcategory extends Subcategory {
   @override
   final String name;
   @override
-  final Image? image;
+  final CdnImage? image;
 
   factory _$Subcategory([void Function(SubcategoryBuilder)? updates]) =>
       (SubcategoryBuilder()..update(updates))._build();
@@ -66,9 +66,9 @@ class SubcategoryBuilder implements Builder<Subcategory, SubcategoryBuilder> {
   String? get name => _$this._name;
   set name(String? name) => _$this._name = name;
 
-  ImageBuilder? _image;
-  ImageBuilder get image => _$this._image ??= ImageBuilder();
-  set image(ImageBuilder? image) => _$this._image = image;
+  CdnImageBuilder? _image;
+  CdnImageBuilder get image => _$this._image ??= CdnImageBuilder();
+  set image(CdnImageBuilder? image) => _$this._image = image;
 
   SubcategoryBuilder() {
     Subcategory._defaults(this);

@@ -75,7 +75,7 @@ Class | Method | HTTP request | Description
 
  - [Category](doc/Category.md)
  - [CategoryList](doc/CategoryList.md)
- - [Image](doc/Image.md)
+ - [CdnImage](doc/CdnImage.md)
  - [Problem](doc/Problem.md)
  - [ProblemCode](doc/ProblemCode.md)
  - [ProductDetail](doc/ProductDetail.md)

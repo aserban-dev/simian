@@ -22,6 +22,8 @@ if [ ! -f "$jar" ] || ! verify; then
 fi
 
 cd "$pkg"
+# Start from a clean tree so files of removed schemas or operations do not linger.
+rm -rf lib doc
 java -jar "$jar" generate \
   -i "$spec" \
   -g dart-dio \

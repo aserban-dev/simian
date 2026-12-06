@@ -16,7 +16,7 @@ import 'package:simian_api/src/model/date.dart';
 
 import 'package:simian_api/src/model/category.dart';
 import 'package:simian_api/src/model/category_list.dart';
-import 'package:simian_api/src/model/image.dart';
+import 'package:simian_api/src/model/cdn_image.dart';
 import 'package:simian_api/src/model/problem.dart';
 import 'package:simian_api/src/model/problem_code.dart';
 import 'package:simian_api/src/model/product_detail.dart';
@@ -29,7 +29,7 @@ part 'serializers.g.dart';
 @SerializersFor([
   Category,
   CategoryList,
-  Image,
+  CdnImage,
   Problem,
   ProblemCode,
   ProductDetail,

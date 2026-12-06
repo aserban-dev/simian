@@ -2,8 +2,8 @@ README.md
 analysis_options.yaml
 doc/Category.md
 doc/CategoryList.md
+doc/CdnImage.md
 doc/DefaultApi.md
-doc/Image.md
 doc/Problem.md
 doc/ProblemCode.md
 doc/ProductDetail.md
@@ -22,8 +22,8 @@ lib/src/auth/oauth.dart
 lib/src/date_serializer.dart
 lib/src/model/category.dart
 lib/src/model/category_list.dart
+lib/src/model/cdn_image.dart
 lib/src/model/date.dart
-lib/src/model/image.dart
 lib/src/model/problem.dart
 lib/src/model/problem_code.dart
 lib/src/model/product_detail.dart

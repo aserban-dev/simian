@@ -10,7 +10,7 @@ Name | Type | Description | Notes
 ------------ | ------------- | ------------- | -------------
 **id** | **String** |  | 
 **name** | **String** |  | 
-**image** | [**Image**](Image.md) | Null when the category has no image. | 
+**image** | [**CdnImage**](CdnImage.md) | Null when the category has no image. | 
 **children** | [**BuiltList&lt;Subcategory&gt;**](Subcategory.md) |  | 
 
 [[Back to Model list]](../README.md#documentation-for-models) [[Back to API list]](../README.md#documentation-for-api-endpoints) [[Back to README]](../README.md)

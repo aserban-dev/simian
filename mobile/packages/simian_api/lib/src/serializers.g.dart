@@ -9,7 +9,7 @@ part of 'serializers.dart';
 Serializers _$serializers = (Serializers().toBuilder()
       ..add(Category.serializer)
       ..add(CategoryList.serializer)
-      ..add(Image.serializer)
+      ..add(CdnImage.serializer)
       ..add(Problem.serializer)
       ..add(ProblemCode.serializer)
       ..add(ProductDetail.serializer)
@@ -20,8 +20,8 @@ Serializers _$serializers = (Serializers().toBuilder()
           const FullType(BuiltList, const [const FullType(Category)]),
           () => ListBuilder<Category>())
       ..addBuilderFactory(
-          const FullType(BuiltList, const [const FullType(Image)]),
-          () => ListBuilder<Image>())
+          const FullType(BuiltList, const [const FullType(CdnImage)]),
+          () => ListBuilder<CdnImage>())
       ..addBuilderFactory(
           const FullType(BuiltList, const [const FullType(ProductSummary)]),
           () => ListBuilder<ProductSummary>())

@@ -1,12 +1,12 @@
 // GENERATED CODE - DO NOT MODIFY BY HAND
 
-part of 'image.dart';
+part of 'cdn_image.dart';
 
 // **************************************************************************
 // BuiltValueGenerator
 // **************************************************************************
 
-class _$Image extends Image {
+class _$CdnImage extends CdnImage {
   @override
   final String thumbnailPath;
   @override
@@ -14,25 +14,25 @@ class _$Image extends Image {
   @override
   final String altText;
 
-  factory _$Image([void Function(ImageBuilder)? updates]) =>
-      (ImageBuilder()..update(updates))._build();
+  factory _$CdnImage([void Function(CdnImageBuilder)? updates]) =>
+      (CdnImageBuilder()..update(updates))._build();
 
-  _$Image._(
+  _$CdnImage._(
       {required this.thumbnailPath,
       required this.detailPath,
       required this.altText})
       : super._();
   @override
-  Image rebuild(void Function(ImageBuilder) updates) =>
+  CdnImage rebuild(void Function(CdnImageBuilder) updates) =>
       (toBuilder()..update(updates)).build();
 
   @override
-  ImageBuilder toBuilder() => ImageBuilder()..replace(this);
+  CdnImageBuilder toBuilder() => CdnImageBuilder()..replace(this);
 
   @override
   bool operator ==(Object other) {
     if (identical(other, this)) return true;
-    return other is Image &&
+    return other is CdnImage &&
         thumbnailPath == other.thumbnailPath &&
         detailPath == other.detailPath &&
         altText == other.altText;
@@ -50,7 +50,7 @@ class _$Image extends Image {
 
   @override
   String toString() {
-    return (newBuiltValueToStringHelper(r'Image')
+    return (newBuiltValueToStringHelper(r'CdnImage')
           ..add('thumbnailPath', thumbnailPath)
           ..add('detailPath', detailPath)
           ..add('altText', altText))
@@ -58,8 +58,8 @@ class _$Image extends Image {
   }
 }
 
-class ImageBuilder implements Builder<Image, ImageBuilder> {
-  _$Image? _$v;
+class CdnImageBuilder implements Builder<CdnImage, CdnImageBuilder> {
+  _$CdnImage? _$v;
 
   String? _thumbnailPath;
   String? get thumbnailPath => _$this._thumbnailPath;
@@ -74,11 +74,11 @@ class ImageBuilder implements Builder<Image, ImageBuilder> {
   String? get altText => _$this._altText;
   set altText(String? altText) => _$this._altText = altText;
 
-  ImageBuilder() {
-    Image._defaults(this);
+  CdnImageBuilder() {
+    CdnImage._defaults(this);
   }
 
-  ImageBuilder get _$this {
+  CdnImageBuilder get _$this {
     final $v = _$v;
     if ($v != null) {
       _thumbnailPath = $v.thumbnailPath;
@@ -90,27 +90,27 @@ class ImageBuilder implements Builder<Image, ImageBuilder> {
   }
 
   @override
-  void replace(Image other) {
-    _$v = other as _$Image;
+  void replace(CdnImage other) {
+    _$v = other as _$CdnImage;
   }
 
   @override
-  void update(void Function(ImageBuilder)? updates) {
+  void update(void Function(CdnImageBuilder)? updates) {
     if (updates != null) updates(this);
   }
 
   @override
-  Image build() => _build();
+  CdnImage build() => _build();
 
-  _$Image _build() {
+  _$CdnImage _build() {
     final _$result = _$v ??
-        _$Image._(
+        _$CdnImage._(
           thumbnailPath: BuiltValueNullFieldError.checkNotNull(
-              thumbnailPath, r'Image', 'thumbnailPath'),
+              thumbnailPath, r'CdnImage', 'thumbnailPath'),
           detailPath: BuiltValueNullFieldError.checkNotNull(
-              detailPath, r'Image', 'detailPath'),
+              detailPath, r'CdnImage', 'detailPath'),
           altText: BuiltValueNullFieldError.checkNotNull(
-              altText, r'Image', 'altText'),
+              altText, r'CdnImage', 'altText'),
         );
     replace(_$result);
     return _$result;
