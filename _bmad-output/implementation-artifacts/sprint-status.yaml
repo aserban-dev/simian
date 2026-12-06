@@ -28,7 +28,7 @@ development_status:
   3-4-mobile-search-filter: backlog
   3-5-language-currency-prefs: backlog
   3-6-offline-cache: done
-  3-7-errors-empty-states: in-progress
+  3-7-errors-empty-states: done
   3-8-adaptive-layout: done
   epic-3-retrospective: optional
   epic-4: in-progress
@@ -43,7 +43,7 @@ development_status:
   4-9-mobile-app-check: backlog
   epic-4-retrospective: optional
   epic-5: in-progress
-  5-1-contract-orders: in-progress
+  5-1-contract-orders: review
   5-2-cart: backlog
   5-3-addresses-api: backlog
   5-4-mobile-addresses: backlog
@@ -55,13 +55,13 @@ development_status:
   6-2-mobile-orders: backlog
   6-3-map-tracking: backlog
   epic-6-retrospective: optional
-  epic-7: backlog
-  7-1-contract-devices: backlog
+  epic-7: in-progress
+  7-1-contract-devices: review
   7-2-push-backend: backlog
   7-3-mobile-push: backlog
   epic-7-retrospective: optional
-  epic-8: backlog
-  8-1-contract-wishlist-reviews: backlog
+  epic-8: in-progress
+  8-1-contract-wishlist-reviews: review
   8-2-wishlist-api: backlog
   8-3-mobile-profile-wishlist: backlog
   8-4-reviews-api: backlog
@@ -75,7 +75,7 @@ development_status:
   9-4-public-web-pages: done
   epic-9-retrospective: optional
   epic-10: in-progress
-  10-1-contract-credits: in-progress
+  10-1-contract-credits: review
   10-2-credits-api: backlog
   10-3-info-screens: backlog
   10-4-tip-purchase-listener: backlog
