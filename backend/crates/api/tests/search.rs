@@ -203,6 +203,48 @@ async fn ac2_usd_bounds_use_the_display_price(pool: PgPool) {
     )
     .await;
     assert_eq!(ids(&only_max), [uuid(12), uuid(11), uuid(10)]);
+    // An upper bound whose EUR conversion overflows means "no upper bound".
+    let huge = ok(
+        &pool,
+        "/products?max_price_minor=9223372036854775807&currency=GBP&sort=price_asc",
+    )
+    .await;
+    assert_eq!(ids(&huge).len(), 5);
+}
+
+#[sqlx::test(migrations = "../../migrations")]
+async fn ac2_display_filter_refetches_to_fill_pages(pool: PgPool) {
+    category(&pool, uuid(1), None).await;
+    // 10 products at 913 EUR (USD 1004, inside the widened SQL range but dropped by the
+    // display filter) sort first, so the first store fetch keeps only 11 of 21 rows.
+    let mut expected = Vec::new();
+    for n in 0..40u32 {
+        let price = if n < 10 { 913 } else { 914 + i64::from(n) };
+        product(
+            &pool,
+            uuid(200 + n),
+            uuid(1),
+            price,
+            None,
+            0,
+            "P",
+            "x",
+            None,
+        )
+        .await;
+        if n >= 10 {
+            expected.push(uuid(200 + n));
+        }
+    }
+    let base = "/products?min_price_minor=1005&currency=USD&sort=price_asc";
+    let first = ok(&pool, base).await;
+    assert_eq!(ids(&first).len(), 20);
+    let cursor = first["next_cursor"].as_str().unwrap().to_owned();
+    let second = ok(&pool, &format!("{base}&cursor={cursor}")).await;
+    assert!(second["next_cursor"].is_null());
+    let mut seen = ids(&first);
+    seen.extend(ids(&second));
+    assert_eq!(seen, expected);
 }
 
 #[sqlx::test(migrations = "../../migrations")]
@@ -229,6 +271,11 @@ async fn ac2_invalid_parameters_are_validation_failed(pool: PgPool) {
         ("/products?currency=JPY", "currency"),
         ("/products?q=%20%20", "q"),
         ("/products?category=nope", "category"),
+        ("/products?q=a%00b", "q"),
+        (
+            "/products?min_price_minor=9223372036854775807&currency=GBP",
+            "min_price_minor",
+        ),
     ] {
         bad(&pool, uri, field).await;
     }
@@ -305,6 +352,9 @@ async fn ac3_cursor_is_bound_to_its_query_and_garbage_is_rejected(pool: PgPool) 
         "sort=price_asc&lang=es",
         "sort=price_asc&min_rating=1",
         "sort=price_asc&max_price_minor=9&currency=USD",
+        "sort=price_asc&max_price_minor=9&currency=EUR",
+        "sort=price_asc&min_price_minor=0&currency=EUR",
+        "sort=price_asc&category=20000000-0000-4000-8000-000000000001",
     ] {
         bad(
             &pool,

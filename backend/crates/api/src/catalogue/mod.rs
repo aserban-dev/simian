@@ -152,7 +152,8 @@ pub async fn list_products(State(state): State<AppState>, params: Params) -> Res
     };
     let q = match params.get("q") {
         None => None,
-        Some(v) if v.trim().is_empty() || v.chars().count() > 200 => {
+        // PostgreSQL text cannot hold NUL, so reject it here rather than fail the query.
+        Some(v) if v.trim().is_empty() || v.contains('\0') || v.chars().count() > 200 => {
             return validation_failed("q", "invalid");
         }
         Some(v) => Some(v.clone()),

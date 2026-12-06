@@ -2,7 +2,7 @@
 title: 'Story 3-2: PostgreSQL full-text search, filters and stable sorts across pages'
 type: 'feature'
 created: '2026-12-06'
-status: 'in-progress'
+status: 'done'
 baseline_revision: '3eccf12f27c70208de193e44e5719a14a286a626'
 review_loop_iteration: 0
 followup_review_recommended: false
@@ -107,3 +107,53 @@ WHERE ($8::int8 IS NULL OR (r.sort_key, r.id) > ($8, $9::uuid)) ORDER BY r.sort_
 - `cd backend && cargo fmt --all --check && cargo clippy --workspace --all-targets -- -D warnings` -- expected: clean.
 - `cd backend && DATABASE_URL=postgres://postgres:pw@localhost:55432/postgres SQLX_OFFLINE=true cargo test --workspace --no-fail-fast` -- expected: all pass (a local `postgres:18` container named `simian-3-2-pg` is already running on port 55432).
 - Regenerate `.sqlx/` without sqlx-cli: create db `prep`, apply migrations (`for f in migrations/*.sql; do psql …/prep -f $f; done`), then `rm -rf .sqlx && SQLX_OFFLINE_DIR=$PWD/.sqlx DATABASE_URL=postgres://postgres:pw@localhost:55432/prep cargo check --workspace --all-targets` after `touch` on crates with queries (or `cargo clean -p simian-store -p simian-seed -p simian-api`), then build once with `SQLX_OFFLINE=true` to confirm.
+
+## Spec Change Log
+
+- 2026-12-06 (round 2): migration 0007 uses `DEFAULT clock_timestamp()` and backfills existing rows with `now() - sort_order seconds`, instead of `DEFAULT now()` (review finding: one-transaction seed gave every product the same `created_at`, collapsing `newest` to UUID order). KEEP: single store query, negated-key keyset, 48-char fingerprinted cursor, display-price re-filter loop.
+
+## Review Triage Log
+
+### 2026-12-06 — Review pass
+- verdicts: 24 findings — high 0, medium 2, low 11, false 4, maybe-false 0 (7 intent-excluded rejects counted as low/false below)
+- findings:
+  - `[medium]` `[patch]` blind: `newest` collapses on seeded data (`DEFAULT now()` per transaction) — migration now `DEFAULT clock_timestamp()` + backfill by `sort_order`.
+  - `[low]` `[reject]` blind: category listing no longer uses curated `sort_order` — contract (story 3-1) sets default `newest`; backfill keeps sort_order order for existing rows.
+  - `[low]` `[defer]` blind: indexes cannot serve the computed `CASE` sort key — AC-4 p95 holds on 5,000 rows; recorded in Residual risks.
+  - `[low]` `[reject]` blind: display-filter loop has no round cap — only rows within one minor unit of a bound are dropped (ADR 0030 widening), so rounds are bounded by products at two exact prices; a cap adds a branch.
+  - `[false]` `[reject]` blind: rating filter ignores `rating_count` — 0003 CHECK `(rating_count = 0) = (rating_average IS NULL)` makes it impossible.
+  - `[low]` `[reject]` blind: `q` matches English row even when es row exists — intent matrix: "en-row match also counts".
+  - `[low]` `[reject]` blind: fingerprint over raw text — clients reuse the same query string; differently spelled equal queries only get a 400.
+  - `[low]` `[reject]` blind: `filter_bounds_to_eur` called with dummy 0 — helper has no min<=max check (tests pass); spec Design Notes prescribe per-bound use.
+  - `[low]` `[patch]` blind: test gaps (multi-round loop, paging under price filter, overflow) — added `ac2_display_filter_refetches_to_fill_pages` and overflow cases.
+  - `[low]` `[defer]` blind: AC-4 timing test flake risk on shared CI — recorded in Residual risks.
+  - `[low]` `[reject]` blind: 32-char cursors now 400 — intent matrix requires rejecting legacy cursors.
+  - `[low]` `[patch]` edge: NUL in `q` → 503 — `q` containing `\0` is now 400 field `q`; test added.
+  - `[false]` `[reject]` edge: GBP min overflow → 400 instead of empty — spec Design Notes define 400; test added.
+  - `[low]` `[reject]` edge: no loop round cap — same as above.
+  - `[medium]` `[patch]` edge: seed `created_at` identical — same root cause as first row.
+  - `[false]` `[reject]` edge: rate change between pages — rates are a static compiled source (`currencies::rate_source`).
+  - `[low]` `[reject]` edge: mobile order change / cached cursors — intent (contract default `newest`, legacy cursor rejection).
+  - `[low]` `[patch]` gap: refetch loop never run twice — new test with 10 dropped rows in the first fetch, paged with `next_cursor`.
+  - `[low]` `[patch]` gap: cursor reuse with changed `category`/`min_price_minor`/`currency` untested — three cases added.
+  - `[low]` `[patch]` gap: overflow branches untested — min overflow 400 and max overflow "no bound" tests added.
+  - `[false]` `[reject]` gap-other: default listing UUID order on seed — fixed by the migration patch (duplicate).
+  - `[low]` `[reject]` intent: default order change for mobile — intent/contract.
+  - `[low]` `[reject]` intent: category scope widened to all descendants — intent requires descendants.
+  - `[low]` `[defer]` intent: AC-4 measured on one query shape — Residual risks.
+
+## Auto Run Result
+
+Status: done
+
+- **Change:** `GET /products` now serves story 3-1's search contract: FTS over `product_translations.tsv` (English row + requested language), optional `category` with all descendants, display-currency price bounds (widened to EUR in SQL, re-filtered on `convert_unit` display price), `min_rating`, sorts `price_asc`/`price_desc`/`rating`/`newest` (default) with `id` tie-break over one ascending keyset, and a 48-char cursor bound to the query by an FNV-1a fingerprint.
+- **Files:**
+  - `backend/migrations/0007_products_created_at.sql` — `products.created_at` (`clock_timestamp()` default, backfill), created-at and price indexes.
+  - `backend/crates/store/src/catalogue/mod.rs` — `ProductSort`, `ProductQuery`, `search_products` (replaces `list_products`); `ProductSummaryRow.sort_key`.
+  - `backend/crates/api/src/catalogue/mod.rs` — parameter validation, EUR bounds, fingerprinted cursor, display-filter page loop.
+  - `backend/crates/api/tests/search.rs` — AC-1..AC-4 tests (8), all contract-validated.
+  - `backend/crates/api/tests/catalogue.rs` — explicit `created_at`; `/products` without category is valid now.
+  - `backend/.sqlx/` — new search query, stale list query removed.
+- **Review:** 6 patches applied (1 medium, 5 low), 3 deferred (low), 15 rejected with reasons above. Follow-up review: false (one medium patched).
+- **Verification:** `cargo fmt --all --check`, `cargo clippy --workspace --all-targets -- -D warnings` clean; `DATABASE_URL=… SQLX_OFFLINE=true cargo test --workspace --no-fail-fast` all green against local postgres (container `postgres:18`, not 16).
+- **Residual risks:** the computed `CASE` sort key cannot use an index, so every page sorts the filtered set (fine at 2,304–5,000 rows); AC-4 is a timing test that may flake on a slow CI runner; mobile cached 32-char cursors from before deploy get 400 once; `backend/CLAUDE.md` catalogue section (listing order, `list_products`, the "server behind the contract" pitfall) needs Aglaia (Knowledge Keeper) to update it.
