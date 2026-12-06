@@ -7,14 +7,14 @@ development_status:
   epic-1: in-progress
   1-1-backend-scaffold: done
   1-2-mobile-scaffold: done
-  1-3-contract-catalogue: review
-  1-4-catalogue-api: backlog
+  1-3-contract-catalogue: done
+  1-4-catalogue-api: in-progress
   1-5-seed-fixture-catalogue: backlog
-  1-6-mobile-browse: backlog
+  1-6-mobile-browse: in-progress
   1-7-brand-theme: done
   epic-1-retrospective: optional
   epic-2: in-progress
-  2-1-contract-config: backlog
+  2-1-contract-config: in-progress
   2-2-flags-config: backlog
   2-3-outbound-client: backlog
   2-4-system-blocks-holds: backlog

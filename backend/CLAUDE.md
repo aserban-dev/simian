@@ -33,6 +33,15 @@ Rust Cargo workspace for the simian API (axum, tokio, sqlx/PostgreSQL, tracing).
 - Migrations: `migrations/NNNN_snake_name.sql`, forward-only (no `.down.sql`/`.up.sql`), numbers unique and increasing. The API applies pending ones at startup through `simian_store::MIGRATOR` with advisory locking on; a migration failure exits non-zero. Seeding is never a migration.
 - Tests are named with the AC id they cover (T-1); no sleeps or wall-clock assertions (T-5).
 
+## API contract (story 1-3, C-B3, ADR 0029, ADR 0037)
+
+- `openapi/simian.yaml` (OpenAPI 3.0.3, hand-written) is the only contract. Change it first, then regenerate the Dart client (`mobile/packages/simian_api/`, see `mobile/CLAUDE.md`) and change the server in the same PR.
+- The router is built from one table, `ROUTES` (method + path template) in `crates/api/src/lib.rs`. A new route goes into `ROUTES`, never straight onto the `Router`.
+- `crates/api/tests/contract_routes.rs` (no database needed: `cargo test -p simian-api --test contract_routes`) checks that the YAML's path/method set, minus pending operations, equals `ROUTES`; that pending operations are absent from `ROUTES` and return 404; and that other methods on a served path return 405.
+- An operation the server does not serve yet carries `x-simian-pending: <story key>` (now: the three catalogue GETs, `1-4-catalogue-api`). The story that serves it must remove the marker, or `contract_routes` fails. Never add a stub handler to make a pending operation pass.
+- Errors are `application/problem+json` with `Problem` and the closed `ProblemCode` enum (AD-12); a new code is added to the YAML enum and regenerated.
+- Not yet done: response-schema validation in integration tests (C-B3) starts with story 1-4, and the contract has no value bounds yet (prices ≥ 0, discount 1–99, rating 0–5, page size, `Retry-After` on 429); story 1-4 adds them.
+
 ## Jobs runner (story 2-5, AD-7, ADR 0032)
 
 | Layer | Path | Holds |

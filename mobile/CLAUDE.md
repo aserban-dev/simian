@@ -19,7 +19,7 @@ Replace `dev` with `staging` or `prod`. The flavor and the config file must name
 ## Known pitfalls
 
 - Always pass `--flavor`. The base iOS `Debug`/`Release`/`Profile` configurations and the `Runner` scheme are unflavored and use the prod bundle id; a build without a flavor has an empty display name and fails at startup.
-- Release builds of every flavor still use the debug signing config, and only the debug and profile Android manifests declare `INTERNET`. Both are deferred to later stories (1-3/1-6 and a release story).
+- Release builds of every flavor still use the debug signing config, and only the debug and profile Android manifests declare `INTERNET`. Both are deferred to later stories (1-6 and a release story).
 - Only the `dev` flavor has been built on each platform; `staging` and `prod` builds are not yet verified.
 - No gate or CI runs `flutter analyze` or `flutter test` yet. Run them yourself before you push.
 - The Android adaptive and notification icon XML (story 13-1) has not been through a Gradle or Flutter build yet. `ic_stat_simian` is not yet referenced by `AndroidManifest.xml`; the push-notification story must add the FCM `default_notification_icon` meta-data. The adaptive icon has no monochrome (themed) layer.
@@ -50,4 +50,14 @@ Replace `dev` with `staging` or `prod`. The flavor and the config file must name
 - Only `lib/core/store` defines Drift tables. Each table belongs to the `catalogue` or `user` scope in `AppDatabase.tableScopes`; `clearScope(StoreScope.user)` leaves the catalogue intact.
 - Every user-facing string comes from `AppLocalizations` (`app_en.arb` is the template, `app_es.arb` Spanish, English fallback). A test fails on a string literal passed to `Text` or a user-facing named parameter.
 - Generated files (`*.g.dart`, `lib/core/l10n/app_localizations*.dart`) are committed and never edited by hand.
+
+## Generated API client (`packages/simian_api/`, story 1-3, C-M3, ADR 0029)
+
+- A Dart package generated from `backend/openapi/simian.yaml` by `openapi-generator-cli` 7.17.0 (`dart-dio`, `built_value`, `enumUnknownDefaultCase=true`). Never edit `lib/`, `doc/`, `README.md`, `pubspec.yaml` or `analysis_options.yaml` by hand.
+- Regenerate after any contract change: `./tool/generate.sh` (from `mobile/packages/simian_api/`). It needs `java`, `curl`, `shasum` and `dart`, downloads the checksum-verified jar from Maven Central into the ignored `tool/.cache/` on first use, deletes `lib/` and `doc/`, generates and runs `build_runner`. Then `git status --porcelain .` must be empty for an unchanged contract (AC-3).
+- `.openapi-generator-ignore` keeps `tool/` and `test/contract_round_trip_test.dart` from being overwritten.
+- Test: `dart test` (from `mobile/packages/simian_api/`). It covers nullable and enum round-trips and maps an unknown `ProblemCode` to the unknown-default case instead of throwing (AD-12).
+- Image schema is `CdnImage` (not `Image`, which would clash with Flutter's widget).
+- The app does not depend on the package yet; story 1-6 wires it into `lib/core/api`.
+- Pitfall: no gate or CI runs `generate.sh` or `dart test` here, so nothing checks that the committed client matches the YAML. Re-run both yourself after a contract change. `dart analyze` reports 2 warnings in generated code (an unused import); leave them.
 - Tests are named with the acceptance criterion ids they cover.
