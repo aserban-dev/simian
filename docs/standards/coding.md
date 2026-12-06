@@ -42,8 +42,8 @@ Decided at stage 4 (ADRs 0027–0046, architecture spine `_bmad-output/planning-
 
 ### Terraform (`terraform/`) — `C-T*`
 
-- **C-T1** Check command, from each `terraform/envs/<env>/`: `terraform fmt -check -recursive`, `terraform validate`, then `terraform plan` (I-2). `tflint` runs in CI.
-- **C-T2** Reusable resources live in `terraform/modules/`, and each environment is one root in `terraform/envs/<env>/`. Provider versions are pinned in `.terraform.lock.hcl`.
+- **C-T1** Check command, from `terraform/bootstrap/` and `terraform/envs/prod/`: `terraform fmt -check -recursive`, `terraform validate`, then `terraform plan` (I-2). `tflint` runs in CI.
+- **C-T2** Reusable resources live in `terraform/modules/`. The roots are `terraform/bootstrap/` and `terraform/envs/prod/` (ADR 0048). Shared Creative Sounds resources are `data` sources only. Provider versions are pinned in `.terraform.lock.hcl`.
 
 ### Ansible (`ansible/`) — `C-A*`
 

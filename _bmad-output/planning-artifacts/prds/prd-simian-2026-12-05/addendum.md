@@ -10,7 +10,7 @@ The PRD states capabilities. This file holds the technical "how" the spec alread
 
 ## Stack given by the spec (§2) — for Loredan (Architect) to confirm in ADRs
 
-- Mobile: Flutter (latest stable), flavors `ios` and `android`, environments `dev`/`staging`/`prod` (§2.1). Local stores: Drift or Hive (§11.2). Images: `cached_network_image` or equivalent (§5.3). Tips: Flutter `in_app_purchase` over StoreKit 2 and Play Billing (§2).
+- Mobile: Flutter (latest stable), flavors `ios` and `android`, environments `dev` (local backend) and `prod` (spec v0.7 §2.1). Local stores: Drift or Hive (§11.2). Images: `cached_network_image` or equivalent (§5.3). Tips: Flutter `in_app_purchase` over StoreKit 2 and Play Billing (§2).
 - Backend: Rust stable; proposed `axum` + `tokio`, `sqlx`, `jsonwebtoken`, `tracing`. Seed CLI `simian-seed` in the same Cargo workspace (§16.1).
 - Data: PostgreSQL; search with `tsvector` (§4.2).
 - Images: Cloudflare R2 public URLs (§5); signed URLs are the later upgrade path (§5.2).

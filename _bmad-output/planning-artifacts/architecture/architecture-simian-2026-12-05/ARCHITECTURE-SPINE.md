@@ -61,7 +61,7 @@ Arrows are the only allowed dependency directions. `domain` depends on no other 
 
 - **Binds:** all
 - **Prevents:** a second language, framework or top-level layout appearing in one part.
-- **Rule:** Mobile is Flutter (stable channel) with flavors `ios`/`android` × `dev`/`staging`/`prod`. Backend and `simian-seed` are Rust stable in one Cargo workspace (axum, tokio, sqlx, tracing). Data is PostgreSQL. Infrastructure is Terraform (Azure) plus Ansible (day 2). Top level is `mobile/`, `backend/`, `terraform/`, `ansible/`, each with its own `CLAUDE.md`, plus `web/` (static public pages, plain HTML and CSS, documented in `web/README.md`; added by story 9-4).
+- **Rule:** Mobile is Flutter (stable channel) with flavors `ios`/`android` × `dev`/`prod` (`dev` points at a local backend). Backend and `simian-seed` are Rust stable in one Cargo workspace (axum, tokio, sqlx, tracing). Data is PostgreSQL. Infrastructure is Terraform (Azure) plus Ansible (day 2). Top level is `mobile/`, `backend/`, `terraform/`, `ansible/`, each with its own `CLAUDE.md`, plus `web/` (static public pages, plain HTML and CSS, documented in `web/README.md`; added by story 9-4).
 
 ### AD-2 — Backend is a hexagonal modular monolith (ADR 0028)
 
@@ -178,11 +178,11 @@ Arrows are the only allowed dependency directions. `domain` depends on no other 
 
   Every variant has a required, finite connect and request timeout (`Duration`, not `Option`). Retries cover connection errors, 408, 429 and 5xx, for idempotent requests only. They use exponential backoff with full jitter (base 500 ms, cap 30 s, 4 attempts). On 429 or 503 `Retry-After` is always honoured: the wait is the larger of `Retry-After` and the backoff. **Per-system hold:** every 429 or 503, on any request (idempotent or not; job, request path or seed), upserts `system_holds(system, hold_until)` to `max(hold_until, now + max(Retry-After, backoff))`, so no replica, job, request-path call (geocoding, JWKS) or seed run calls the system before it expires. Holds up to 60 s are waited in line by the call that got them; longer ones return `Throttled { retry_at }` at once. On `Throttled`, jobs go back to `pending` at `retry_at`; request-path features degrade as when switched off (address saves without coordinates; otherwise 503 `unavailable` with `Retry-After`; JWKS keeps its cached keys while their `Cache-Control` lifetime lasts); `simian-seed` aborts with exit code 3 (AD-19). Rate and concurrency limits per variant come from the register `Limits`. Every image URL in the manual-override CSV must match an `Approved` image-source host, or the seed fails before any network call. The client logs only C-9 fields, never URLs, headers or bodies. Mobile provider SDKs are gated the same way by AD-21.
 
-### AD-17 — Hosting: Azure Container Apps + PostgreSQL Flexible Server, per-environment resource groups (ADR 0041)
+### AD-17 — Hosting: one `prod` environment on the shared Creative Sounds resources (ADR 0048, supersedes ADR 0041)
 
 - **Binds:** FR-65, FR-66, FR-67, NFR-R2, NFR-C1, I-3, I-6, I-10
-- **Prevents:** hand-made resources; environments sharing data or secrets; mutable image tags.
-- **Rule:** See Structural Seed (deployment). One resource group per environment in `westeurope`. One container app (`api_replicas`, default 1, min = max). Images go to ACR Basic, tagged with the git SHA and deployed by digest. PostgreSQL Flexible Server Burstable B1ms with TLS required. Its firewall allows only the Container Apps environment's static outbound IP and, while a playbook runs, the owner's IP. Built-in PITR is 7 days; Ansible `pg_dump` backups are kept 30 days. Secrets live in Key Vault and are read through a user-assigned managed identity. Logs go to Log Analytics with 30-day retention. Probes: `/healthz` (liveness) and `/readyz` (DB ping). Terraform state lives in an owner-bootstrapped storage account with blob lease locking.
+- **Prevents:** hand-made resources; Simian changing or destroying Creative Sounds resources; mutable image tags.
+- **Rule:** See Structural Seed (deployment). One environment, `prod`, in `cs-dev-rg` (`westeurope`), on the shared Creative Sounds resources, which are `data` sources only. Simian owns: the database `simian` on PostgreSQL Flexible Server 16 `csdevpg` (private endpoint, TLS), the container app `simian-api` in `cs-dev-cae` (`api_replicas`, default 1, min = max), its identity `simian-api-id` (AcrPull on `creativesoundsacr`, Key Vault Secrets User per `simian-*` secret in `creativesounds-dev-kv`) and those secrets, whose values Ansible writes over the owner's VPN. Images go to `creativesoundsacr` as `simian/api`, tagged with the git SHA and deployed by digest. Built-in PITR is 7 days; Ansible `pg_dump` backups are kept 30 days. Probes: `/healthz` (liveness) and `/readyz` (DB ping). Log Analytics and alert rules exist behind `enable_log_analytics = false` and are not deployed yet. Terraform state is the container `simian-tfstate` in `creativesoundstfstate`, key `prod.tfstate`, with blob lease locking. The backend uses no PostgreSQL feature newer than 16.
 
 ### AD-18 — Reviews, ratings and device tokens have one shape and one writer each (ADR 0042)
 
@@ -271,11 +271,11 @@ backend/
   migrations/
   data/                    # brand blocklist, objectionable words, category→query map, overrides CSV
 terraform/
-  bootstrap/               # state storage (owner applies once)
-  modules/{api,database,registry,keyvault,observability,edge}
-  envs/{dev,staging,prod}/
+  bootstrap/               # simian-tfstate container + GitHub OIDC identities (owner applies once)
+  modules/{api,database,keyvault,observability,edge}
+  envs/prod/               # the only environment; shared Creative Sounds resources are data sources
 ansible/
-  inventories/{dev,staging,prod}/  playbooks/  roles/
+  inventories/prod/  playbooks/  roles/
 web/                       # static public pages (story 9-4): privacy, delete-account, support, index, styles.css, tests/ (stdlib unittest); no build step; hosted by story 12-2
 ```
 
@@ -303,21 +303,21 @@ erDiagram
 flowchart TB
   App["Flutter app (iOS/Android)"] -->|HTTPS| CF["Cloudflare proxy: TLS, rate-limit rule"]
   CF -->|HTTPS, Cloudflare IPs only| CA["Container App: simian-api (1 replica) + job runner"]
-  CA --> PG[("PostgreSQL Flexible Server")]
-  CA --> KV["Key Vault (managed identity)"]
-  CA --> LA["Log Analytics + alert rules -> owner email"]
+  CA --> PG[("Database simian on shared csdevpg (private endpoint)")]
+  CA --> KV["simian-* secrets in shared Key Vault (managed identity)"]
+  CA -.->|deferred, flag off| LA["Log Analytics + alert rules -> owner email"]
   CA -->|OutboundClient| EXT["Google JWKS + OAuth, Identity Toolkit, FCM, Geocoding"]
   App --> R2["Cloudflare R2 public bucket (images)"]
   App --> SDKs["Firebase Auth/App Check, Maps SDK, StoreKit / Play Billing"]
-  GH["GitHub Actions (OIDC)"] -->|push image| ACR["ACR Basic"] --> CA
+  GH["GitHub Actions (OIDC)"] -->|push image| ACR["shared creativesoundsacr (simian/api)"] --> CA
   Seed["simian-seed (owner / CI)"] --> PG
   Seed -->|OutboundClient| R2
   Seed -->|OutboundClient| IMG["Approved image sources"]
-  Ansible["Ansible (owner)"] -->|Azure APIs + PostgreSQL| PG
+  Ansible["Ansible (owner, over VPN)"] -->|Azure APIs + PostgreSQL| PG
   Ansible --> KV
 ```
 
-Environments: `dev`, `staging` and `prod` each get their own resource group, database, Key Vault, Firebase project, Maps key and R2 bucket. Tip product ids are the same in every environment (spec §21.3). Deploys run from GitHub Actions after a merge to `main`: to `dev` automatically, to `staging` and `prod` behind a manual environment approval (I-7).
+Environments: Azure has one, `prod`, on the shared Creative Sounds resources (ADR 0048). The mobile `dev` configuration points at a local backend with its own Firebase project, Maps key and R2 bucket; `prod` has its own. Tip product ids are the same everywhere (spec §21.3). Deploys run from GitHub Actions after a merge to `main`, to `prod` behind a manual environment approval (I-7).
 
 ## Capability → Architecture Map
 

@@ -40,10 +40,11 @@ ADRs 0001–0025 below were inherited from price-checker with the agent factory 
 | [0038](0038-app-integrity-via-firebase-app-check.md) | Use Firebase App Check (App Attest, Play Integrity) for app integrity on non-public endpoints only | Proposed | 2026-12-05 |
 | [0039](0039-rate-limits-in-process-and-cloudflare-edge.md) | Rate-limit users in process and public traffic at a Cloudflare proxy in front of the API | Proposed | 2026-12-05 |
 | [0040](0040-flags-table-kill-switches-and-shared-outbound-client.md) | Keep kill switches and limits in a `flags` table served by `GET /config`, and route every outbound call through one shared client | Accepted | 2026-12-05 |
-| [0041](0041-azure-hosting-topology-and-operations.md) | Host each environment in its own Azure resource group: Container Apps, PostgreSQL Flexible Server, ACR, Key Vault and Log Analytics | Accepted | 2026-12-05 |
+| [0041](0041-azure-hosting-topology-and-operations.md) | Host each environment in its own Azure resource group: Container Apps, PostgreSQL Flexible Server, ACR, Key Vault and Log Analytics | Superseded by 0048 | 2026-12-05 |
 | [0042](0042-reviews-ratings-and-device-token-ownership.md) | Give reviews one shape for seeded and user reviews, recompute ratings in one function, and make device tokens unique | Accepted | 2026-12-05 |
 | [0043](0043-outbound-client-enforces-approval-backoff-and-block-stop.md) | Make the shared outbound client enforce register approval, host binding, timeouts, Retry-After, backoff and a stop-and-flag block state | Accepted | 2026-12-05 |
 | [0044](0044-server-side-sign-in-with-apple-revocation.md) | Revoke Sign in with Apple tokens on the server, from a refresh token captured at sign-in, for iOS and Android | Superseded by 0046 | 2026-12-05 |
 | [0045](0045-mobile-integrations-gated-by-the-source-register.md) | Gate every mobile provider SDK on an `Approved` register row, in code, before any switch or default | Accepted | 2026-12-05 |
 | [0046](0046-sign-in-with-apple-ios-only-revoked-on-device.md) | Offer Sign in with Apple on iOS only, and revoke it on the device through Firebase | Accepted | 2026-12-05 |
-| [0047](0047-infra-bootstrap-shared-registry-and-secrets-outside-state.md) | Put the shared ACR in its own root and keep every secret out of Terraform state | Proposed | 2026-12-05 |
+| [0047](0047-infra-bootstrap-shared-registry-and-secrets-outside-state.md) | Put the shared ACR in its own root and keep every secret out of Terraform state | Proposed (ACR root superseded by 0048) | 2026-12-05 |
+| [0048](0048-one-prod-environment-on-shared-creative-sounds-resources.md) | Run one `prod` environment on the shared Creative Sounds resources, with its own state container and log analytics deferred | Accepted | 2026-12-06 |

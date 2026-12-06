@@ -498,23 +498,23 @@ Each FR has acceptance criteria `FR-n.AC-m`. "Guest" means no signed-in account;
 
 ### 5.16 Environments, infrastructure and operations (§2.1, §2.3, §2.5)
 
-**FR-65 Build flavors and environments.** `ios` and `android` flavors, each buildable for `dev`, `staging` and `prod`.
+**FR-65 Build flavors and environments.** `ios` and `android` flavors, each buildable for `dev` (local backend) and `prod` (spec v0.7 §2.1).
 - FR-65.AC-1: Each environment configures its own API base URL, Firebase project and Maps API key; no value from one environment is compiled into another.
 - FR-65.AC-2: Dev-only sources and debug integrity providers are absent from prod builds (FR-54.AC-5, FR-62.AC-2).
 
 **FR-66 Infrastructure as code.** Every Azure resource is defined in Terraform.
-- FR-66.AC-1: Terraform defines the resource group, Container Apps environment, the API container app, container registry, PostgreSQL, Key Vault and logging; nothing is created by hand.
+- FR-66.AC-1: Terraform defines every resource Simian owns on the shared Creative Sounds resources: the `simian` database, the API container app and its identity, its role assignments and `simian-*` secrets, and (behind a flag that is off) Log Analytics and alerts. The shared resource group, PostgreSQL server, Container Apps environment, Key Vault, registry and state storage are read as data sources and never changed (ADR 0048). Nothing Simian owns is created by hand.
 - FR-66.AC-2: An input variable (for example `api_replicas`, default `1`) sets both minimum and maximum replicas.
-- FR-66.AC-3: `terraform plan` succeeds for each environment; only the owner runs `apply` (I-2).
+- FR-66.AC-3: `terraform plan` succeeds for `prod`, with state in the container `simian-tfstate`; only the owner runs `apply` (I-2).
 
-**FR-67 Ansible operations.** Playbooks for backups, read-only users and rotations, per environment.
+**FR-67 Ansible operations.** Playbooks for backups, read-only users and rotations, for `prod`, acting only on Simian's database, roles and `simian-*` secrets.
 - FR-67.AC-1: Playbooks cover on-demand database backup to Azure storage, restore into a new or existing database, and a restore test that proves a backup is usable.
 - FR-67.AC-2: Playbooks create, list and remove read-only database roles limited to named tables.
 - FR-67.AC-3: Playbooks rotate the application's and read-only users' database passwords, write them to Key Vault and refresh the container app with no downtime.
 - FR-67.AC-4: Playbooks renew or replace the API's TLS certificate, update the custom domain binding and report certificates near expiry.
 - FR-67.AC-5: Playbooks rotate Key Vault secrets and keys, keep the previous version until the app has switched, then disable it.
-- FR-67.AC-6: There is an inventory per environment, variables for schedules and retention, and `--check` mode where modules support it; playbooks pass `ansible-lint` and `--syntax-check`.
-- FR-67.AC-7: Playbooks connect only to Azure APIs and PostgreSQL, never SSH; no secret appears in the repo, inventories or logs; only the owner runs them against a real environment.
+- FR-67.AC-6: There is one inventory, `prod`, variables for schedules and retention, and `--check` mode where modules support it; playbooks pass `ansible-lint` and `--syntax-check`.
+- FR-67.AC-7: Playbooks connect only to Azure APIs and PostgreSQL (over the owner's VPN, because PostgreSQL and Key Vault are private), never SSH; no secret appears in the repo, inventories or logs; only the owner runs them against a real environment.
 
 ## 6. Non-functional requirements
 
