@@ -2,6 +2,7 @@ import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../connectivity/offline_banner.dart';
 import '../../l10n/app_localizations.dart';
 import '../../router/app_router.dart';
 import 'adaptive_widgets.dart';
@@ -30,28 +31,30 @@ class AdaptiveShell extends StatelessWidget {
         MediaQuery.sizeOf(context).width >= expandedWidthBreakpoint;
     if (expanded) {
       return Scaffold(
-        body: Row(
-          children: [
-            NavigationRail(
-              selectedIndex: shell.currentIndex,
-              onDestinationSelected: _select,
-              labelType: NavigationRailLabelType.all,
-              destinations: [
-                for (final t in tabs)
-                  NavigationRailDestination(
-                    icon: Icon(t.icon),
-                    label: Text(t.label),
-                  ),
-              ],
-            ),
-            Expanded(child: shell),
-          ],
+        body: OfflineBanner(
+          child: Row(
+            children: [
+              NavigationRail(
+                selectedIndex: shell.currentIndex,
+                onDestinationSelected: _select,
+                labelType: NavigationRailLabelType.all,
+                destinations: [
+                  for (final t in tabs)
+                    NavigationRailDestination(
+                      icon: Icon(t.icon),
+                      label: Text(t.label),
+                    ),
+                ],
+              ),
+              Expanded(child: shell),
+            ],
+          ),
         ),
       );
     }
     if (usesCupertino(context)) {
       return Scaffold(
-        body: shell,
+        body: OfflineBanner(child: shell),
         bottomNavigationBar: CupertinoTabBar(
           currentIndex: shell.currentIndex,
           onTap: _select,
@@ -66,7 +69,7 @@ class AdaptiveShell extends StatelessWidget {
       );
     }
     return Scaffold(
-      body: shell,
+      body: OfflineBanner(child: shell),
       bottomNavigationBar: NavigationBar(
         selectedIndex: shell.currentIndex,
         onDestinationSelected: _select,

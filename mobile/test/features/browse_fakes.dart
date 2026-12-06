@@ -4,6 +4,7 @@ import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:dio/dio.dart';
+import 'package:drift/native.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_cache_manager/flutter_cache_manager.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -11,6 +12,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:simian/app.dart';
 import 'package:simian/core/api/simian_client.dart';
 import 'package:simian/core/config/app_config.dart';
+import 'package:simian/core/store/app_database.dart';
+import 'package:simian/core/store/cache_then_network.dart';
 
 /// A canned response: [status] and a JSON [body].
 typedef FakeResponse = ({int status, Object? body});
@@ -151,8 +154,20 @@ FakeResponse defaultHandler(RequestOptions r) {
   return (status: 404, body: {'code': 'not_found'});
 }
 
-/// Provider overrides wiring the app to [adapter] and [cache].
-List<Override> fakeOverrides(FakeApiAdapter adapter, BaseCacheManager cache) {
+/// The fixed time every test reads from [clockProvider] (T-5).
+final fixedNow = DateTime.utc(2026, 12, 6, 12);
+
+/// A new in-memory store (T-3); the caller closes it.
+AppDatabase memoryDatabase() => AppDatabase(NativeDatabase.memory());
+
+/// Provider overrides wiring the app to [adapter] and [cache], an in-memory
+/// store ([db], or an empty one closed on dispose) and a fixed clock.
+List<Override> fakeOverrides(
+  FakeApiAdapter adapter,
+  BaseCacheManager cache, {
+  AppDatabase? db,
+  DateTime Function()? now,
+}) {
   final dio = Dio(BaseOptions(baseUrl: 'https://api.test'))
     ..httpClientAdapter = adapter;
   return [
@@ -165,6 +180,15 @@ List<Override> fakeOverrides(FakeApiAdapter adapter, BaseCacheManager cache) {
     ),
     dioProvider.overrideWithValue(dio),
     imageCacheManagerProvider.overrideWithValue(cache),
+    if (db != null)
+      appDatabaseProvider.overrideWithValue(db)
+    else
+      appDatabaseProvider.overrideWith((ref) {
+        final memory = memoryDatabase();
+        ref.onDispose(memory.close);
+        return memory;
+      }),
+    clockProvider.overrideWithValue(now ?? () => fixedNow),
   ];
 }
 
@@ -176,6 +200,8 @@ Future<ProviderContainer> pumpBrowseApp(
   WidgetTester tester, {
   FakeApiAdapter? adapter,
   BaseCacheManager? cache,
+  AppDatabase? db,
+  List<Override> extra = const [],
   Size size = const Size(400, 800),
   Locale locale = const Locale('en'),
   bool settle = true,
@@ -191,10 +217,14 @@ Future<ProviderContainer> pumpBrowseApp(
   addTearDown(tester.view.reset);
   addTearDown(tester.platformDispatcher.clearLocalesTestValue);
   final container = ProviderContainer(
-    overrides: fakeOverrides(
-      adapter ?? FakeApiAdapter(defaultHandler),
-      cache ?? FakeCacheManager(),
-    ),
+    overrides: [
+      ...fakeOverrides(
+        adapter ?? FakeApiAdapter(defaultHandler),
+        cache ?? FakeCacheManager(),
+        db: db,
+      ),
+      ...extra,
+    ],
   );
   addTearDown(container.dispose);
   await tester.pumpWidget(

@@ -35,55 +35,61 @@ class ListingScreen extends ConsumerWidget {
     final items = state.items;
     return Scaffold(
       appBar: AppBar(title: title == null ? null : Text(title)),
-      body: CustomScrollView(
-        slivers: [
-          SliverPadding(
-            padding: const EdgeInsets.all(SimianSpacing.s4),
-            sliver: SliverGrid.builder(
-              gridDelegate: const SliverGridDelegateWithMaxCrossAxisExtent(
-                maxCrossAxisExtent: 220,
-                mainAxisSpacing: SimianSpacing.s3,
-                crossAxisSpacing: SimianSpacing.s3,
-                childAspectRatio: 0.56,
+      body: RefreshIndicator(
+        onRefresh: controller.refresh,
+        child: CustomScrollView(
+          physics: const AlwaysScrollableScrollPhysics(),
+          slivers: [
+            SliverPadding(
+              padding: const EdgeInsets.all(SimianSpacing.s4),
+              sliver: SliverGrid.builder(
+                gridDelegate: const SliverGridDelegateWithMaxCrossAxisExtent(
+                  maxCrossAxisExtent: 220,
+                  mainAxisSpacing: SimianSpacing.s3,
+                  crossAxisSpacing: SimianSpacing.s3,
+                  childAspectRatio: 0.56,
+                ),
+                itemCount: items.length + (more ? _skeletonCount : 0),
+                itemBuilder: (context, i) {
+                  if (i < items.length) {
+                    final p = items[i];
+                    return ProductCard(
+                      key: ValueKey(p.id),
+                      product: p,
+                      onTap: () => context.push('/shop/product/${p.id}'),
+                    );
+                  }
+                  if (i == items.length) {
+                    // The first skeleton is on screen: fetch the next page.
+                    WidgetsBinding.instance.addPostFrameCallback(
+                      (_) => controller.loadMore(),
+                    );
+                  }
+                  return const ProductCardSkeleton();
+                },
               ),
-              itemCount: items.length + (more ? _skeletonCount : 0),
-              itemBuilder: (context, i) {
-                if (i < items.length) {
-                  final p = items[i];
-                  return ProductCard(
-                    key: ValueKey(p.id),
-                    product: p,
-                    onTap: () => context.push('/shop/product/${p.id}'),
-                  );
-                }
-                if (i == items.length) {
-                  // The first skeleton is on screen: fetch the next page.
-                  WidgetsBinding.instance.addPostFrameCallback(
-                    (_) => controller.loadMore(),
-                  );
-                }
-                return const ProductCardSkeleton();
-              },
             ),
-          ),
-          if (state.error != null)
-            SliverToBoxAdapter(
-              child: Center(child: LoadErrorView(onRetry: controller.loadMore)),
-            ),
-          if (state.isDone)
-            SliverToBoxAdapter(
-              child: Padding(
-                padding: const EdgeInsets.all(SimianSpacing.s5),
-                child: Text(
-                  l10n.listingEnd,
-                  textAlign: TextAlign.center,
-                  style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                    color: context.palette.inkSecondary,
+            if (state.error != null)
+              SliverToBoxAdapter(
+                child: Center(
+                  child: LoadErrorView(onRetry: controller.loadMore),
+                ),
+              ),
+            if (state.isDone)
+              SliverToBoxAdapter(
+                child: Padding(
+                  padding: const EdgeInsets.all(SimianSpacing.s5),
+                  child: Text(
+                    l10n.listingEnd,
+                    textAlign: TextAlign.center,
+                    style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                      color: context.palette.inkSecondary,
+                    ),
                   ),
                 ),
               ),
-            ),
-        ],
+          ],
+        ),
       ),
     );
   }

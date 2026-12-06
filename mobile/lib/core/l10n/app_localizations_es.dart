@@ -31,6 +31,14 @@ class AppLocalizationsEs extends AppLocalizations {
       'Algo ha fallado. Comprueba tu conexión e inténtalo de nuevo.';
 
   @override
+  String get offlineBanner =>
+      'Estás sin conexión. Te mostramos lo que guardamos antes.';
+
+  @override
+  String get offlineNeedsConnection =>
+      'Esto necesita conexión. Comprueba tu señal e inténtalo de nuevo.';
+
+  @override
   String get retry => 'Reintentar';
 
   @override
