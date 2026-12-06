@@ -31,6 +31,7 @@ Decided at stage 4 (ADRs 0027–0046, architecture spine `_bmad-output/planning-
 - **C-B4** Every user-scoped query filters by the `user_id` from the `AuthUser` extractor. A resource the user does not own returns 404 (ADR 0031).
 - **C-B5** SQL lives only in `store`, as checked `sqlx::query!` macros. Migrations are forward-only files in `backend/migrations/`.
 - **C-B6** Outbound HTTP only through `integrations::http::OutboundClient` (C-12, ADR 0040). Errors are `thiserror` enums in libraries, mapped once to problem+json in `api` (ADR 0037). No `unwrap()` or `expect()` outside tests and startup.
+- **C-B7** Every route is registered through the `ROUTES` table in `crates/api/src/lib.rs`. A contract operation the server does not serve yet carries `x-simian-pending: <story key>`, and the story that serves it removes the marker in the same PR. Never add a stub handler that fakes a response to satisfy `contract_routes` (C-B3, ADR 0029).
 
 ### Mobile (`mobile/`, Flutter) — `C-M*`
 
