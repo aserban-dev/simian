@@ -22,7 +22,7 @@ Replace `dev` with `staging` or `prod`. The flavor and the config file must name
 - Release builds of every flavor still use the debug signing config, and only the debug and profile Android manifests declare `INTERNET`, so an Android release build cannot reach the API or the CDN although the Shop tab now loads data (story 1-6). Both are deferred to a release story.
 - `cached_network_image` (story 1-6) adds native plugins that have not yet been through a Gradle or CocoaPods build.
 - Only the `dev` flavor has been built on each platform; `staging` and `prod` builds are not yet verified.
-- No gate or CI runs `flutter analyze` or `flutter test` yet. Run them yourself before you push.
+- CI job `mobile` (story 12-3) runs `flutter analyze` and `flutter test`; the orchestrator's `tests` gate does not yet. Run them yourself before you push.
 - The Android adaptive and notification icon XML (story 13-1) has not been through a Gradle or Flutter build yet. `ic_stat_simian` is not yet referenced by `AndroidManifest.xml`; the push-notification story must add the FCM `default_notification_icon` meta-data. The adaptive icon has no monochrome (themed) layer.
 - Master–detail (story 3-8): Back leaves the listing instead of clearing the selected product, and the selection is not reset when the locale changes. The home category grid still uses a max-extent grid with a fixed aspect ratio, and the loading and error states of home and subcategories have no `SafeArea`. The layout has not been run on a device or simulator.
 - Home, subcategories and product detail still show a spinner while loading, not skeletons (story 3-7); a later story converts them. No screen uses `EmptyState` yet: the screens that own the seven empty states wire it in.
@@ -94,5 +94,5 @@ Replace `dev` with `staging` or `prod`. The flavor and the config file must name
 - Pitfall: the generated `Language` and `Currency` enums decode an unknown value to `unknownDefaultOpenApi`. Never send that value back in a `MePatch` (story 4-5 `UserSession`).
 - Image schema is `CdnImage` (not `Image`, which would clash with Flutter's widget).
 - The app depends on it by path (`pubspec.yaml`) and uses it only through `lib/core/api/simian_client.dart` (story 1-6).
-- Pitfall: no gate or CI runs `generate.sh` or `dart test` here, so nothing checks that the committed client matches the YAML. Re-run both yourself after a contract change. `dart analyze` reports 2 warnings in generated code (an unused import); leave them.
+- CI job `api-client` (story 12-3) runs `generate.sh`, fails when the committed client differs from the YAML, and runs `dart test`; the orchestrator's `tests` gate does not. Re-run both yourself after a contract change. `dart analyze` reports 2 warnings in generated code (an unused import); leave them.
 - Tests are named with the acceptance criterion ids they cover.

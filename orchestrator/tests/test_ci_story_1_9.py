@@ -138,7 +138,7 @@ def test_ac_1_9_1_aggregate_ci_needs_every_other_job_and_runs_unless_cancelled()
     jobs = _jobs()
     ci = jobs["ci"]
     assert set(ci["needs"]) == set(jobs) - {"ci"}, "ci must aggregate every other job"
-    assert set(ci["needs"]) == set(SCAN_JOBS)
+    assert set(SCAN_JOBS) <= set(ci["needs"])
     assert ci["if"].replace(" ", "") == "${{!cancelled()}}", (
         "ci must run even when a needed job fails"
     )
