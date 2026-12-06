@@ -1,0 +1,35 @@
+{
+  "version": 1,
+  "description": "AD-4 / ADR 0030 shared vectors. rate_ppm is target-currency minor units per EUR minor unit times 1000000. unit = round_half_away_from_zero(eur_minor * rate_ppm / 1e6); line = unit * quantity; total = sum of lines; filter bounds eur_min = floor(min * 1e6 / rate_ppm), eur_max = ceil(max * 1e6 / rate_ppm). Story 3-3 runs them against domain::currency (Rust) and core/currency (Dart); until then contract_search.rs checks them against a reference implementation. Valid for rate_ppm above 500000, where the floor/ceil widening covers the display rounding margin.",
+  "unit": [
+    {"name": "half case rounds away from zero", "eur_minor": 5, "rate_ppm": 1100000, "expected": 6},
+    {"name": "half case at 0.5", "eur_minor": 5, "rate_ppm": 100000, "expected": 1},
+    {"name": "half case 4.5", "eur_minor": 3, "rate_ppm": 1500000, "expected": 5},
+    {"name": "below half rounds down", "eur_minor": 1, "rate_ppm": 400000, "expected": 0},
+    {"name": "zero stays zero", "eur_minor": 0, "rate_ppm": 1100000, "expected": 0},
+    {"name": "EUR identity", "eur_minor": 12345, "rate_ppm": 1000000, "expected": 12345},
+    {"name": "USD ordinary price", "eur_minor": 199, "rate_ppm": 1100000, "expected": 219},
+    {"name": "GBP rounds up from 0.85", "eur_minor": 1, "rate_ppm": 850000, "expected": 1},
+    {"name": "GBP 169.15", "eur_minor": 199, "rate_ppm": 850000, "expected": 169},
+    {"name": "large value stays exact", "eur_minor": 999999999999, "rate_ppm": 1100000, "expected": 1099999999999}
+  ],
+  "line": [
+    {"name": "line is converted unit times quantity", "eur_minor": 5, "rate_ppm": 1100000, "quantity": 2, "expected": 12},
+    {"name": "USD three units", "eur_minor": 199, "rate_ppm": 1100000, "quantity": 3, "expected": 657},
+    {"name": "GBP ten units of a cent", "eur_minor": 1, "rate_ppm": 850000, "quantity": 10, "expected": 10},
+    {"name": "EUR identity line", "eur_minor": 199, "rate_ppm": 1000000, "quantity": 3, "expected": 597}
+  ],
+  "total": [
+    {"name": "USD two lines", "rate_ppm": 1100000, "lines": [{"eur_minor": 199, "quantity": 3}, {"eur_minor": 5, "quantity": 2}], "expected": 669},
+    {"name": "GBP two lines", "rate_ppm": 850000, "lines": [{"eur_minor": 199, "quantity": 3}, {"eur_minor": 5, "quantity": 2}], "expected": 515},
+    {"name": "EUR two lines", "rate_ppm": 1000000, "lines": [{"eur_minor": 199, "quantity": 3}, {"eur_minor": 5, "quantity": 2}], "expected": 607},
+    {"name": "empty cart", "rate_ppm": 1100000, "lines": [], "expected": 0}
+  ],
+  "filter_bounds": [
+    {"name": "USD widened", "rate_ppm": 1100000, "min_minor": 1000, "max_minor": 5000, "eur_min": 909, "eur_max": 4546},
+    {"name": "USD exact division", "rate_ppm": 1100000, "min_minor": 1100, "max_minor": 1100, "eur_min": 1000, "eur_max": 1000},
+    {"name": "GBP widened", "rate_ppm": 850000, "min_minor": 1000, "max_minor": 5000, "eur_min": 1176, "eur_max": 5883},
+    {"name": "EUR identity", "rate_ppm": 1000000, "min_minor": 1000, "max_minor": 5000, "eur_min": 1000, "eur_max": 5000},
+    {"name": "zero minimum", "rate_ppm": 1100000, "min_minor": 0, "max_minor": 1, "eur_min": 0, "eur_max": 1}
+  ]
+}

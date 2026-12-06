@@ -14,6 +14,8 @@ Serializers _$serializers = (Serializers().toBuilder()
       ..add(CdnImage.serializer)
       ..add(ClientConfig.serializer)
       ..add(Currency.serializer)
+      ..add(CurrencyList.serializer)
+      ..add(CurrencyRate.serializer)
       ..add(DeviceToken.serializer)
       ..add(FeatureSwitch.serializer)
       ..add(Language.serializer)
@@ -23,6 +25,7 @@ Serializers _$serializers = (Serializers().toBuilder()
       ..add(ProblemCode.serializer)
       ..add(ProductDetail.serializer)
       ..add(ProductPage.serializer)
+      ..add(ProductSort.serializer)
       ..add(ProductSummary.serializer)
       ..add(RateLimits.serializer)
       ..add(ReviewsConfig.serializer)
@@ -33,6 +36,9 @@ Serializers _$serializers = (Serializers().toBuilder()
       ..addBuilderFactory(
           const FullType(BuiltList, const [const FullType(CdnImage)]),
           () => ListBuilder<CdnImage>())
+      ..addBuilderFactory(
+          const FullType(BuiltList, const [const FullType(CurrencyRate)]),
+          () => ListBuilder<CurrencyRate>())
       ..addBuilderFactory(
           const FullType(BuiltList, const [const FullType(ProductSummary)]),
           () => ListBuilder<ProductSummary>())

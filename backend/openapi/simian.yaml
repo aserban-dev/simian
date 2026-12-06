@@ -53,20 +53,65 @@ paths:
   /products:
     get:
       operationId: listProducts
-      summary: One page of products of a category
+      summary: One page of products, browsed by category or searched and filtered
       security: []
       parameters:
+        - name: q
+          in: query
+          required: false
+          description: Search text, matched as words in title and description with the text-search config of lang (English rows as fallback); omit to browse. A blank (whitespace-only) q is 400 validation_failed with field q.
+          schema:
+            type: string
+            minLength: 1
+            maxLength: 200
         - name: category
           in: query
-          required: true
-          description: Category or subcategory id.
+          required: false
+          description: Category or subcategory id; includes descendants. Omit to search all categories.
           schema:
             type: string
             format: uuid
+        - name: min_price_minor
+          in: query
+          required: false
+          description: Lowest price in minor units of `currency`. Requires `currency`; not negative and not above max_price_minor.
+          schema:
+            type: integer
+            format: int64
+            minimum: 0
+        - name: max_price_minor
+          in: query
+          required: false
+          description: Highest price in minor units of `currency`. Requires `currency`; not negative. Below min_price_minor is 400 validation_failed with field max_price_minor.
+          schema:
+            type: integer
+            format: int64
+            minimum: 0
+        - name: currency
+          in: query
+          required: false
+          description: Currency of the price bounds. Required when a price bound is given, else 400 validation_failed with field currency.
+          schema:
+            $ref: '#/components/schemas/Currency'
+        - name: min_rating
+          in: query
+          required: false
+          description: Lowest average rating, 1 to 5.
+          schema:
+            type: integer
+            format: int32
+            minimum: 1
+            maximum: 5
+        - name: sort
+          in: query
+          required: false
+          description: Sort order; defaults to newest. No relevance sort.
+          schema:
+            $ref: '#/components/schemas/ProductSort'
         - name: cursor
           in: query
           required: false
-          description: Opaque cursor from a previous next_cursor; omit for the first page.
+          description: Opaque cursor from a previous next_cursor; omit for the first page. Valid only with the same q, filters, currency, sort and lang that produced it, else 400 validation_failed with field cursor.
           schema:
             type: string
         - $ref: '#/components/parameters/Lang'
@@ -81,6 +126,25 @@ paths:
           $ref: '#/components/responses/ValidationFailed'
         '404':
           $ref: '#/components/responses/NotFound'
+        '429':
+          $ref: '#/components/responses/RateLimited'
+        '500':
+          $ref: '#/components/responses/Internal'
+        '503':
+          $ref: '#/components/responses/Unavailable'
+  /currencies:
+    get:
+      operationId: listCurrencies
+      summary: Exchange rates for the display currencies
+      security: []
+      x-simian-pending: 3-3-currency-service
+      responses:
+        '200':
+          description: One rate per display currency (EUR, USD, GBP).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CurrencyList'
         '429':
           $ref: '#/components/responses/RateLimited'
         '500':
@@ -355,6 +419,41 @@ components:
           schema:
             $ref: '#/components/schemas/Problem'
   schemas:
+    ProductSort:
+      type: string
+      description: >
+        price_asc and price_desc order by price; rating orders by rating_average,
+        highest first, with unrated products (rating_count 0) last; newest orders
+        by creation time, newest first. id is the final tie-break of every order,
+        so pages never skip or repeat a product (AD-10).
+      enum: [price_asc, price_desc, rating, newest]
+      default: newest
+    CurrencyRate:
+      type: object
+      description: Exchange rate of one display currency (ADR 0030).
+      required: [code, rate_ppm, minor_digits]
+      properties:
+        code:
+          $ref: '#/components/schemas/Currency'
+        rate_ppm:
+          type: integer
+          format: int64
+          minimum: 1
+          description: Target-currency minor units per one EUR minor unit, times 1000000 (EUR is 1000000).
+        minor_digits:
+          type: integer
+          format: int32
+          minimum: 0
+          maximum: 3
+          description: Digits of the minor unit (2 for EUR, USD and GBP).
+    CurrencyList:
+      type: object
+      required: [items]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/CurrencyRate'
     ProblemCode:
       type: string
       description: Closed set of error codes (AD-12, ADR 0037). Clients map unknown values to the generic error.

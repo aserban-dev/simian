@@ -7,6 +7,8 @@ doc/CategoryList.md
 doc/CdnImage.md
 doc/ClientConfig.md
 doc/Currency.md
+doc/CurrencyList.md
+doc/CurrencyRate.md
 doc/DefaultApi.md
 doc/DeviceToken.md
 doc/FeatureSwitch.md
@@ -17,6 +19,7 @@ doc/Problem.md
 doc/ProblemCode.md
 doc/ProductDetail.md
 doc/ProductPage.md
+doc/ProductSort.md
 doc/ProductSummary.md
 doc/RateLimits.md
 doc/ReviewsConfig.md
@@ -38,6 +41,8 @@ lib/src/model/category_list.dart
 lib/src/model/cdn_image.dart
 lib/src/model/client_config.dart
 lib/src/model/currency.dart
+lib/src/model/currency_list.dart
+lib/src/model/currency_rate.dart
 lib/src/model/date.dart
 lib/src/model/device_token.dart
 lib/src/model/feature_switch.dart
@@ -48,6 +53,7 @@ lib/src/model/problem.dart
 lib/src/model/problem_code.dart
 lib/src/model/product_detail.dart
 lib/src/model/product_page.dart
+lib/src/model/product_sort.dart
 lib/src/model/product_summary.dart
 lib/src/model/rate_limits.dart
 lib/src/model/reviews_config.dart
