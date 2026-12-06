@@ -5,5 +5,22 @@ edition.workspace = true
 rust-version.workspace = true
 publish.workspace = true
 
+[features]
+# Dev-only sources (dummyjson, fakestoreapi, lorem_picsum); public builds never enable it.
+dev-sources = ["simian-domain/dev-sources"]
+
 [dependencies]
 simian-domain.workspace = true
+httpdate.workspace = true
+reqwest.workspace = true
+rustls.workspace = true
+thiserror.workspace = true
+tokio.workspace = true
+tracing.workspace = true
+url.workspace = true
+webpki-roots.workspace = true
+
+[dev-dependencies]
+serde_json.workspace = true
+tokio = { workspace = true, features = ["test-util"] }
+tracing-subscriber.workspace = true

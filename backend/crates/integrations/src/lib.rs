@@ -1,4 +1,4 @@
 //! Adapters for external systems, implementing `simian_domain` ports (AD-1, C-5).
+//! Every outbound call goes through [`http::OutboundClient`] (AD-16, ADR 0043).
 
-// Declared per AD-1 so the dependency direction is fixed before code uses it.
-use simian_domain as _;
+pub mod http;
