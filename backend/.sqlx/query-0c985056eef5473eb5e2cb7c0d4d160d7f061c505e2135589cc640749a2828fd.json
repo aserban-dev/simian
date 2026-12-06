@@ -1,0 +1,123 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "WITH RECURSIVE scope AS (SELECT id FROM categories WHERE id = $2::uuid UNION SELECT c.id FROM categories c JOIN scope s ON c.parent_id = s.id), ranked AS (SELECT p.id, COALESCE(t.title, e.title) AS title, p.price_eur_minor, p.original_price_eur_minor, p.rating_average, p.rating_count, CASE $7::text WHEN 'price_asc' THEN p.price_eur_minor WHEN 'price_desc' THEN -p.price_eur_minor WHEN 'rating' THEN -COALESCE(round(p.rating_average * 1000000)::int8, 0) ELSE -(extract(epoch FROM p.created_at) * 1000000)::int8 END AS sort_key FROM products p JOIN product_translations e ON e.product_id = p.id AND e.lang = 'en' LEFT JOIN product_translations t ON t.product_id = p.id AND t.lang = $1::text WHERE ($2::uuid IS NULL OR p.category_id IN (SELECT id FROM scope)) AND ($3::text IS NULL OR e.tsv @@ plainto_tsquery('english', $3::text) OR t.tsv @@ plainto_tsquery((CASE $1::text WHEN 'es' THEN 'spanish' ELSE 'english' END)::regconfig, $3::text)) AND ($4::int8 IS NULL OR p.price_eur_minor >= $4::int8) AND ($5::int8 IS NULL OR p.price_eur_minor <= $5::int8) AND ($6::int4 IS NULL OR p.rating_average >= $6::int4)) SELECT r.id AS \"id!\", r.title AS \"title!\", r.price_eur_minor AS \"price_eur_minor!\", r.original_price_eur_minor AS \"original_price_eur_minor?\", r.rating_average AS \"rating_average?\", r.rating_count AS \"rating_count!\", r.sort_key AS \"sort_key!\", i.thumbnail_path AS \"thumbnail_path?\", i.detail_path AS \"detail_path?\" FROM ranked r LEFT JOIN LATERAL (SELECT pi.thumbnail_path, pi.detail_path FROM product_images pi WHERE pi.product_id = r.id ORDER BY pi.sort_order LIMIT 1) i ON true WHERE ($8::int8 IS NULL OR (r.sort_key, r.id) > ($8::int8, $9::uuid)) ORDER BY r.sort_key, r.id LIMIT $10",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id!",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "products",
+            "name": "id"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "title!",
+        "type_info": "Text",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 2,
+        "name": "price_eur_minor!",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "products",
+            "name": "price_eur_minor"
+          }
+        }
+      },
+      {
+        "ordinal": 3,
+        "name": "original_price_eur_minor?",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "products",
+            "name": "original_price_eur_minor"
+          }
+        }
+      },
+      {
+        "ordinal": 4,
+        "name": "rating_average?",
+        "type_info": "Float8",
+        "origin": {
+          "Table": {
+            "table": "products",
+            "name": "rating_average"
+          }
+        }
+      },
+      {
+        "ordinal": 5,
+        "name": "rating_count!",
+        "type_info": "Int4",
+        "origin": {
+          "Table": {
+            "table": "products",
+            "name": "rating_count"
+          }
+        }
+      },
+      {
+        "ordinal": 6,
+        "name": "sort_key!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 7,
+        "name": "thumbnail_path?",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "product_images",
+            "name": "thumbnail_path"
+          }
+        }
+      },
+      {
+        "ordinal": 8,
+        "name": "detail_path?",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "product_images",
+            "name": "detail_path"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Text",
+        "Uuid",
+        "Text",
+        "Int8",
+        "Int8",
+        "Int4",
+        "Text",
+        "Int8",
+        "Uuid",
+        "Int8"
+      ]
+    },
+    "nullable": [
+      false,
+      null,
+      false,
+      true,
+      true,
+      false,
+      null,
+      false,
+      false
+    ]
+  },
+  "hash": "0c985056eef5473eb5e2cb7c0d4d160d7f061c505e2135589cc640749a2828fd"
+}

@@ -48,7 +48,7 @@ async fn category(
 }
 
 async fn product(pool: &PgPool, id: uuid::Uuid, category: uuid::Uuid, sort: i32) {
-    sqlx::query("INSERT INTO products (id, category_id, sort_order, price_eur_minor) VALUES ($1, $2, $3, 1999)")
+    sqlx::query("INSERT INTO products (id, category_id, sort_order, price_eur_minor, created_at) VALUES ($1, $2, $3, 1999, timestamptz '2026-01-01 00:00:00+00' - make_interval(secs => $3))")
         .bind(id)
         .bind(category)
         .bind(sort)
@@ -183,7 +183,6 @@ async fn ac3_products_page_by_cursor_without_duplicates_or_gaps(pool: PgPool) {
 async fn ac3_bad_parameters_are_validation_failed_and_unknown_category_is_404(pool: PgPool) {
     category(&pool, uuid(1), None, 0, "Top", None).await;
     for uri in [
-        "/products".to_owned(),
         "/products?category=nope".to_owned(),
         format!("/products?category={}&cursor=not-a-cursor", uuid(1)),
         format!("/products?category={}&lang=fr", uuid(1)),
