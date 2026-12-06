@@ -13,11 +13,11 @@ development_status:
   1-6-mobile-browse: done
   1-7-brand-theme: done
   epic-1-retrospective: done
-  epic-2: in-progress
+  epic-2: done
   2-1-contract-config: done
   2-2-flags-config: done
   2-3-outbound-client: done
-  2-4-system-blocks-holds: in-progress
+  2-4-system-blocks-holds: done
   2-5-job-runner: done
   2-6-mobile-integration-gate: done
   epic-2-retrospective: optional
@@ -82,7 +82,7 @@ development_status:
   10-5-tip-sheet: backlog
   epic-10-retrospective: optional
   epic-11: in-progress
-  11-1-catalogue-generator: review
+  11-1-catalogue-generator: in-progress
   11-2-seeded-reviews: backlog
   11-3-image-pipeline: backlog
   11-4-seed-verify: backlog
