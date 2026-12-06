@@ -1,0 +1,14 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE jobs SET state = 'failed', claimed_at = NULL WHERE id = $1 AND state = 'sending'",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Int8"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "ec00da679b4422fafaf6573844676964c6c74de99d6a240e34bbb6eb5abed7f2"
+}

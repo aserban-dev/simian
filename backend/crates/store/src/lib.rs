@@ -5,6 +5,8 @@ use std::time::Duration;
 use sqlx::migrate::{MigrateError, Migrator};
 use sqlx::postgres::PgPoolOptions;
 
+pub mod jobs;
+
 pub use sqlx::PgPool;
 
 // Declared per AD-1 so the dependency direction is fixed before code uses it.

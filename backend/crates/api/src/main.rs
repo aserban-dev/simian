@@ -42,6 +42,14 @@ async fn main() -> ExitCode {
         Ok(s) => s,
         Err(_) => return ExitCode::FAILURE,
     };
+    // No handlers yet: stories 7.2 and 9.1 register them.
+    let runner = std::sync::Arc::new(simian_api::jobs::Runner::new(
+        state.pool.clone(),
+        state.db_timeout,
+        std::collections::HashMap::new(),
+        std::sync::Arc::new(simian_api::jobs::random_jitter),
+    ));
+    simian_api::jobs::spawn(runner);
     let listener = match tokio::net::TcpListener::bind(config.bind_addr).await {
         Ok(l) => l,
         Err(_) => {
