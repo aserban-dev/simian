@@ -133,3 +133,20 @@ Rust Cargo workspace for the simian API (axum, tokio, sqlx/PostgreSQL, tracing).
 - Job logs use only the C-9 fields `event`, `job_kind`, `job_id`, `attempt`, `error_code` (events `job_failed`, `job_retry`, `job_stuck`).
 - Pitfall: the `.sqlx/` files for the job queries were written by hand, and the DB-backed job tests have never run against PostgreSQL. Run `cargo sqlx prepare --workspace --check` and the tests with `DATABASE_URL` before building on them.
 - Known gaps (deferred in the story): the store guards match only `id` and `state='sending'`, so a late update after a reaper reclaim can hit another claim's row; handlers have no timeout, panic supervision or shutdown drain; `failed` rows are never pruned; the `user_id` FK with `ON DELETE CASCADE` is added by the story that creates `users`.
+
+## System holds, throttle events and blocks (story 2-4, AD-19, S-5, ADR 0043)
+
+| Layer | Path | Holds |
+|---|---|---|
+| Schema | `migrations/0005_systems.sql` | `system_holds(system PK, hold_until, long_hold, announced_at)`, `system_blocks(system PK, since, reason_code CHECK, announced_at)`; `system_throttle_events` is in 0002 |
+| Rules | `crates/domain/src/systems.rs`, `crates/domain/src/alerts.rs` | `System::parse`, `BlockReason`, `SystemStatus`, the `SystemState` port (boxed futures), `THROTTLE_WINDOW` 10 min, `THROTTLE_LIMIT` 3, `should_block`, `AlertEvent` names |
+| SQL | `crates/store/src/systems/` | owns both tables and the throttle-event inserts (pruning stays in `jobs`); `PgSystemState` implements the port; `unblock`, `announce_blocks`, `announce_holds` |
+| Client | `crates/integrations/src/http/mod.rs` | `OutboundClient::new(switches, state)` reads status on every `send` (uncached, fail closed: `StateUnavailable`); `Blocked`, `Throttled{retry_at}` |
+| Announce | `crates/api/src/jobs/mod.rs` | `Runner::announce_once` each poll: `external_system_blocked {system, reason_code}`, `external_system_throttled {system, retry_at}`, once per row |
+| Writer | `crates/seed/src/systems/` | `simian-seed systems unblock <system>`: prints `system unblocked <s>` or `system not blocked <s>`; unknown name is `system_unknown`, exit 1 |
+
+- 429/503 upsert the hold to `max(existing, now + max(Retry-After, backoff))`; up to 60 s is waited in line, longer returns `Throttled`. A 429 that outlasts the retries, or any hold over 60 s, is a throttle event; the third in 10 minutes blocks (`throttle_repeated`). A 503 that outlasts the retries returns the response. 403 and 451 block (`http_403`, `http_451`); 401 blocks only on `google_oauth_token` (`credential_rejected`).
+- Only `simian-seed systems unblock` clears a block. No automatic unblock, no API path, no switching source, User-Agent, IP or credentials.
+- `SeedError::Outbound` for `Blocked`, `NotApproved` or `Throttled` exits 3 and names the system (and `retry_at`). The seed makes no outbound call yet; story 11-1 uses it.
+- Alert rules on the two events are story 12-5. The API does not build an `OutboundClient` yet, so nothing there constructs `PgSystemState` (later stories do).
+- Pitfall: the `.sqlx/` files for these queries were written by hand and no DB-backed test for this story exists or has run against PostgreSQL. Run `cargo sqlx prepare --workspace --check` and test the SQL (`hold` upsert on an expired row, one-shot announce) with `DATABASE_URL` before building on them.

@@ -1,0 +1,24 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "INSERT INTO system_holds (system, hold_until, long_hold) VALUES ($1, now() + make_interval(secs => $2), $3) ON CONFLICT (system) DO UPDATE SET hold_until = GREATEST(CASE WHEN system_holds.hold_until > now() THEN system_holds.hold_until ELSE EXCLUDED.hold_until END, EXCLUDED.hold_until), long_hold = EXCLUDED.long_hold OR (system_holds.hold_until > now() AND system_holds.long_hold), announced_at = CASE WHEN system_holds.hold_until > now() THEN system_holds.announced_at ELSE NULL END RETURNING EXTRACT(EPOCH FROM (hold_until - now()))::float8 AS \"secs!\"",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "secs!",
+        "type_info": "Float8"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Text",
+        "Float8",
+        "Bool"
+      ]
+    },
+    "nullable": [
+      false
+    ]
+  },
+  "hash": "2fd44bb41aa9c81f9a2f8779b21cf49efcf29b1b955bb1c276b2bb92d67b08e7"
+}

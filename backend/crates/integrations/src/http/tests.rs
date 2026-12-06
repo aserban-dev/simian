@@ -8,7 +8,9 @@ use std::sync::{Arc, Mutex};
 use std::time::{Duration, SystemTime};
 
 use simian_domain::flags::Flags;
-use simian_domain::systems::System;
+use simian_domain::systems::{
+    BlockReason, BoxFuture, StateError, System, SystemState, SystemStatus, should_block,
+};
 use tokio::time::Instant;
 
 use super::policy::{self, Pin};
@@ -47,6 +49,134 @@ impl Transport for FakeTransport {
             .unwrap()
             .pop_front()
             .expect("transport called more often than scripted")
+    }
+}
+
+/// In-memory [`SystemState`] on tokio's (paused) clock. `down` makes every call fail.
+#[derive(Default)]
+pub(crate) struct FakeState {
+    inner: Mutex<FakeInner>,
+}
+
+#[derive(Default)]
+struct FakeInner {
+    holds: std::collections::HashMap<System, (Instant, bool)>,
+    blocks: std::collections::HashMap<System, BlockReason>,
+    events: Vec<(System, Instant)>,
+    down: bool,
+    status_reads: u32,
+}
+
+impl FakeState {
+    pub(crate) fn set_down(&self) {
+        self.inner.lock().unwrap().down = true;
+    }
+    fn block_of(&self, s: System) -> Option<BlockReason> {
+        self.inner.lock().unwrap().blocks.get(&s).copied()
+    }
+    fn hold_of(&self, s: System) -> Option<(Instant, bool)> {
+        self.inner.lock().unwrap().holds.get(&s).copied()
+    }
+    fn events_of(&self, s: System) -> usize {
+        self.inner
+            .lock()
+            .unwrap()
+            .events
+            .iter()
+            .filter(|(x, _)| *x == s)
+            .count()
+    }
+    fn add_events(&self, s: System, n: usize) {
+        let mut i = self.inner.lock().unwrap();
+        for _ in 0..n {
+            i.events.push((s, Instant::now()));
+        }
+    }
+    fn set_hold(&self, s: System, left: Duration) {
+        self.inner
+            .lock()
+            .unwrap()
+            .holds
+            .insert(s, (Instant::now() + left, left > retry::MAX_INLINE_WAIT));
+    }
+    fn set_block(&self, s: System, r: BlockReason) {
+        self.inner.lock().unwrap().blocks.insert(s, r);
+    }
+    fn status_reads(&self) -> u32 {
+        self.inner.lock().unwrap().status_reads
+    }
+}
+
+impl SystemState for FakeState {
+    fn status(&self, system: System) -> BoxFuture<'_, Result<SystemStatus, StateError>> {
+        Box::pin(async move {
+            let mut i = self.inner.lock().unwrap();
+            if i.down {
+                return Err(StateError);
+            }
+            i.status_reads += 1;
+            let now = Instant::now();
+            Ok(SystemStatus {
+                blocked: i.blocks.get(&system).copied(),
+                hold_remaining: i
+                    .holds
+                    .get(&system)
+                    .filter(|(until, _)| *until > now)
+                    .map(|(until, _)| *until - now),
+            })
+        })
+    }
+
+    fn hold(
+        &self,
+        system: System,
+        wait: Duration,
+        long: bool,
+    ) -> BoxFuture<'_, Result<Duration, StateError>> {
+        Box::pin(async move {
+            let mut i = self.inner.lock().unwrap();
+            if i.down {
+                return Err(StateError);
+            }
+            let now = Instant::now();
+            let new = now + wait;
+            let entry = match i.holds.get(&system).copied() {
+                Some((until, l)) if until > now => (until.max(new), l || long),
+                _ => (new, long),
+            };
+            i.holds.insert(system, entry);
+            Ok(entry.0 - now)
+        })
+    }
+
+    fn record_throttle_event(&self, system: System) -> BoxFuture<'_, Result<u32, StateError>> {
+        Box::pin(async move {
+            let mut i = self.inner.lock().unwrap();
+            if i.down {
+                return Err(StateError);
+            }
+            let now = Instant::now();
+            i.events.push((system, now));
+            let n = i
+                .events
+                .iter()
+                .filter(|(s, at)| {
+                    *s == system && now - *at <= simian_domain::systems::THROTTLE_WINDOW
+                })
+                .count();
+            Ok(n as u32)
+        })
+    }
+
+    fn block(&self, system: System, reason: BlockReason) -> BoxFuture<'_, Result<(), StateError>> {
+        Box::pin(async move {
+            let mut i = self.inner.lock().unwrap();
+            if i.down {
+                return Err(StateError);
+            }
+            i.blocks.entry(system).or_insert(reason);
+            Ok(())
+        })
     }
 }
 
@@ -100,10 +230,21 @@ fn client_with(
     jitter: f64,
     script: Vec<Result<Response, TransportError>>,
 ) -> OutboundClient<FakeTransport> {
+    client_state(rows, flags, jitter, script, Arc::new(FakeState::default()))
+}
+
+fn client_state(
+    rows: Vec<Row>,
+    flags: Flags,
+    jitter: f64,
+    script: Vec<Result<Response, TransportError>>,
+    state: Arc<FakeState>,
+) -> OutboundClient<FakeTransport> {
     OutboundClient::with_parts(
         rows,
         FakeTransport::new(script),
         Arc::new(flags),
+        state,
         Arc::new(move || jitter),
         Arc::new(t0),
     )
@@ -502,7 +643,8 @@ fn story_2_3_ac1_register_parser_reads_system_domain_status() {
 
 #[test]
 fn story_2_3_ac1_production_client_uses_the_embedded_register() {
-    let c = OutboundClient::new(Arc::new(Flags::default())).unwrap();
+    let c =
+        OutboundClient::new(Arc::new(Flags::default()), Arc::new(FakeState::default())).unwrap();
     assert_eq!(&*c.rows, register::embedded());
     assert!(USER_AGENT.starts_with("simian/"));
 }
@@ -666,4 +808,187 @@ fn story_2_3_ac5_no_http_client_outside_integrations_http() {
         offenders.is_empty(),
         "HTTP client outside integrations/src/http: {offenders:?}"
     );
+}
+
+// ---- Story 2-4: holds, throttle events and blocks (AC-1, AC-2) ----
+
+fn with_state(
+    script: Vec<Result<Response, TransportError>>,
+) -> (OutboundClient<FakeTransport>, Arc<FakeState>) {
+    let state = Arc::new(FakeState::default());
+    let c = client_state(
+        approved_rows(),
+        Flags::default(),
+        1.0,
+        script,
+        state.clone(),
+    );
+    (c, state)
+}
+
+fn fcm() -> OutboundRequest {
+    OutboundRequest::get(System::Fcm, FCM)
+}
+
+#[tokio::test(start_paused = true)]
+async fn story_2_4_ac1_short_hold_is_waited_in_line_then_sent() {
+    let (c, state) = with_state(vec![resp(200)]);
+    state.set_hold(System::Fcm, Duration::from_secs(20));
+    let start = Instant::now();
+    let r = c.send(fcm()).await.unwrap();
+    assert_eq!(r.status, 200);
+    assert_eq!(start.elapsed(), Duration::from_secs(20));
+}
+
+#[tokio::test(start_paused = true)]
+async fn story_2_4_ac1_long_hold_returns_throttled_without_io() {
+    let (c, state) = with_state(vec![]);
+    state.set_hold(System::Fcm, Duration::from_secs(90));
+    let e = c.send(fcm()).await.unwrap_err();
+    assert_eq!(
+        e,
+        OutboundError::Throttled {
+            retry_at: t0() + Duration::from_secs(90)
+        }
+    );
+    assert_eq!(c.transport().calls(), 0);
+}
+
+#[tokio::test(start_paused = true)]
+async fn story_2_4_ac2_blocked_system_is_refused_without_io() {
+    let (c, state) = with_state(vec![]);
+    state.set_block(System::Fcm, BlockReason::Http403);
+    assert_eq!(c.send(fcm()).await.unwrap_err(), OutboundError::Blocked);
+    assert_eq!(c.transport().calls(), 0);
+}
+
+#[tokio::test(start_paused = true)]
+async fn story_2_4_ac2_state_is_read_on_every_send() {
+    let (c, state) = with_state(vec![resp(200), resp(200)]);
+    c.send(fcm()).await.unwrap();
+    state.set_block(System::Fcm, BlockReason::Http451);
+    assert_eq!(c.send(fcm()).await.unwrap_err(), OutboundError::Blocked);
+    assert_eq!(state.status_reads(), 2);
+    assert_eq!(c.transport().calls(), 1);
+}
+
+#[tokio::test(start_paused = true)]
+async fn story_2_4_ac2_state_down_refuses_the_call() {
+    let (c, state) = with_state(vec![]);
+    state.set_down();
+    let e = c.send(fcm()).await.unwrap_err();
+    assert_eq!(e, OutboundError::StateUnavailable);
+    assert_eq!(e.code(), "outbound_state_unavailable");
+    assert_eq!(c.transport().calls(), 0);
+}
+
+#[tokio::test(start_paused = true)]
+async fn story_2_4_ac1_short_retry_after_sets_hold_waits_and_retries() {
+    let (c, state) = with_state(vec![resp_retry_after(429, "10"), resp(200)]);
+    let start = Instant::now();
+    let r = c.send(fcm()).await.unwrap();
+    assert_eq!(r.status, 200);
+    assert_eq!(start.elapsed(), Duration::from_secs(10));
+    assert!(state.hold_of(System::Fcm).is_some());
+    assert_eq!(state.events_of(System::Fcm), 0);
+}
+
+#[tokio::test(start_paused = true)]
+async fn story_2_4_ac1_long_retry_after_sets_hold_records_event_and_throttles() {
+    let (c, state) = with_state(vec![resp_retry_after(503, "120")]);
+    let e = c.send(fcm()).await.unwrap_err();
+    assert_eq!(
+        e,
+        OutboundError::Throttled {
+            retry_at: t0() + Duration::from_secs(120)
+        }
+    );
+    let (until, long) = state.hold_of(System::Fcm).unwrap();
+    assert!(long);
+    assert_eq!(until - Instant::now(), Duration::from_secs(120));
+    assert_eq!(state.events_of(System::Fcm), 1);
+    assert_eq!(c.transport().calls(), 1);
+}
+
+#[tokio::test(start_paused = true)]
+async fn story_2_4_ac1_429_outlasting_retries_holds_and_records_an_event() {
+    let (c, state) = with_state(vec![resp(429), resp(429), resp(429), resp(429)]);
+    let e = c.send(fcm()).await.unwrap_err();
+    assert!(matches!(e, OutboundError::Throttled { .. }));
+    assert!(state.hold_of(System::Fcm).is_some());
+    assert_eq!(state.events_of(System::Fcm), 1);
+    assert_eq!(c.transport().calls(), 4);
+}
+
+#[tokio::test(start_paused = true)]
+async fn story_2_4_ac1_503_outlasting_retries_holds_without_event_and_returns_response() {
+    let (c, state) = with_state(vec![resp(503), resp(503), resp(503), resp(503)]);
+    let r = c.send(fcm()).await.unwrap();
+    assert_eq!(r.status, 503);
+    assert!(state.hold_of(System::Fcm).is_some());
+    assert_eq!(state.events_of(System::Fcm), 0);
+}
+
+#[tokio::test(start_paused = true)]
+async fn story_2_4_ac2_third_throttle_event_in_the_window_blocks() {
+    let (c, state) = with_state(vec![resp_retry_after(429, "120")]);
+    state.add_events(System::Fcm, 2);
+    let e = c.send(fcm()).await.unwrap_err();
+    assert_eq!(e, OutboundError::Blocked);
+    assert_eq!(
+        state.block_of(System::Fcm),
+        Some(BlockReason::ThrottleRepeated)
+    );
+    assert!(should_block(3));
+}
+
+#[tokio::test(start_paused = true)]
+async fn story_2_4_ac2_403_and_451_block_with_their_reason() {
+    for (status, reason) in [(403, BlockReason::Http403), (451, BlockReason::Http451)] {
+        let (c, state) = with_state(vec![resp(status)]);
+        assert_eq!(c.send(fcm()).await.unwrap_err(), OutboundError::Blocked);
+        assert_eq!(state.block_of(System::Fcm), Some(reason));
+        assert_eq!(c.send(fcm()).await.unwrap_err(), OutboundError::Blocked);
+        assert_eq!(c.transport().calls(), 1);
+    }
+}
+
+#[tokio::test(start_paused = true)]
+async fn story_2_4_ac2_401_blocks_only_the_credential_exchange() {
+    let mut rows = approved_rows();
+    rows.push(row(
+        "google_oauth_token",
+        "googleapis.com",
+        "Approved 2026-12-01",
+    ));
+    let state = Arc::new(FakeState::default());
+    let c = client_state(
+        rows,
+        Flags::default(),
+        1.0,
+        vec![resp(401), resp(401)],
+        state.clone(),
+    );
+    let oauth = OutboundRequest::post(
+        System::GoogleOauthToken,
+        "https://oauth2.googleapis.com/token",
+    );
+    assert_eq!(c.send(oauth).await.unwrap_err(), OutboundError::Blocked);
+    assert_eq!(
+        state.block_of(System::GoogleOauthToken),
+        Some(BlockReason::CredentialRejected)
+    );
+    let r = c.send(fcm()).await.unwrap();
+    assert_eq!(r.status, 401);
+    assert_eq!(state.block_of(System::Fcm), None);
+}
+
+#[test]
+fn story_2_4_ac2_only_the_oauth_token_system_is_a_credential_exchange() {
+    for &s in System::ALL {
+        assert_eq!(
+            policy::credential_exchange(s),
+            s == System::GoogleOauthToken
+        );
+    }
 }

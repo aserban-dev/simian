@@ -74,6 +74,12 @@ pub fn policy(system: System) -> SystemPolicy {
     }
 }
 
+/// Whether the system is a credential exchange, where 401 means our credentials were
+/// refused and blocks it (ADR 0043 item 8).
+pub fn credential_exchange(system: System) -> bool {
+    matches!(system, System::GoogleOauthToken)
+}
+
 /// `host` is `domain` or one of its subdomains.
 pub fn within(host: &str, domain: &str) -> bool {
     host == domain
