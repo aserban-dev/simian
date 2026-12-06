@@ -43,7 +43,7 @@ development_status:
   4-9-mobile-app-check: backlog
   epic-4-retrospective: optional
   epic-5: in-progress
-  5-1-contract-orders: in-progress
+  5-1-contract-orders: review
   5-2-cart: backlog
   5-3-addresses-api: backlog
   5-4-mobile-addresses: backlog
@@ -91,7 +91,7 @@ development_status:
   epic-12: in-progress
   12-1-terraform-azure: backlog
   12-2-terraform-edge: backlog
-  12-3-ci-product-jobs: in-progress
+  12-3-ci-product-jobs: done
   12-4-deploy-workflows: backlog
   12-5-alert-rules: backlog
   12-6-ansible-backup-restore: backlog
