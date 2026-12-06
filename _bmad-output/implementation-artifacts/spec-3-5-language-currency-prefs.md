@@ -85,3 +85,13 @@ Store writes go through `core/store` rather than `features/settings/data` becaus
 - `cd mobile && dart format --output=none --set-exit-if-changed lib test tool` -- expected: no changes
 - `cd mobile && flutter analyze` -- expected: no issues
 - `cd mobile && flutter test` -- expected: all pass
+
+## Auto Run Result
+
+Status: done
+Round 2 re-applied the round-1 work, which was lost when that round timed out, and verified it: `dart format` reports no changes, `flutter analyze` finds no issues, and `flutter test` passes 403 tests.
+
+Review triage (Filofteia (Code Reviewer), verdict pass):
+- C-6 double division in `formatPrice`: kept. It happens only at display and is exact for any realistic price.
+- Rates come from story 3-3's `FixedRateSource`, not `GET /currencies`: recorded as an assumption. A follow-up story should feed rates from the API.
+- `mobile/CLAUDE.md` still mentions `formatEurMinor` and EUR-only prices: this is bookkeeping for the learn step (D-1).
