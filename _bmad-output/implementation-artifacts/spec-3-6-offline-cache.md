@@ -120,7 +120,7 @@ deferred:
 ## Review Triage Log
 
 ### 2026-12-06 — Review pass
-- verdicts: 34 findings — high 1, medium 3, low 15, false 7, maybe-false 8
+- verdicts: 34 findings — high 1, medium 7, low 15, false 6, maybe-false 5
 - findings:
   - `[medium]` `[patch]` Blind: listing refresh `.last` returns the cached page when the forced fetch fails, dropping pages 2+ — `cacheThenNetwork` now rethrows a failed fetch when `force` is set (after emitting the cache), so `refresh()` catches and keeps the listing; helper test added.
   - `[medium]` `[patch]` Blind: `_subs` list misaligned with `_pages` after `refresh()` — `_subs` is now a map keyed by page index.
