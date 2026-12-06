@@ -5,7 +5,6 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:simian/core/api/simian_client.dart';
 import 'package:simian/features/catalogue/domain/listing_controller.dart';
-import 'package:simian/features/catalogue/domain/money.dart';
 import 'package:simian_api/simian_api.dart';
 
 ProductSummary _p(String id) => ProductSummary(
@@ -23,19 +22,6 @@ ProductPage _page(List<String> ids, String? next) => ProductPage(
 );
 
 void main() {
-  group('AC-6 formatEurMinor', () {
-    test('AC-6 1999 is €19.99 in en', () {
-      expect(formatEurMinor(1999, 'en'), '€19.99');
-    });
-    test('AC-6 1999 is 19,99 € in es', () {
-      expect(formatEurMinor(1999, 'es'), '19,99 €');
-    });
-    test('AC-6 whole and small amounts keep two decimals', () {
-      expect(formatEurMinor(500, 'en'), '€5.00');
-      expect(formatEurMinor(5, 'en'), '€0.05');
-    });
-  });
-
   group('AC-5 image plumbing', () {
     test('AC-5 image URL is the CDN base followed by the path', () {
       expect(

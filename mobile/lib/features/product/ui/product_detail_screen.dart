@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:simian_api/simian_api.dart';
 
 import '../../../core/api/simian_client.dart';
+import '../../../core/currency/currency_preference.dart';
 import '../../../core/l10n/app_localizations.dart';
 import '../../../core/ui/adaptive/adaptive_widgets.dart';
 import '../../../core/ui/states/error_panel.dart';
@@ -58,13 +59,14 @@ class ProductDetailView extends ConsumerWidget {
   }
 }
 
-class _ProductBody extends StatelessWidget {
+class _ProductBody extends ConsumerWidget {
   const _ProductBody({required this.product});
 
   final ProductDetail product;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
+    final format = ref.watch(priceFormatterProvider);
     final l10n = AppLocalizations.of(context);
     final textTheme = Theme.of(context).textTheme;
     final palette = context.palette;
@@ -88,7 +90,7 @@ class _ProductBody extends StatelessWidget {
                 crossAxisAlignment: WrapCrossAlignment.center,
                 children: [
                   Text(
-                    formatEurMinor(p.priceEurMinor, locale),
+                    format(p.priceEurMinor, locale),
                     style: textTheme.price.copyWith(
                       color: discount != null
                           ? palette.priceSale
@@ -97,9 +99,9 @@ class _ProductBody extends StatelessWidget {
                   ),
                   if (original != null)
                     Text(
-                      formatEurMinor(original, locale),
+                      format(original, locale),
                       semanticsLabel: l10n.originalPriceLabel(
-                        formatEurMinor(original, locale),
+                        format(original, locale),
                       ),
                       style: textTheme.bodyMedium?.copyWith(
                         color: palette.inkSecondary,

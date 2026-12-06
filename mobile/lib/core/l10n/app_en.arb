@@ -311,5 +311,41 @@
         "type": "String"
       }
     }
+  },
+  "settingsLanguage": "Language",
+  "@settingsLanguage": {
+    "description": "Settings row and picker title for the app language."
+  },
+  "settingsCurrency": "Currency",
+  "@settingsCurrency": {
+    "description": "Settings row and picker title for the price currency."
+  },
+  "useDeviceSetting": "Use device setting",
+  "@useDeviceSetting": {
+    "description": "Picker option that clears the choice and follows the device."
+  },
+  "languageNameEn": "English",
+  "@languageNameEn": {
+    "description": "The English language, written in English."
+  },
+  "languageNameEs": "Español",
+  "@languageNameEs": {
+    "description": "The Spanish language, written in Spanish."
+  },
+  "currencyNameEur": "Euro (EUR)",
+  "@currencyNameEur": {
+    "description": "Name of the euro in the currency picker."
+  },
+  "currencyNameUsd": "US dollar (USD)",
+  "@currencyNameUsd": {
+    "description": "Name of the US dollar in the currency picker."
+  },
+  "currencyNameGbp": "Pound sterling (GBP)",
+  "@currencyNameGbp": {
+    "description": "Name of the pound sterling in the currency picker."
+  },
+  "settingsSaveFailed": "Could not save your choice. Try again.",
+  "@settingsSaveFailed": {
+    "description": "Shown in a picker when saving a setting fails."
   }
 }
