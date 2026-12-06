@@ -40,7 +40,7 @@ def load(
 def test_real_pipeline_loads_with_defaults(pipeline):
     s = pipeline.settings
     assert (s.max_rounds, s.max_parallel, s.timeout_min, s.ci_timeout_min) == (3, 3, 30, 30)
-    assert s.serial_paths == ("api/openapi.yaml",)
+    assert s.serial_paths == ("backend/openapi/", "mobile/packages/simian_api/")
     assert "AGENTS.md" in s.bookkeeping_paths
     arch = pipeline.stage("architecture")
     assert arch.timeout_min == 60

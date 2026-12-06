@@ -30,7 +30,10 @@ settings:
   max_parallel: 3
   timeout_min: 30
   ci_timeout_min: 30
-  serial_paths: [api/openapi.yaml]
+  # Stories touching these run one at a time (build through integrate): simian's contract and
+  # the Dart client generated from it. The factory default api/openapi.yaml matched nothing here,
+  # so parallel contract stories conflicted on every rebase (escalations #47, #58, #59, #62).
+  serial_paths: [backend/openapi/, mobile/packages/simian_api/]
   # Set by the owner, 2026-11-18 (plan §6). There is no default; removing it is a load error.
   run_budget_usd: 500
   # Unset: the CLI default model and effort (AD-7).
