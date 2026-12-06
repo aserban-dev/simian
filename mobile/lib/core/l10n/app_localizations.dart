@@ -719,7 +719,7 @@ abstract class AppLocalizations {
   /// Apply button with the preview count.
   ///
   /// In en, this message translates to:
-  /// **'{count, plural, =1{Show 1 result} other{Show {count} results}}'**
+  /// **'Show {count, plural, =1{1 result} other{{count} results}}'**
   String filterShowCount(int count);
 
   /// Apply button when more pages exist.

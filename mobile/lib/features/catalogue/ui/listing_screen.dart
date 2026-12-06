@@ -1,8 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:simian_api/simian_api.dart' show Currency;
 
 import '../../../core/api/simian_client.dart';
+import '../../../core/currency/currency_preference.dart';
 import '../../../core/l10n/app_localizations.dart';
 import '../../../core/ui/adaptive/breakpoints.dart';
 import '../../../core/ui/states/empty_state.dart';
@@ -70,6 +72,12 @@ class _ListingScreenState extends ConsumerState<ListingScreen> {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final lang = apiLangFor(Localizations.localeOf(context));
+    // Price bounds are typed in the active currency; a query that already
+    // has bounds keeps the currency they were typed in.
+    final active = Currency.valueOf(ref.watch(displayCurrencyProvider).code);
+    if (!_query.hasPrice && _query.currency != active) {
+      _query = _query.copyWith(currency: active);
+    }
     final key = (query: _query, lang: lang);
     final state = ref.watch(listingControllerProvider(key));
     final controller = ref.read(listingControllerProvider(key).notifier);
@@ -94,7 +102,12 @@ class _ListingScreenState extends ConsumerState<ListingScreen> {
     // The search empty state is for a search or filters; a plain category
     // listing with no products keeps its end marker.
     final searching =
-        _query != ListingQuery(q: widget.q, categoryId: widget.categoryId) ||
+        _query !=
+            ListingQuery(
+              q: widget.q,
+              categoryId: widget.categoryId,
+              currency: _query.currency,
+            ) ||
         _query.q != null;
     final noResults =
         searching && state.isDone && state.items.isEmpty && state.error == null;

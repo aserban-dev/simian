@@ -464,7 +464,7 @@
   "@filterShowResults": {
     "description": "Apply button when the count is unknown."
   },
-  "filterShowCount": "{count, plural, =1{Show 1 result} other{Show {count} results}}",
+  "filterShowCount": "Show {count, plural, =1{1 result} other{{count} results}}",
   "@filterShowCount": {
     "description": "Apply button with the preview count.",
     "placeholders": {

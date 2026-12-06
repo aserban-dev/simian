@@ -14,8 +14,9 @@ enum RatingFilter {
 
 /// What a listing shows: a free-text query, filters and a sort order.
 ///
-/// Price bounds are minor units of [currency] (EUR until story 3-5 adds the
-/// currency preference). The default sort, `newest`, is not sent.
+/// Price bounds are minor units of [currency], the active display currency
+/// when the query has no price yet; the API widens them to EUR. The default
+/// sort, `newest`, is not sent.
 class ListingQuery {
   const ListingQuery({
     this.q,
@@ -55,6 +56,7 @@ class ListingQuery {
     String? categoryId,
     int? minPriceMinor,
     int? maxPriceMinor,
+    Currency? currency,
     RatingFilter? rating,
     ProductSort? sort,
     bool clearQ = false,
@@ -66,7 +68,7 @@ class ListingQuery {
     categoryId: clearCategory ? null : (categoryId ?? this.categoryId),
     minPriceMinor: clearMinPrice ? null : (minPriceMinor ?? this.minPriceMinor),
     maxPriceMinor: clearMaxPrice ? null : (maxPriceMinor ?? this.maxPriceMinor),
-    currency: currency,
+    currency: currency ?? this.currency,
     rating: rating ?? this.rating,
     sort: sort ?? this.sort,
   );

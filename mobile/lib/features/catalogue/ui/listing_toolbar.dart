@@ -1,11 +1,14 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:simian_api/simian_api.dart' show ProductSort;
 
+import '../../../core/currency/currency.dart';
+import '../../../core/currency/currency_preference.dart';
+import '../../../core/currency/money_format.dart';
 import '../../../core/l10n/app_localizations.dart';
 import '../../../core/ui/theme/simian_tokens.dart';
 import '../domain/listing_query.dart';
-import '../domain/money.dart';
 
 String sortLabel(AppLocalizations l10n, ProductSort sort) {
   if (sort == ProductSort.priceAsc) return l10n.sortPriceAsc;
@@ -103,7 +106,7 @@ class ListingToolbar extends StatelessWidget {
 }
 
 /// One removable chip per active filter.
-class ActiveFilterChips extends StatelessWidget {
+class ActiveFilterChips extends ConsumerWidget {
   const ActiveFilterChips({
     super.key,
     required this.query,
@@ -118,9 +121,14 @@ class ActiveFilterChips extends StatelessWidget {
   final void Function(ListingQuery query) onChanged;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
     final locale = Localizations.localeOf(context).toLanguageTag();
+    final service = ref.watch(currencyServiceProvider);
+    final currency = DisplayCurrency.parse(query.currency.name);
+    String format(int minor) => currency == null
+        ? '$minor'
+        : formatMinorIn(minor, currency, service, locale);
     final chips = <(String, VoidCallback)>[
       if (query.categoryId != null)
         (
@@ -128,7 +136,7 @@ class ActiveFilterChips extends StatelessWidget {
           () => onChanged(query.copyWith(clearCategory: true)),
         ),
       if (query.hasPrice)
-        (_priceLabel(l10n, locale), () => onChanged(query.clearPrice())),
+        (_priceLabel(l10n, format), () => onChanged(query.clearPrice())),
       if (query.rating != RatingFilter.any)
         (
           query.rating == RatingFilter.fourUp
@@ -161,17 +169,14 @@ class ActiveFilterChips extends StatelessWidget {
     );
   }
 
-  String _priceLabel(AppLocalizations l10n, String locale) {
+  String _priceLabel(AppLocalizations l10n, String Function(int) format) {
     final lo = query.minPriceMinor;
     final hi = query.maxPriceMinor;
     if (lo != null && hi != null) {
-      return l10n.filterChipPriceRange(
-        formatEurMinor(lo, locale),
-        formatEurMinor(hi, locale),
-      );
+      return l10n.filterChipPriceRange(format(lo), format(hi));
     }
     return lo != null
-        ? l10n.filterChipPriceFrom(formatEurMinor(lo, locale))
-        : l10n.filterChipPriceUpTo(formatEurMinor(hi!, locale));
+        ? l10n.filterChipPriceFrom(format(lo))
+        : l10n.filterChipPriceUpTo(format(hi!));
   }
 }

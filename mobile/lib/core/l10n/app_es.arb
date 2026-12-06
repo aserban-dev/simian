@@ -103,7 +103,7 @@
   "filterRating3": "3★ o más",
   "filterRating4": "4★ o más",
   "filterShowResults": "Ver resultados",
-  "filterShowCount": "{count, plural, =1{Ver 1 resultado} other{Ver {count} resultados}}",
+  "filterShowCount": "Ver {count, plural, =1{1 resultado} other{{count} resultados}}",
   "filterShowCountMore": "Ver más de {count} resultados",
   "filterClearAll": "Borrar todo",
   "filterActiveLabel": "Filtros activos",

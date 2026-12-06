@@ -10,6 +10,20 @@ String formatPrice(
   DisplayCurrency currency,
   CurrencyService service,
   String locale,
+) => formatMinorIn(
+  service.convertUnit(eurMinor, currency),
+  currency,
+  service,
+  locale,
+);
+
+/// Formats [minor] units that are already in [currency] for [locale], with
+/// no conversion, for example a filter bound the user typed in USD.
+String formatMinorIn(
+  int minor,
+  DisplayCurrency currency,
+  CurrencyService service,
+  String locale,
 ) {
   final digits = service.source.rate(currency).minorDigits;
   var divisor = 1;
@@ -20,5 +34,5 @@ String formatPrice(
     locale: locale,
     name: currency.code,
     decimalDigits: digits,
-  ).format(service.convertUnit(eurMinor, currency) / divisor);
+  ).format(minor / divisor);
 }
