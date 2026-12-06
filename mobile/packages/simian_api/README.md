@@ -71,7 +71,8 @@ Class | Method | HTTP request | Description
 [*DefaultApi*](doc/DefaultApi.md) | [**getProduct**](doc/DefaultApi.md#getproduct) | **GET** /products/{id} | One product with its full detail
 [*DefaultApi*](doc/DefaultApi.md) | [**getReady**](doc/DefaultApi.md#getready) | **GET** /readyz | Readiness probe
 [*DefaultApi*](doc/DefaultApi.md) | [**listCategories**](doc/DefaultApi.md#listcategories) | **GET** /categories | Categories with their subcategories
-[*DefaultApi*](doc/DefaultApi.md) | [**listProducts**](doc/DefaultApi.md#listproducts) | **GET** /products | One page of products of a category
+[*DefaultApi*](doc/DefaultApi.md) | [**listCurrencies**](doc/DefaultApi.md#listcurrencies) | **GET** /currencies | Exchange rates for the display currencies
+[*DefaultApi*](doc/DefaultApi.md) | [**listProducts**](doc/DefaultApi.md#listproducts) | **GET** /products | One page of products, browsed by category or searched and filtered
 [*DefaultApi*](doc/DefaultApi.md) | [**registerDevice**](doc/DefaultApi.md#registerdevice) | **POST** /me/devices | Register this device&#39;s push token for the signed-in user
 [*DefaultApi*](doc/DefaultApi.md) | [**unregisterDevice**](doc/DefaultApi.md#unregisterdevice) | **POST** /me/devices/unregister | Remove this device&#39;s push token from the signed-in user
 [*DefaultApi*](doc/DefaultApi.md) | [**updateMe**](doc/DefaultApi.md#updateme) | **PATCH** /me | Update the signed-in user&#39;s preferences
@@ -86,6 +87,8 @@ Class | Method | HTTP request | Description
  - [CdnImage](doc/CdnImage.md)
  - [ClientConfig](doc/ClientConfig.md)
  - [Currency](doc/Currency.md)
+ - [CurrencyList](doc/CurrencyList.md)
+ - [CurrencyRate](doc/CurrencyRate.md)
  - [DeviceToken](doc/DeviceToken.md)
  - [FeatureSwitch](doc/FeatureSwitch.md)
  - [Language](doc/Language.md)
@@ -95,6 +98,7 @@ Class | Method | HTTP request | Description
  - [ProblemCode](doc/ProblemCode.md)
  - [ProductDetail](doc/ProductDetail.md)
  - [ProductPage](doc/ProductPage.md)
+ - [ProductSort](doc/ProductSort.md)
  - [ProductSummary](doc/ProductSummary.md)
  - [RateLimits](doc/RateLimits.md)
  - [ReviewsConfig](doc/ReviewsConfig.md)

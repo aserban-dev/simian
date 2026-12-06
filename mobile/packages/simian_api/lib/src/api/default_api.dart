@@ -11,12 +11,15 @@ import 'package:dio/dio.dart';
 import 'package:simian_api/src/api_util.dart';
 import 'package:simian_api/src/model/category_list.dart';
 import 'package:simian_api/src/model/client_config.dart';
+import 'package:simian_api/src/model/currency.dart';
+import 'package:simian_api/src/model/currency_list.dart';
 import 'package:simian_api/src/model/device_token.dart';
 import 'package:simian_api/src/model/me.dart';
 import 'package:simian_api/src/model/me_patch.dart';
 import 'package:simian_api/src/model/problem.dart';
 import 'package:simian_api/src/model/product_detail.dart';
 import 'package:simian_api/src/model/product_page.dart';
+import 'package:simian_api/src/model/product_sort.dart';
 
 class DefaultApi {
 
@@ -491,12 +494,91 @@ class DefaultApi {
     );
   }
 
-  /// One page of products of a category
+  /// Exchange rates for the display currencies
   /// 
   ///
   /// Parameters:
-  /// * [category] - Category or subcategory id.
-  /// * [cursor] - Opaque cursor from a previous next_cursor; omit for the first page.
+  /// * [cancelToken] - A [CancelToken] that can be used to cancel the operation
+  /// * [headers] - Can be used to add additional headers to the request
+  /// * [extras] - Can be used to add flags to the request
+  /// * [validateStatus] - A [ValidateStatus] callback that can be used to determine request success based on the HTTP status of the response
+  /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
+  /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
+  ///
+  /// Returns a [Future] containing a [Response] with a [CurrencyList] as data
+  /// Throws [DioException] if API call or serialization fails
+  Future<Response<CurrencyList>> listCurrencies({ 
+    CancelToken? cancelToken,
+    Map<String, dynamic>? headers,
+    Map<String, dynamic>? extra,
+    ValidateStatus? validateStatus,
+    ProgressCallback? onSendProgress,
+    ProgressCallback? onReceiveProgress,
+  }) async {
+    final _path = r'/currencies';
+    final _options = Options(
+      method: r'GET',
+      headers: <String, dynamic>{
+        ...?headers,
+      },
+      extra: <String, dynamic>{
+        'secure': <Map<String, String>>[],
+        ...?extra,
+      },
+      validateStatus: validateStatus,
+    );
+
+    final _response = await _dio.request<Object>(
+      _path,
+      options: _options,
+      cancelToken: cancelToken,
+      onSendProgress: onSendProgress,
+      onReceiveProgress: onReceiveProgress,
+    );
+
+    CurrencyList? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null ? null : _serializers.deserialize(
+        rawResponse,
+        specifiedType: const FullType(CurrencyList),
+      ) as CurrencyList;
+
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<CurrencyList>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
+  }
+
+  /// One page of products, browsed by category or searched and filtered
+  /// 
+  ///
+  /// Parameters:
+  /// * [q] - Search text, matched as words in title and description with the text-search config of lang (English rows as fallback); omit to browse. A blank (whitespace-only) q is 400 validation_failed with field q.
+  /// * [category] - Category or subcategory id; includes descendants. Omit to search all categories.
+  /// * [minPriceMinor] - Lowest price in minor units of `currency`. Requires `currency`; not negative and not above max_price_minor.
+  /// * [maxPriceMinor] - Highest price in minor units of `currency`. Requires `currency`; not negative. Below min_price_minor is 400 validation_failed with field max_price_minor.
+  /// * [currency] - Currency of the price bounds. Required when a price bound is given, else 400 validation_failed with field currency.
+  /// * [minRating] - Lowest average rating, 1 to 5.
+  /// * [sort] - Sort order; defaults to newest. No relevance sort.
+  /// * [cursor] - Opaque cursor from a previous next_cursor; omit for the first page. Valid only with the same q, filters, currency, sort and lang that produced it, else 400 validation_failed with field cursor.
   /// * [lang] - Language of the returned texts; defaults to en.
   /// * [cancelToken] - A [CancelToken] that can be used to cancel the operation
   /// * [headers] - Can be used to add additional headers to the request
@@ -508,7 +590,13 @@ class DefaultApi {
   /// Returns a [Future] containing a [Response] with a [ProductPage] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<ProductPage>> listProducts({ 
-    required String category,
+    String? q,
+    String? category,
+    int? minPriceMinor,
+    int? maxPriceMinor,
+    Currency? currency,
+    int? minRating,
+    ProductSort? sort,
     String? cursor,
     String? lang,
     CancelToken? cancelToken,
@@ -532,7 +620,13 @@ class DefaultApi {
     );
 
     final _queryParameters = <String, dynamic>{
-      r'category': encodeQueryParameter(_serializers, category, const FullType(String)),
+      if (q != null) r'q': encodeQueryParameter(_serializers, q, const FullType(String)),
+      if (category != null) r'category': encodeQueryParameter(_serializers, category, const FullType(String)),
+      if (minPriceMinor != null) r'min_price_minor': encodeQueryParameter(_serializers, minPriceMinor, const FullType(int)),
+      if (maxPriceMinor != null) r'max_price_minor': encodeQueryParameter(_serializers, maxPriceMinor, const FullType(int)),
+      if (currency != null) r'currency': encodeQueryParameter(_serializers, currency, const FullType(Currency)),
+      if (minRating != null) r'min_rating': encodeQueryParameter(_serializers, minRating, const FullType(int)),
+      if (sort != null) r'sort': encodeQueryParameter(_serializers, sort, const FullType(ProductSort)),
       if (cursor != null) r'cursor': encodeQueryParameter(_serializers, cursor, const FullType(String)),
       if (lang != null) r'lang': encodeQueryParameter(_serializers, lang, const FullType(String)),
     };

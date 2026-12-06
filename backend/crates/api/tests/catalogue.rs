@@ -552,7 +552,11 @@ fn ac3_contract_and_store_have_no_offset_pagination() {
         .iter()
         .map(|p| resolve(&doc, p)["name"].as_str().unwrap().to_owned())
         .collect();
-    assert_eq!(params, ["category", "cursor", "lang"]);
+    // Story 3-1 adds search and filter parameters; paging stays cursor-only.
+    assert!(params.iter().any(|p| p == "cursor"));
+    for banned in ["offset", "page", "page_size", "limit", "skip"] {
+        assert!(!params.iter().any(|p| p == banned), "{banned}");
+    }
     let store = std::fs::read_to_string(concat!(
         env!("CARGO_MANIFEST_DIR"),
         "/../store/src/catalogue/mod.rs"

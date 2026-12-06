@@ -144,7 +144,8 @@ fn ac1_products_filter_by_category_and_page_by_opaque_cursor() {
     let doc = contract();
     let category = param(&doc, "/products", "category");
     assert_eq!(category["in"], "query");
-    assert_eq!(category["required"], true);
+    // Required-ness is story 3-1's rule (category became optional); see
+    // contract_search.rs ac1_category_is_an_optional_uuid_and_enums_are_named_schemas.
     assert_eq!(category["schema"]["format"], "uuid");
 
     let cursor = param(&doc, "/products", "cursor");

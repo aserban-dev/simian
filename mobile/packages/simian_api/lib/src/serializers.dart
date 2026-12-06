@@ -21,6 +21,8 @@ import 'package:simian_api/src/model/category_list.dart';
 import 'package:simian_api/src/model/cdn_image.dart';
 import 'package:simian_api/src/model/client_config.dart';
 import 'package:simian_api/src/model/currency.dart';
+import 'package:simian_api/src/model/currency_list.dart';
+import 'package:simian_api/src/model/currency_rate.dart';
 import 'package:simian_api/src/model/device_token.dart';
 import 'package:simian_api/src/model/feature_switch.dart';
 import 'package:simian_api/src/model/language.dart';
@@ -30,6 +32,7 @@ import 'package:simian_api/src/model/problem.dart';
 import 'package:simian_api/src/model/problem_code.dart';
 import 'package:simian_api/src/model/product_detail.dart';
 import 'package:simian_api/src/model/product_page.dart';
+import 'package:simian_api/src/model/product_sort.dart';
 import 'package:simian_api/src/model/product_summary.dart';
 import 'package:simian_api/src/model/rate_limits.dart';
 import 'package:simian_api/src/model/reviews_config.dart';
@@ -45,6 +48,8 @@ part 'serializers.g.dart';
   CdnImage,
   ClientConfig,
   Currency,
+  CurrencyList,
+  CurrencyRate,
   DeviceToken,
   FeatureSwitch,
   Language,
@@ -54,6 +59,7 @@ part 'serializers.g.dart';
   ProblemCode,
   ProductDetail,
   ProductPage,
+  ProductSort,
   ProductSummary,
   RateLimits,
   ReviewsConfig,

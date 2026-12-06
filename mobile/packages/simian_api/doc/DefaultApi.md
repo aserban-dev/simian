@@ -16,7 +16,8 @@ Method | HTTP request | Description
 [**getProduct**](DefaultApi.md#getproduct) | **GET** /products/{id} | One product with its full detail
 [**getReady**](DefaultApi.md#getready) | **GET** /readyz | Readiness probe
 [**listCategories**](DefaultApi.md#listcategories) | **GET** /categories | Categories with their subcategories
-[**listProducts**](DefaultApi.md#listproducts) | **GET** /products | One page of products of a category
+[**listCurrencies**](DefaultApi.md#listcurrencies) | **GET** /currencies | Exchange rates for the display currencies
+[**listProducts**](DefaultApi.md#listproducts) | **GET** /products | One page of products, browsed by category or searched and filtered
 [**registerDevice**](DefaultApi.md#registerdevice) | **POST** /me/devices | Register this device&#39;s push token for the signed-in user
 [**unregisterDevice**](DefaultApi.md#unregisterdevice) | **POST** /me/devices/unregister | Remove this device&#39;s push token from the signed-in user
 [**updateMe**](DefaultApi.md#updateme) | **PATCH** /me | Update the signed-in user&#39;s preferences
@@ -298,22 +299,65 @@ No authorization required
 
 [[Back to top]](#) [[Back to API list]](../README.md#documentation-for-api-endpoints) [[Back to Model list]](../README.md#documentation-for-models) [[Back to README]](../README.md)
 
-# **listProducts**
-> ProductPage listProducts(category, cursor, lang)
+# **listCurrencies**
+> CurrencyList listCurrencies()
 
-One page of products of a category
+Exchange rates for the display currencies
 
 ### Example
 ```dart
 import 'package:simian_api/api.dart';
 
 final api = SimianApi().getDefaultApi();
-final String category = 38400000-8cf0-11bd-b23e-10b96e4ef00d; // String | Category or subcategory id.
-final String cursor = cursor_example; // String | Opaque cursor from a previous next_cursor; omit for the first page.
+
+try {
+    final response = api.listCurrencies();
+    print(response);
+} catch on DioException (e) {
+    print('Exception when calling DefaultApi->listCurrencies: $e\n');
+}
+```
+
+### Parameters
+This endpoint does not need any parameter.
+
+### Return type
+
+[**CurrencyList**](CurrencyList.md)
+
+### Authorization
+
+No authorization required
+
+### HTTP request headers
+
+ - **Content-Type**: Not defined
+ - **Accept**: application/json, application/problem+json
+
+[[Back to top]](#) [[Back to API list]](../README.md#documentation-for-api-endpoints) [[Back to Model list]](../README.md#documentation-for-models) [[Back to README]](../README.md)
+
+# **listProducts**
+> ProductPage listProducts(q, category, minPriceMinor, maxPriceMinor, currency, minRating, sort, cursor, lang)
+
+One page of products, browsed by category or searched and filtered
+
+### Example
+```dart
+import 'package:simian_api/api.dart';
+
+final api = SimianApi().getDefaultApi();
+final String q = q_example; // String | Search text, matched as words in title and description with the text-search config of lang (English rows as fallback); omit to browse. A blank (whitespace-only) q is 400 validation_failed with field q.
+final String category = 38400000-8cf0-11bd-b23e-10b96e4ef00d; // String | Category or subcategory id; includes descendants. Omit to search all categories.
+final int minPriceMinor = 789; // int | Lowest price in minor units of `currency`. Requires `currency`; not negative and not above max_price_minor.
+final int maxPriceMinor = 789; // int | Highest price in minor units of `currency`. Requires `currency`; not negative. Below min_price_minor is 400 validation_failed with field max_price_minor.
+final Currency currency = ; // Currency | Currency of the price bounds. Required when a price bound is given, else 400 validation_failed with field currency.
+final int minRating = 56; // int | Lowest average rating, 1 to 5.
+final ProductSort sort = ; // ProductSort | Sort order; defaults to newest. No relevance sort.
+final String cursor = cursor_example; // String | Opaque cursor from a previous next_cursor; omit for the first page. Valid only with the same q, filters, currency, sort and lang that produced it, else 400 validation_failed with field cursor.
 final String lang = lang_example; // String | Language of the returned texts; defaults to en.
 
 try {
-    final response = api.listProducts(category, cursor, lang);
+    final response = api.listProducts(q, category, minPriceMinor, maxPriceMinor, currency, minRating, sort, cursor, lang);
     print(response);
 } catch on DioException (e) {
     print('Exception when calling DefaultApi->listProducts: $e\n');
@@ -324,8 +368,14 @@ try {
 
 Name | Type | Description  | Notes
 ------------- | ------------- | ------------- | -------------
- **category** | **String**| Category or subcategory id. | 
- **cursor** | **String**| Opaque cursor from a previous next_cursor; omit for the first page. | [optional] 
+ **q** | **String**| Search text, matched as words in title and description with the text-search config of lang (English rows as fallback); omit to browse. A blank (whitespace-only) q is 400 validation_failed with field q. | [optional] 
+ **category** | **String**| Category or subcategory id; includes descendants. Omit to search all categories. | [optional] 
+ **minPriceMinor** | **int**| Lowest price in minor units of `currency`. Requires `currency`; not negative and not above max_price_minor. | [optional] 
+ **maxPriceMinor** | **int**| Highest price in minor units of `currency`. Requires `currency`; not negative. Below min_price_minor is 400 validation_failed with field max_price_minor. | [optional] 
+ **currency** | [**Currency**](.md)| Currency of the price bounds. Required when a price bound is given, else 400 validation_failed with field currency. | [optional] 
+ **minRating** | **int**| Lowest average rating, 1 to 5. | [optional] 
+ **sort** | [**ProductSort**](.md)| Sort order; defaults to newest. No relevance sort. | [optional] 
+ **cursor** | **String**| Opaque cursor from a previous next_cursor; omit for the first page. Valid only with the same q, filters, currency, sort and lang that produced it, else 400 validation_failed with field cursor. | [optional] 
  **lang** | **String**| Language of the returned texts; defaults to en. | [optional] 
 
 ### Return type
