@@ -1,8 +1,5 @@
 import 'package:flutter/material.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-
-import '../../connectivity/connectivity.dart';
 
 import '../../errors/error_mapper.dart';
 import '../../l10n/app_localizations.dart';
@@ -15,7 +12,7 @@ import '../theme/simian_tokens.dart';
 /// [error] is any thrown object; it is mapped by `appErrorCodeOf`, so no
 /// server text, status code or stack trace is shown. The message is a live
 /// region, so screen readers announce it.
-class ErrorPanel extends ConsumerWidget {
+class ErrorPanel extends StatelessWidget {
   const ErrorPanel({
     super.key,
     required this.error,
@@ -26,8 +23,9 @@ class ErrorPanel extends ConsumerWidget {
   final Object error;
   final VoidCallback onRetry;
 
-  /// Whether the device has a connection, when known. When null, an offline
-  /// status from `connectivityProvider` (story 3-6) counts as no connection.
+  /// Whether the device has a connection, when known. Not taken from
+  /// `connectivityProvider` (story 3-6): its offline status also follows
+  /// timeouts, which this panel reports as an unreachable backend.
   final bool? deviceOnline;
 
   /// The route "Go to Home" opens.
@@ -37,13 +35,9 @@ class ErrorPanel extends ConsumerWidget {
   static const iconSize = 40.0;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    final offline = ref.watch(connectivityProvider) == NetworkStatus.offline;
-    final code = appErrorCodeOf(
-      error,
-      deviceOnline: deviceOnline ?? (offline ? false : null),
-    );
+    final code = appErrorCodeOf(error, deviceOnline: deviceOnline);
     final router = GoRouter.maybeOf(context);
     return Padding(
       padding: const EdgeInsets.all(SimianSpacing.s5),

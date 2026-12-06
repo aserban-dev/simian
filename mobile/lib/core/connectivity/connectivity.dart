@@ -1,27 +1,15 @@
 import 'dart:async';
-import 'dart:io';
 
 import 'package:dio/dio.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../api/simian_client.dart';
+import '../errors/transport_failure.dart';
+
+export '../errors/transport_failure.dart' show isTransportFailure;
 
 /// Whether the backend was reachable at the last request (FR-41).
 enum NetworkStatus { online, offline }
-
-/// `true` when [e] means no response arrived (no signal, DNS, timeout),
-/// as opposed to an HTTP error response from a reachable backend.
-bool isTransportFailure(DioException e) => switch (e.type) {
-  DioExceptionType.connectionTimeout ||
-  DioExceptionType.sendTimeout ||
-  DioExceptionType.receiveTimeout ||
-  DioExceptionType.connectionError => true,
-  DioExceptionType.unknown => e.response == null && e.error is IOException,
-  DioExceptionType.badResponse ||
-  DioExceptionType.transformTimeout ||
-  DioExceptionType.badCertificate ||
-  DioExceptionType.cancel => false,
-};
 
 /// The network status inferred from request outcomes. While offline it
 /// calls [probe] every [probeInterval]; the probe's own outcome (through the

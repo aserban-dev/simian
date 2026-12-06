@@ -9,6 +9,7 @@ import 'dart:io';
 import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:simian/core/connectivity/connectivity.dart';
 import 'package:simian/core/errors/app_error_code.dart';
 import 'package:simian/core/errors/error_mapper.dart';
 import 'package:simian/core/l10n/app_localizations.dart';
@@ -161,11 +162,17 @@ void main() {
         }
         return defaultHandler(r);
       });
-      await pumpBrowseApp(tester, size: tallPhone, adapter: adapter);
+      final container = await pumpBrowseApp(
+        tester,
+        size: tallPhone,
+        adapter: adapter,
+      );
       expect(find.text(l10n.errorUnreachable), findsOneWidget);
       expect(find.text(l10n.errorOffline), findsNothing);
       expect(find.text(l10n.retry), findsOneWidget);
       expect(find.byType(Dialog), findsNothing);
+      // A timeout marks the backend offline (story 3-6); stop its probe timer.
+      container.read(connectivityProvider.notifier).reportOnline();
     });
 
     testWidgets('3-7 AC-2 product detail offline shows copy and Retry inline', (

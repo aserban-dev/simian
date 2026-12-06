@@ -74,6 +74,7 @@ deferred: []
 ## Spec Change Log
 
 - Round 2: I/O matrix gains "5xx without a known problem code → `unavailable` (backend-error copy)" (CR-2).
+- Round 4: rebased onto `origin/main` (stories 2-1, 3-6, 3-8), which the `ci_green` rebase step could not do (conflicts). 3-6's `LoadErrorView` and its `loadErrorMessage`/`offlineNeedsConnection` strings are replaced by `ErrorPanel` and the 3-7 copy; 3-6 tests now expect the 3-7 offline/backend copy. `isTransportFailure` moved to `core/errors/transport_failure.dart` (re-exported by `core/connectivity`) so no file outside `core/errors` classifies errors (AC-1). `ErrorPanel` does not read `connectivityProvider`: 3-6 marks a timeout offline, while 3-7 shows a timeout as unreachable.
 
 ## Review Triage Log
 
@@ -100,6 +101,8 @@ Offline vs unreachable without a connectivity service: a `connectionError` (DNS/
 ## Auto Run Result
 
 Status: done (round 2: review findings CR-1, CR-2, CR-3, CL-2 fixed; `flutter analyze` no issues, `flutter test` 219 passed)
+
+Round 4: round 3's dev step timed out; the real blocker was the failed rebase in `ci_green` (r3). Branch rebased onto `origin/main` 8079d98 with conflicts resolved as in the Spec Change Log; `dart format` clean, `flutter analyze` no issues, `flutter test` 294 passed.
 
 Round 1: in-review
 Implemented and verified: `dart format` clean, `flutter analyze` no issues, `flutter test` all passed (205 tests), I/O matrix rows covered by `test/core/errors/error_mapper_test.dart` and `test/core/ui/states/error_panel_test.dart`.

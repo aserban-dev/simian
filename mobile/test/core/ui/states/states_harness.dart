@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:simian/core/l10n/app_localizations.dart';
@@ -32,26 +31,22 @@ Future<void> pumpState(
       ],
     );
     return tester.pumpWidget(
-      ProviderScope(
-        child: MaterialApp.router(
-          theme: SimianTheme.light(),
-          locale: locale,
-          localizationsDelegates: AppLocalizations.localizationsDelegates,
-          supportedLocales: AppLocalizations.supportedLocales,
-          routerConfig: router,
-        ),
-      ),
-    );
-  }
-  return tester.pumpWidget(
-    ProviderScope(
-      child: MaterialApp(
+      MaterialApp.router(
         theme: SimianTheme.light(),
         locale: locale,
         localizationsDelegates: AppLocalizations.localizationsDelegates,
         supportedLocales: AppLocalizations.supportedLocales,
-        home: Scaffold(body: Center(child: wrap(child))),
+        routerConfig: router,
       ),
+    );
+  }
+  return tester.pumpWidget(
+    MaterialApp(
+      theme: SimianTheme.light(),
+      locale: locale,
+      localizationsDelegates: AppLocalizations.localizationsDelegates,
+      supportedLocales: AppLocalizations.supportedLocales,
+      home: Scaffold(body: Center(child: wrap(child))),
     ),
   );
 }
