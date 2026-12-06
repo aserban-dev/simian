@@ -251,7 +251,7 @@ Versions are bound at scaffold time: the newest stable release then, pinned by `
 | FlutterFire: firebase_core, firebase_auth, firebase_messaging, firebase_app_check | latest stable at scaffold |
 | Rust | stable, pinned in `backend/rust-toolchain.toml` |
 | axum, tokio, sqlx (postgres, rustls), jsonwebtoken, reqwest (rustls), tracing, governor, openapiv3, jsonschema | latest stable at scaffold, `Cargo.lock` |
-| openapi-generator (dart-dio) | pinned CLI version at scaffold |
+| openapi-generator (dart-dio) | `openapi-generator-cli` 7.17.0, pinned with its sha256 in `mobile/packages/simian_api/tool/generate.sh` (story 1-3) |
 | PostgreSQL | Azure Flexible Server major 17 |
 | Terraform / azurerm provider | ≥ 1.9 / 4.x, `.terraform.lock.hcl` |
 | Ansible | ansible-core current, `azure.azcollection`, `community.postgresql` |
