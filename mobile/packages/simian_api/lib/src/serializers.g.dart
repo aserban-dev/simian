@@ -7,6 +7,10 @@ part of 'serializers.dart';
 // **************************************************************************
 
 Serializers _$serializers = (Serializers().toBuilder()
+      ..add(Address.serializer)
+      ..add(AddressCreate.serializer)
+      ..add(AddressList.serializer)
+      ..add(AddressPatch.serializer)
       ..add(AuthConfig.serializer)
       ..add(AuthProviders.serializer)
       ..add(Category.serializer)
@@ -18,18 +22,33 @@ Serializers _$serializers = (Serializers().toBuilder()
       ..add(CurrencyRate.serializer)
       ..add(DeviceToken.serializer)
       ..add(FeatureSwitch.serializer)
+      ..add(GeoPoint.serializer)
       ..add(Language.serializer)
       ..add(Me.serializer)
       ..add(MePatch.serializer)
+      ..add(Order.serializer)
+      ..add(OrderAddress.serializer)
+      ..add(OrderCreate.serializer)
+      ..add(OrderLine.serializer)
+      ..add(OrderLineRequest.serializer)
+      ..add(OrderPage.serializer)
+      ..add(OrderSummary.serializer)
+      ..add(PlayCardId.serializer)
+      ..add(PriceChange.serializer)
       ..add(Problem.serializer)
       ..add(ProblemCode.serializer)
       ..add(ProductDetail.serializer)
       ..add(ProductPage.serializer)
       ..add(ProductSort.serializer)
       ..add(ProductSummary.serializer)
+      ..add(QuotedLine.serializer)
       ..add(RateLimits.serializer)
       ..add(ReviewsConfig.serializer)
       ..add(Subcategory.serializer)
+      ..add(Warehouse.serializer)
+      ..addBuilderFactory(
+          const FullType(BuiltList, const [const FullType(Address)]),
+          () => ListBuilder<Address>())
       ..addBuilderFactory(
           const FullType(BuiltList, const [const FullType(Category)]),
           () => ListBuilder<Category>())
@@ -40,8 +59,20 @@ Serializers _$serializers = (Serializers().toBuilder()
           const FullType(BuiltList, const [const FullType(CurrencyRate)]),
           () => ListBuilder<CurrencyRate>())
       ..addBuilderFactory(
+          const FullType(BuiltList, const [const FullType(OrderLine)]),
+          () => ListBuilder<OrderLine>())
+      ..addBuilderFactory(
+          const FullType(BuiltList, const [const FullType(OrderLineRequest)]),
+          () => ListBuilder<OrderLineRequest>())
+      ..addBuilderFactory(
+          const FullType(BuiltList, const [const FullType(OrderSummary)]),
+          () => ListBuilder<OrderSummary>())
+      ..addBuilderFactory(
           const FullType(BuiltList, const [const FullType(ProductSummary)]),
           () => ListBuilder<ProductSummary>())
+      ..addBuilderFactory(
+          const FullType(BuiltList, const [const FullType(QuotedLine)]),
+          () => ListBuilder<QuotedLine>())
       ..addBuilderFactory(
           const FullType(BuiltList, const [const FullType(Subcategory)]),
           () => ListBuilder<Subcategory>())

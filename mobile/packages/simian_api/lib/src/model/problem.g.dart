@@ -19,6 +19,8 @@ class _$Problem extends Problem {
   final BuiltMap<String, String>? fields;
   @override
   final String? requestId;
+  @override
+  final PriceChange? priceChange;
 
   factory _$Problem([void Function(ProblemBuilder)? updates]) =>
       (ProblemBuilder()..update(updates))._build();
@@ -29,7 +31,8 @@ class _$Problem extends Problem {
       required this.status,
       required this.code,
       this.fields,
-      this.requestId})
+      this.requestId,
+      this.priceChange})
       : super._();
   @override
   Problem rebuild(void Function(ProblemBuilder) updates) =>
@@ -47,7 +50,8 @@ class _$Problem extends Problem {
         status == other.status &&
         code == other.code &&
         fields == other.fields &&
-        requestId == other.requestId;
+        requestId == other.requestId &&
+        priceChange == other.priceChange;
   }
 
   @override
@@ -59,6 +63,7 @@ class _$Problem extends Problem {
     _$hash = $jc(_$hash, code.hashCode);
     _$hash = $jc(_$hash, fields.hashCode);
     _$hash = $jc(_$hash, requestId.hashCode);
+    _$hash = $jc(_$hash, priceChange.hashCode);
     _$hash = $jf(_$hash);
     return _$hash;
   }
@@ -71,7 +76,8 @@ class _$Problem extends Problem {
           ..add('status', status)
           ..add('code', code)
           ..add('fields', fields)
-          ..add('requestId', requestId))
+          ..add('requestId', requestId)
+          ..add('priceChange', priceChange))
         .toString();
   }
 }
@@ -104,6 +110,12 @@ class ProblemBuilder implements Builder<Problem, ProblemBuilder> {
   String? get requestId => _$this._requestId;
   set requestId(String? requestId) => _$this._requestId = requestId;
 
+  PriceChangeBuilder? _priceChange;
+  PriceChangeBuilder get priceChange =>
+      _$this._priceChange ??= PriceChangeBuilder();
+  set priceChange(PriceChangeBuilder? priceChange) =>
+      _$this._priceChange = priceChange;
+
   ProblemBuilder() {
     Problem._defaults(this);
   }
@@ -117,6 +129,7 @@ class ProblemBuilder implements Builder<Problem, ProblemBuilder> {
       _code = $v.code;
       _fields = $v.fields?.toBuilder();
       _requestId = $v.requestId;
+      _priceChange = $v.priceChange?.toBuilder();
       _$v = null;
     }
     return this;
@@ -150,12 +163,16 @@ class ProblemBuilder implements Builder<Problem, ProblemBuilder> {
                 BuiltValueNullFieldError.checkNotNull(code, r'Problem', 'code'),
             fields: _fields?.build(),
             requestId: requestId,
+            priceChange: _priceChange?.build(),
           );
     } catch (_) {
       late String _$failedField;
       try {
         _$failedField = 'fields';
         _fields?.build();
+
+        _$failedField = 'priceChange';
+        _priceChange?.build();
       } catch (e) {
         throw BuiltValueNestedFieldError(
             r'Problem', _$failedField, e.toString());

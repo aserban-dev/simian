@@ -271,6 +271,245 @@ paths:
           $ref: '#/components/responses/Internal'
         '503':
           $ref: '#/components/responses/Unavailable'
+  /me/addresses:
+    get:
+      operationId: listAddresses
+      summary: The signed-in user's saved delivery addresses
+      description: >
+        All of the caller's addresses with their stored location. No geocoding
+        happens on a read (FR-33.AC-2); a user has few addresses, so there is no paging.
+      security:
+        - bearerAuth: []
+          appCheck: []
+      x-simian-pending: 5-3-addresses-api
+      responses:
+        '200':
+          description: The caller's addresses.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AddressList'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '429':
+          $ref: '#/components/responses/RateLimited'
+        '500':
+          $ref: '#/components/responses/Internal'
+        '503':
+          $ref: '#/components/responses/Unavailable'
+    post:
+      operationId: createAddress
+      summary: Save a new delivery address
+      description: >
+        Geocodes the address once, on this request (FR-33.AC-2), and stores the
+        location with it. 422 geocode_no_match when the geocoder finds no match;
+        503 unavailable when the geocoder cannot be reached.
+      security:
+        - bearerAuth: []
+          appCheck: []
+      x-simian-pending: 5-3-addresses-api
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AddressCreate'
+      responses:
+        '201':
+          description: The saved address with its location.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Address'
+        '400':
+          $ref: '#/components/responses/ValidationFailed'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '422':
+          $ref: '#/components/responses/GeocodeNoMatch'
+        '429':
+          $ref: '#/components/responses/RateLimited'
+        '500':
+          $ref: '#/components/responses/Internal'
+        '503':
+          $ref: '#/components/responses/Unavailable'
+  /me/addresses/{id}:
+    patch:
+      operationId: updateAddress
+      summary: Change one of the caller's addresses
+      description: >
+        Re-geocodes the address on this request when any address field changes
+        (FR-33.AC-2). 404 when the address is not the caller's; 422
+        geocode_no_match when the geocoder finds no match; 503 unavailable when
+        the geocoder cannot be reached.
+      security:
+        - bearerAuth: []
+          appCheck: []
+      x-simian-pending: 5-3-addresses-api
+      parameters:
+        - $ref: '#/components/parameters/ResourceId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AddressPatch'
+      responses:
+        '200':
+          description: The address after the change.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Address'
+        '400':
+          $ref: '#/components/responses/ValidationFailed'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '422':
+          $ref: '#/components/responses/GeocodeNoMatch'
+        '429':
+          $ref: '#/components/responses/RateLimited'
+        '500':
+          $ref: '#/components/responses/Internal'
+        '503':
+          $ref: '#/components/responses/Unavailable'
+    delete:
+      operationId: deleteAddress
+      summary: Delete one of the caller's addresses
+      description: Past orders keep their own address snapshot. 404 when the address is not the caller's.
+      security:
+        - bearerAuth: []
+          appCheck: []
+      x-simian-pending: 5-3-addresses-api
+      parameters:
+        - $ref: '#/components/parameters/ResourceId'
+      responses:
+        '204':
+          description: The address was deleted.
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '429':
+          $ref: '#/components/responses/RateLimited'
+        '500':
+          $ref: '#/components/responses/Internal'
+        '503':
+          $ref: '#/components/responses/Unavailable'
+  /orders:
+    post:
+      operationId: createOrder
+      summary: Place an order with a play card (ADR 0034)
+      description: >
+        The server prices the lines itself. 201 for a new order; 200 with the
+        original order when the Idempotency-Key was already used by the caller.
+        409 price_changed (nothing created) when the server total in currency
+        differs from displayed_total_minor; 402 card_declined (nothing created)
+        for play card decline; 404 when address_id is not the caller's.
+      security:
+        - bearerAuth: []
+          appCheck: []
+      x-simian-pending: 5-5-orders-api
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/OrderCreate'
+      responses:
+        '200':
+          description: Replay of an already used Idempotency-Key; the original order.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Order'
+        '201':
+          description: The new order.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Order'
+        '400':
+          $ref: '#/components/responses/ValidationFailed'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '402':
+          $ref: '#/components/responses/CardDeclined'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/PriceChanged'
+        '429':
+          $ref: '#/components/responses/RateLimited'
+        '500':
+          $ref: '#/components/responses/Internal'
+        '503':
+          $ref: '#/components/responses/Unavailable'
+    get:
+      operationId: listOrders
+      summary: One page of the caller's orders, newest first
+      security:
+        - bearerAuth: []
+          appCheck: []
+      x-simian-pending: 5-5-orders-api
+      parameters:
+        - name: cursor
+          in: query
+          required: false
+          description: Opaque cursor from a previous next_cursor; omit for the first page.
+          schema:
+            type: string
+      responses:
+        '200':
+          description: A page of orders, newest first.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OrderPage'
+        '400':
+          $ref: '#/components/responses/ValidationFailed'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '429':
+          $ref: '#/components/responses/RateLimited'
+        '500':
+          $ref: '#/components/responses/Internal'
+        '503':
+          $ref: '#/components/responses/Unavailable'
+  /orders/{id}:
+    get:
+      operationId: getOrder
+      summary: One of the caller's orders with its tracking data
+      description: 404 when the order is not the caller's.
+      security:
+        - bearerAuth: []
+          appCheck: []
+      x-simian-pending: 5-5-orders-api
+      parameters:
+        - $ref: '#/components/parameters/ResourceId'
+      responses:
+        '200':
+          description: The order.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Order'
+        '400':
+          $ref: '#/components/responses/ValidationFailed'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '429':
+          $ref: '#/components/responses/RateLimited'
+        '500':
+          $ref: '#/components/responses/Internal'
+        '503':
+          $ref: '#/components/responses/Unavailable'
   /me/devices:
     post:
       operationId: registerDevice
@@ -355,6 +594,23 @@ components:
       schema:
         type: string
         enum: [en, es]
+    ResourceId:
+      name: id
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    IdempotencyKey:
+      name: Idempotency-Key
+      in: header
+      required: true
+      description: >
+        Client-generated key of one checkout attempt (ADR 0034). Reusing it
+        returns the original order instead of placing a second one.
+      schema:
+        type: string
+        format: uuid
   responses:
     ValidationFailed:
       description: A parameter or the request body is missing or malformed (code validation_failed).
@@ -417,6 +673,57 @@ components:
         application/problem+json:
           schema:
             $ref: '#/components/schemas/Problem'
+    GeocodeNoMatch:
+      description: The geocoder found no location for the address (code geocode_no_match).
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+          examples:
+            geocode_no_match:
+              value:
+                type: about:blank
+                title: Unprocessable Entity
+                status: 422
+                code: geocode_no_match
+    PriceChanged:
+      description: >
+        The server total in the order's currency differs from
+        displayed_total_minor (code price_changed). Nothing was created;
+        price_change holds the current lines and total so the client can update
+        the basket and ask again.
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+          examples:
+            price_changed:
+              value:
+                type: about:blank
+                title: Conflict
+                status: 409
+                code: price_changed
+                price_change:
+                  currency: USD
+                  lines:
+                    - product_id: 3f2c8a5e-1b7d-4c1a-9e0f-2a6b5d4c3e21
+                      quantity: 2
+                      unit_price_eur_minor: 1999
+                      unit_price_display_minor: 2159
+                  total_display_minor: 4318
+    CardDeclined:
+      description: The play card declined the payment (code card_declined). Nothing was created.
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+          examples:
+            card_declined:
+              value:
+                type: about:blank
+                title: Payment Required
+                status: 402
+                code: card_declined
   schemas:
     ProductSort:
       type: string
@@ -489,6 +796,8 @@ components:
         request_id:
           type: string
           description: Present for internal errors.
+        price_change:
+          $ref: '#/components/schemas/PriceChange'
     Language:
       type: string
       enum: [en, es]
@@ -766,3 +1075,359 @@ components:
           format: int32
           minimum: 1
           maximum: 10
+    GeoPoint:
+      type: object
+      description: WGS 84 coordinates in degrees.
+      required: [lat, lng]
+      properties:
+        lat:
+          type: number
+          format: double
+          minimum: -90
+          maximum: 90
+        lng:
+          type: number
+          format: double
+          minimum: -180
+          maximum: 180
+    Address:
+      type: object
+      description: >
+        A saved delivery address. location was geocoded when the address was
+        created or last changed (FR-33.AC-2), never on a read.
+      required: [id, name, street, city, postcode, country, is_default, location]
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+        street:
+          type: string
+        city:
+          type: string
+        postcode:
+          type: string
+        country:
+          type: string
+          pattern: '^[A-Z]{2}$'
+          description: ISO 3166-1 alpha-2 code.
+        is_default:
+          type: boolean
+        location:
+          $ref: '#/components/schemas/GeoPoint'
+    AddressCreate:
+      type: object
+      description: A new address; the server geocodes it on this request (FR-33.AC-2).
+      required: [name, street, city, postcode, country]
+      properties:
+        name:
+          type: string
+          minLength: 1
+        street:
+          type: string
+          minLength: 1
+        city:
+          type: string
+          minLength: 1
+        postcode:
+          type: string
+          minLength: 1
+        country:
+          type: string
+          pattern: '^[A-Z]{2}$'
+          description: ISO 3166-1 alpha-2 code.
+        is_default:
+          type: boolean
+          description: Make this the default address; defaults to false.
+    AddressPatch:
+      type: object
+      description: >
+        Fields to change; send at least one. A change to any address field
+        re-geocodes the address on this request (FR-33.AC-2).
+      minProperties: 1
+      properties:
+        name:
+          type: string
+          minLength: 1
+        street:
+          type: string
+          minLength: 1
+        city:
+          type: string
+          minLength: 1
+        postcode:
+          type: string
+          minLength: 1
+        country:
+          type: string
+          pattern: '^[A-Z]{2}$'
+          description: ISO 3166-1 alpha-2 code.
+        is_default:
+          type: boolean
+    AddressList:
+      type: object
+      required: [items]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/Address'
+    PlayCardId:
+      type: string
+      description: >
+        Pretend payment card (ADR 0034). decline is the Rotten Banana card,
+        which always returns 402 card_declined. No card number, expiry or CVC
+        exists anywhere (FR-22.AC-1).
+      enum: [banana_bank, jungle_gold, coconut_club, decline]
+    OrderLineRequest:
+      type: object
+      required: [product_id, quantity]
+      properties:
+        product_id:
+          type: string
+          format: uuid
+        quantity:
+          type: integer
+          format: int32
+          minimum: 1
+          maximum: 10
+    OrderCreate:
+      type: object
+      description: >
+        A checkout request. The server prices the lines itself and compares its
+        total in currency with displayed_total_minor (ADR 0034).
+      required: [currency, displayed_total_minor, play_card_id, address_id, lines]
+      properties:
+        currency:
+          $ref: '#/components/schemas/Currency'
+        displayed_total_minor:
+          type: integer
+          format: int64
+          minimum: 0
+          description: The total the client showed, in minor units of currency.
+        play_card_id:
+          $ref: '#/components/schemas/PlayCardId'
+        address_id:
+          type: string
+          format: uuid
+        lines:
+          type: array
+          minItems: 1
+          maxItems: 50
+          items:
+            $ref: '#/components/schemas/OrderLineRequest'
+    QuotedLine:
+      type: object
+      description: One basket line at the server's current price.
+      required: [product_id, quantity, unit_price_eur_minor, unit_price_display_minor]
+      properties:
+        product_id:
+          type: string
+          format: uuid
+        quantity:
+          type: integer
+          format: int32
+          minimum: 1
+          maximum: 10
+        unit_price_eur_minor:
+          type: integer
+          format: int64
+          minimum: 0
+        unit_price_display_minor:
+          type: integer
+          format: int64
+          minimum: 0
+          description: Unit price in minor units of the order's currency.
+    PriceChange:
+      type: object
+      description: Current lines and total of a rejected checkout; present in Problem for price_changed only.
+      required: [currency, lines, total_display_minor]
+      properties:
+        currency:
+          $ref: '#/components/schemas/Currency'
+        lines:
+          type: array
+          items:
+            $ref: '#/components/schemas/QuotedLine'
+        total_display_minor:
+          type: integer
+          format: int64
+          minimum: 0
+    Warehouse:
+      type: object
+      description: The warehouse the parcel leaves from.
+      required: [name, location]
+      properties:
+        name:
+          type: string
+        location:
+          $ref: '#/components/schemas/GeoPoint'
+    OrderAddress:
+      type: object
+      description: Snapshot of the delivery address taken when the order was placed.
+      required: [name, street, city, postcode, country]
+      properties:
+        name:
+          type: string
+        street:
+          type: string
+        city:
+          type: string
+        postcode:
+          type: string
+        country:
+          type: string
+          pattern: '^[A-Z]{2}$'
+          description: ISO 3166-1 alpha-2 code.
+    OrderLine:
+      type: object
+      description: Snapshot of one ordered product at the price paid.
+      required: [product_id, title, image, quantity, unit_price_eur_minor, unit_price_display_minor]
+      properties:
+        product_id:
+          type: string
+          format: uuid
+        title:
+          type: string
+        image:
+          allOf:
+            - $ref: '#/components/schemas/CdnImage'
+          nullable: true
+          description: Null when the product had no image.
+        quantity:
+          type: integer
+          format: int32
+          minimum: 1
+          maximum: 10
+        unit_price_eur_minor:
+          type: integer
+          format: int64
+          minimum: 0
+        unit_price_display_minor:
+          type: integer
+          format: int64
+          minimum: 0
+          description: Unit price in minor units of the order's currency.
+    Order:
+      type: object
+      description: >
+        A placed order with the amounts stored at checkout (ADR 0034). The stage
+        and the parcel position are derived on the device from the four
+        timestamps, origin and destination (AD-8); the delivery window is
+        out_for_delivery_at..delivered_at (FR-26.AC-4, FR-27.AC-1). The play
+        card is stored but never returned.
+      required:
+        - id
+        - number
+        - created_at
+        - processing_at
+        - shipped_at
+        - out_for_delivery_at
+        - delivered_at
+        - currency
+        - rate_ppm
+        - total_display_minor
+        - address
+        - origin
+        - destination
+        - lines
+      properties:
+        id:
+          type: string
+          format: uuid
+        number:
+          type: string
+          pattern: '^SIM-[0-9A-HJKMNP-TV-Z]{8}$'
+          description: Human-readable order number.
+        created_at:
+          type: string
+          format: date-time
+        processing_at:
+          type: string
+          format: date-time
+        shipped_at:
+          type: string
+          format: date-time
+        out_for_delivery_at:
+          type: string
+          format: date-time
+        delivered_at:
+          type: string
+          format: date-time
+        currency:
+          $ref: '#/components/schemas/Currency'
+        rate_ppm:
+          type: integer
+          format: int64
+          minimum: 1
+          description: EUR to currency rate in parts per million used at checkout (ADR 0030).
+        total_display_minor:
+          type: integer
+          format: int64
+          minimum: 0
+          description: Total paid, in minor units of currency.
+        address:
+          $ref: '#/components/schemas/OrderAddress'
+        origin:
+          $ref: '#/components/schemas/Warehouse'
+        destination:
+          $ref: '#/components/schemas/GeoPoint'
+        lines:
+          type: array
+          minItems: 1
+          items:
+            $ref: '#/components/schemas/OrderLine'
+    OrderSummary:
+      type: object
+      required:
+        - id
+        - number
+        - created_at
+        - processing_at
+        - shipped_at
+        - out_for_delivery_at
+        - delivered_at
+        - currency
+        - total_display_minor
+      properties:
+        id:
+          type: string
+          format: uuid
+        number:
+          type: string
+          pattern: '^SIM-[0-9A-HJKMNP-TV-Z]{8}$'
+        created_at:
+          type: string
+          format: date-time
+        processing_at:
+          type: string
+          format: date-time
+        shipped_at:
+          type: string
+          format: date-time
+        out_for_delivery_at:
+          type: string
+          format: date-time
+        delivered_at:
+          type: string
+          format: date-time
+        currency:
+          $ref: '#/components/schemas/Currency'
+        total_display_minor:
+          type: integer
+          format: int64
+          minimum: 0
+    OrderPage:
+      type: object
+      required: [items, next_cursor]
+      properties:
+        items:
+          type: array
+          description: Newest first.
+          items:
+            $ref: '#/components/schemas/OrderSummary'
+        next_cursor:
+          type: string
+          nullable: true
+          description: Opaque cursor of the next page; null on the last page.

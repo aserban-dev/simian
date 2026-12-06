@@ -6,3 +6,4 @@ test/contract_generation_test.dart
 test/config_contract_test.dart
 test/contract_identity_test.dart
 test/contract_devices_test.dart
+test/contract_orders_test.dart

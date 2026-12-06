@@ -4,6 +4,7 @@
 
 // ignore_for_file: unused_element
 import 'package:built_collection/built_collection.dart';
+import 'package:simian_api/src/model/price_change.dart';
 import 'package:simian_api/src/model/problem_code.dart';
 import 'package:built_value/built_value.dart';
 import 'package:built_value/serializer.dart';
@@ -19,6 +20,7 @@ part 'problem.g.dart';
 /// * [code] 
 /// * [fields] - Field name to reason code; present for validation_failed.
 /// * [requestId] - Present for internal errors.
+/// * [priceChange] 
 @BuiltValue()
 abstract class Problem implements Built<Problem, ProblemBuilder> {
   @BuiltValueField(wireName: r'type')
@@ -41,6 +43,9 @@ abstract class Problem implements Built<Problem, ProblemBuilder> {
   /// Present for internal errors.
   @BuiltValueField(wireName: r'request_id')
   String? get requestId;
+
+  @BuiltValueField(wireName: r'price_change')
+  PriceChange? get priceChange;
 
   Problem._();
 
@@ -97,6 +102,13 @@ class _$ProblemSerializer implements PrimitiveSerializer<Problem> {
       yield serializers.serialize(
         object.requestId,
         specifiedType: const FullType(String),
+      );
+    }
+    if (object.priceChange != null) {
+      yield r'price_change';
+      yield serializers.serialize(
+        object.priceChange,
+        specifiedType: const FullType(PriceChange),
       );
     }
   }
@@ -163,6 +175,13 @@ class _$ProblemSerializer implements PrimitiveSerializer<Problem> {
             specifiedType: const FullType(String),
           ) as String;
           result.requestId = valueDes;
+          break;
+        case r'price_change':
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(PriceChange),
+          ) as PriceChange;
+          result.priceChange.replace(valueDes);
           break;
         default:
           unhandled.add(key);
