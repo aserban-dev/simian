@@ -1,0 +1,74 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT p.id AS \"id!\", p.sort_order AS \"sort_order!\", COALESCE(t.title, e.title) AS \"title!\", p.price_eur_minor AS \"price_eur_minor!\", p.original_price_eur_minor AS \"original_price_eur_minor?\", p.rating_average AS \"rating_average?\", p.rating_count AS \"rating_count!\", i.thumbnail_path AS \"thumbnail_path?\", i.detail_path AS \"detail_path?\" FROM products p JOIN categories c ON c.id = p.category_id JOIN product_translations e ON e.product_id = p.id AND e.lang = 'en' LEFT JOIN product_translations t ON t.product_id = p.id AND t.lang = $2 LEFT JOIN LATERAL (SELECT pi.thumbnail_path, pi.detail_path FROM product_images pi WHERE pi.product_id = p.id ORDER BY pi.sort_order LIMIT 1) i ON true WHERE (p.category_id = $1 OR c.parent_id = $1) AND ($3::int4 IS NULL OR (p.sort_order, p.id) > ($3::int4, $4::uuid)) ORDER BY p.sort_order, p.id LIMIT $5",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id!",
+        "type_info": "Uuid"
+      },
+      {
+        "ordinal": 1,
+        "name": "sort_order!",
+        "type_info": "Int4"
+      },
+      {
+        "ordinal": 2,
+        "name": "title!",
+        "type_info": "Text"
+      },
+      {
+        "ordinal": 3,
+        "name": "price_eur_minor!",
+        "type_info": "Int8"
+      },
+      {
+        "ordinal": 4,
+        "name": "original_price_eur_minor?",
+        "type_info": "Int8"
+      },
+      {
+        "ordinal": 5,
+        "name": "rating_average?",
+        "type_info": "Float8"
+      },
+      {
+        "ordinal": 6,
+        "name": "rating_count!",
+        "type_info": "Int4"
+      },
+      {
+        "ordinal": 7,
+        "name": "thumbnail_path?",
+        "type_info": "Text"
+      },
+      {
+        "ordinal": 8,
+        "name": "detail_path?",
+        "type_info": "Text"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Text",
+        "Int4",
+        "Uuid",
+        "Int8"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      false,
+      false,
+      true,
+      true,
+      false,
+      true,
+      true
+    ]
+  },
+  "hash": "a3953f1eede5f3aeabc25cdb99d6929c367e6180f66402b23d0d5cfc23b52d2a"
+}

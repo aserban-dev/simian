@@ -1,0 +1,46 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT c.id AS \"id!\", c.parent_id AS \"parent_id?\", COALESCE(t.name, e.name) AS \"name!\", c.image_thumbnail_path AS \"image_thumbnail_path?\", c.image_detail_path AS \"image_detail_path?\" FROM categories c JOIN category_translations e ON e.category_id = c.id AND e.lang = 'en' LEFT JOIN category_translations t ON t.category_id = c.id AND t.lang = $1 ORDER BY c.sort_order, c.id",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id!",
+        "type_info": "Uuid"
+      },
+      {
+        "ordinal": 1,
+        "name": "parent_id?",
+        "type_info": "Uuid"
+      },
+      {
+        "ordinal": 2,
+        "name": "name!",
+        "type_info": "Text"
+      },
+      {
+        "ordinal": 3,
+        "name": "image_thumbnail_path?",
+        "type_info": "Text"
+      },
+      {
+        "ordinal": 4,
+        "name": "image_detail_path?",
+        "type_info": "Text"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Text"
+      ]
+    },
+    "nullable": [
+      false,
+      true,
+      false,
+      true,
+      true
+    ]
+  },
+  "hash": "c8b1efa6df3e4d052861c200a26dc461c63214609d489257ab33526157922e10"
+}

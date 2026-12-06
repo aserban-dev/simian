@@ -1,5 +1,6 @@
 //! HTTP API: router, probes, request logging and startup.
 
+pub mod catalogue;
 pub mod config;
 pub mod jobs;
 pub mod telemetry;
@@ -18,8 +19,7 @@ use uuid::Uuid;
 
 use crate::config::Config;
 
-// Declared per AD-1 so the dependency direction is fixed before code uses them.
-use simian_domain as _;
+// Declared per AD-1 so the dependency direction is fixed before code uses it.
 use simian_integrations as _;
 
 #[derive(Clone)]
@@ -48,6 +48,21 @@ pub const ROUTES: &[Route] = &[
         method: "GET",
         path: "/readyz",
         handler: || get(readyz),
+    },
+    Route {
+        method: "GET",
+        path: "/categories",
+        handler: || get(catalogue::list_categories),
+    },
+    Route {
+        method: "GET",
+        path: "/products",
+        handler: || get(catalogue::list_products),
+    },
+    Route {
+        method: "GET",
+        path: "/products/{id}",
+        handler: || get(catalogue::get_product),
     },
 ];
 
@@ -123,7 +138,7 @@ async fn readyz(State(state): State<AppState>) -> Response {
 }
 
 /// An `application/problem+json` error body `{type, title, status, code}`.
-fn problem(status: StatusCode, code: &str, title: &str) -> Response {
+pub(crate) fn problem(status: StatusCode, code: &str, title: &str) -> Response {
     let body = serde_json::json!({
         "type": "about:blank",
         "title": title,
@@ -132,6 +147,23 @@ fn problem(status: StatusCode, code: &str, title: &str) -> Response {
     });
     (
         status,
+        [(header::CONTENT_TYPE, "application/problem+json")],
+        body.to_string(),
+    )
+        .into_response()
+}
+
+/// A 400 `validation_failed` problem naming the rejected parameter and why (ADR 0037).
+pub(crate) fn validation_failed(field: &str, reason: &str) -> Response {
+    let body = serde_json::json!({
+        "type": "about:blank",
+        "title": "Bad Request",
+        "status": 400,
+        "code": "validation_failed",
+        "fields": { field: reason },
+    });
+    (
+        StatusCode::BAD_REQUEST,
         [(header::CONTENT_TYPE, "application/problem+json")],
         body.to_string(),
     )
