@@ -73,3 +73,38 @@ fn ac2_unreachable_database_exits_1_with_a_code_and_no_url() {
     assert!(!err.contains(url) && !err.contains("127.0.0.1"));
     assert!(out.stdout.is_empty());
 }
+
+#[test]
+fn story_2_2_ac1_flags_set_rejects_unknown_keys_and_bad_values_before_any_db_call() {
+    for (key, value, code) in [
+        ("foo.bar", "true", "flag_unknown"),
+        ("maps.enabled", "1", "flag_invalid"),
+        ("maps.enabled", "nope", "flag_invalid"),
+        ("ratelimit.user_burst", "31", "flag_invalid"),
+    ] {
+        let out = run(&["flags", "set", key, value], &[]);
+        assert_eq!(out.status.code(), Some(1), "{key} {value}");
+        assert!(stderr(&out).contains(code), "{key} {value}");
+        assert!(out.stdout.is_empty());
+    }
+}
+
+#[test]
+fn story_2_2_ac1_flags_set_with_a_valid_value_needs_the_database_url() {
+    let out = run(&["flags", "set", "maps.enabled", "false"], &[]);
+    assert_eq!(out.status.code(), Some(1));
+    assert!(stderr(&out).contains("SIMIAN_DATABASE_URL"));
+}
+
+#[test]
+fn story_2_2_ac1_flags_usage() {
+    for args in [
+        &["flags"][..],
+        &["flags", "set", "maps.enabled"],
+        &["flags", "get", "a", "b"],
+    ] {
+        let out = run(args, &[]);
+        assert_eq!(out.status.code(), Some(2), "args {args:?}");
+        assert!(stderr(&out).contains("simian-seed flags set <key> <json-value>"));
+    }
+}

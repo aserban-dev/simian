@@ -27,6 +27,8 @@ pub struct AppState {
     pub pool: PgPool,
     /// Timeout of each DB call (C-8).
     pub db_timeout: Duration,
+    /// The `flags` table, reloaded every 60 s (AD-15).
+    pub flags: config::flags::FlagsCache,
 }
 
 /// One served route: method, path template and the handler `app()` registers for it.
@@ -48,6 +50,11 @@ pub const ROUTES: &[Route] = &[
         method: "GET",
         path: "/readyz",
         handler: || get(readyz),
+    },
+    Route {
+        method: "GET",
+        path: "/config",
+        handler: || get(config::client::get_config),
     },
     Route {
         method: "GET",
@@ -84,6 +91,8 @@ pub enum StartupError {
     Connect(#[source] simian_store::StoreError),
     #[error("could not apply migrations")]
     Migration(#[source] simian_store::StoreError),
+    #[error("could not load flags")]
+    Flags(#[source] simian_store::StoreError),
 }
 
 impl StartupError {
@@ -91,6 +100,7 @@ impl StartupError {
         match self {
             StartupError::Connect(_) => "db_connect_failed",
             StartupError::Migration(_) => "migration_failed",
+            StartupError::Flags(_) => "flags_load_failed",
         }
     }
 }
@@ -113,9 +123,14 @@ pub async fn prepare(config: &Config) -> Result<AppState, StartupError> {
         .await
         .map_err(|e| fail(StartupError::Migration(e)))?;
     info!(event = "migrations_applied");
+    let flags = config::flags::FlagsCache::default();
+    config::flags::reload_once(&pool, config.db_timeout, &flags)
+        .await
+        .map_err(|e| fail(StartupError::Flags(e)))?;
     Ok(AppState {
         pool,
         db_timeout: config.db_timeout,
+        flags,
     })
 }
 

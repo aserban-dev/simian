@@ -1,4 +1,8 @@
-//! Bootstrap configuration, read only from `SIMIAN_*` environment variables.
+//! Bootstrap configuration, read only from `SIMIAN_*` environment variables, and the
+//! runtime switches of the `flags` table (`flags`, `client`; AD-15).
+
+pub mod client;
+pub mod flags;
 
 use std::fmt;
 use std::net::SocketAddr;

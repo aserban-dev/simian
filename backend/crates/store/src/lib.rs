@@ -7,6 +7,7 @@ use sqlx::migrate::{MigrateError, Migrator};
 use sqlx::postgres::PgPoolOptions;
 
 pub mod catalogue;
+pub mod flags;
 pub mod jobs;
 
 pub use sqlx::PgPool;

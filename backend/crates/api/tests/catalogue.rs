@@ -108,6 +108,7 @@ async fn get(pool: &PgPool, operation: &str, uri: &str, status: StatusCode) -> V
     let state = AppState {
         pool: pool.clone(),
         db_timeout: Duration::from_secs(5),
+        flags: Default::default(),
     };
     let response = app(state)
         .oneshot(Request::get(uri).body(Body::empty()).unwrap())

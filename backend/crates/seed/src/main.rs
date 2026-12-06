@@ -1,18 +1,37 @@
 //! `simian-seed seed --fixture`: loads the committed fixture catalogue into the database
-//! named by `SIMIAN_DATABASE_URL`. Prints only counts and error codes (C-9).
+//! named by `SIMIAN_DATABASE_URL`. `simian-seed flags set <key> <json-value>`: sets one
+//! kill switch or limit (AD-15). Prints only counts, keys and error codes (C-9).
 
 use std::process::ExitCode;
 
 use simian_seed::config::Config;
 
-const USAGE: &str = "usage: simian-seed seed --fixture";
+const USAGE: &str =
+    "usage: simian-seed seed --fixture\n       simian-seed flags set <key> <json-value>";
+
+enum Command {
+    Seed,
+    FlagSet(String, serde_json::Value),
+}
 
 fn main() -> ExitCode {
     let args: Vec<String> = std::env::args().skip(1).collect();
-    if args != ["seed", "--fixture"] {
-        eprintln!("{USAGE}");
-        return ExitCode::from(2);
-    }
+    let command = match args.as_slice() {
+        [a, b] if a == "seed" && b == "--fixture" => Command::Seed,
+        [a, b, key, raw] if a == "flags" && b == "set" => {
+            match simian_seed::flags::parse(key, raw) {
+                Ok(value) => Command::FlagSet(key.clone(), value),
+                Err(e) => {
+                    eprintln!("simian-seed: error {}", e.code());
+                    return ExitCode::from(1);
+                }
+            }
+        }
+        _ => {
+            eprintln!("{USAGE}");
+            return ExitCode::from(2);
+        }
+    };
     let config = match Config::from_env() {
         Ok(c) => c,
         Err(e) => {
@@ -30,21 +49,47 @@ fn main() -> ExitCode {
             return ExitCode::from(1);
         }
     };
-    let result = runtime.block_on(async {
-        let pool = simian_store::connect(&config.database_url, config.db_timeout)?;
-        simian_seed::seed_fixture(&pool, config.db_timeout).await
-    });
-    match result {
-        Ok(c) => {
-            println!(
-                "simian-seed: categories={} products={} images={}",
-                c.categories, c.products, c.images
-            );
-            ExitCode::SUCCESS
-        }
+    // The lazy pool needs a runtime context to be built.
+    let _runtime_guard = runtime.enter();
+    let pool = match simian_store::connect(&config.database_url, config.db_timeout) {
+        Ok(p) => p,
         Err(e) => {
             eprintln!("simian-seed: error {}", e.code());
-            ExitCode::from(1)
+            return ExitCode::from(1);
+        }
+    };
+    match command {
+        Command::Seed => {
+            match runtime.block_on(simian_seed::seed_fixture(&pool, config.db_timeout)) {
+                Ok(c) => {
+                    println!(
+                        "simian-seed: categories={} products={} images={}",
+                        c.categories, c.products, c.images
+                    );
+                    ExitCode::SUCCESS
+                }
+                Err(e) => {
+                    eprintln!("simian-seed: error {}", e.code());
+                    ExitCode::from(1)
+                }
+            }
+        }
+        Command::FlagSet(key, value) => {
+            match runtime.block_on(simian_seed::flags::set(
+                &pool,
+                config.db_timeout,
+                &key,
+                &value,
+            )) {
+                Ok(()) => {
+                    println!("simian-seed: flag set {key}");
+                    ExitCode::SUCCESS
+                }
+                Err(e) => {
+                    eprintln!("simian-seed: error {}", e.code());
+                    ExitCode::from(1)
+                }
+            }
         }
     }
 }

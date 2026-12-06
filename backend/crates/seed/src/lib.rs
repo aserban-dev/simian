@@ -2,13 +2,13 @@
 
 use std::time::Duration;
 
-// Declared per AD-1 so the dependency direction is fixed before code uses them.
-use simian_domain as _;
+// Declared per AD-1 so the dependency direction is fixed before code uses it.
 use simian_integrations as _;
 use simian_store::{PgPool, StoreError};
 
 pub mod config;
 pub mod fixture;
+pub mod flags;
 
 /// Timeout of applying pending migrations, matching the API's startup bound.
 pub const MIGRATION_TIMEOUT: Duration = Duration::from_secs(300);
