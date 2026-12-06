@@ -170,7 +170,7 @@ def test_max_parallel_and_serial_paths(pipeline):
         Story(
             key=f"1-{i}-s",
             title="S",
-            touches=("api/openapi.yaml",) if i in (1, 2) else (),
+            touches=("backend/openapi/simian.yaml",) if i in (1, 2) else (),
             sources=(),
         )
         for i in range(1, 6)
@@ -188,8 +188,8 @@ def test_serial_paths_match_by_prefix_both_ways(pipeline):
     assert path_overlaps("api/openapi.yaml", "api")
     assert not path_overlaps("api-docs/", "api/openapi.yaml")
     stories = (
-        Story(key="1-1-a", title="A", touches=("api/",), sources=()),
-        Story(key="1-2-b", title="B", touches=("api/openapi.yaml",), sources=()),
+        Story(key="1-1-a", title="A", touches=("backend/openapi/",), sources=()),
+        Story(key="1-2-b", title="B", touches=("backend/openapi/simian.yaml",), sources=()),
     )
     s = at_stories(pipeline, stories)
     starts = [a.scope for a in decide(pipeline, s, NONE) if isinstance(a, StartUnit)]
