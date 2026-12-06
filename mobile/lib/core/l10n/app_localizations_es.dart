@@ -25,4 +25,58 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get logoLabel => 'Logotipo de Simian';
+
+  @override
+  String get loadErrorMessage =>
+      'Algo ha fallado. Comprueba tu conexión e inténtalo de nuevo.';
+
+  @override
+  String get retry => 'Reintentar';
+
+  @override
+  String get listingEnd => 'Eso es todo';
+
+  @override
+  String get noRatingsYet => 'Aún sin valoraciones';
+
+  @override
+  String ratingShort(String average, int count) {
+    return '$average ($count)';
+  }
+
+  @override
+  String ratingLabel(String average, int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count valoraciones',
+      one: '1 valoración',
+    );
+    return 'Valoración de $average sobre 5 con $_temp0';
+  }
+
+  @override
+  String discountBadge(int percent) {
+    return '-$percent %';
+  }
+
+  @override
+  String discountLabel(int percent) {
+    return '$percent % de descuento';
+  }
+
+  @override
+  String priceLabel(String price) {
+    return 'Precio $price';
+  }
+
+  @override
+  String originalPriceLabel(String price) {
+    return 'Antes $price';
+  }
+
+  @override
+  String carouselPosition(int current, int total) {
+    return '$current de $total';
+  }
 }

@@ -23,5 +23,73 @@
   "logoLabel": "Simian logo",
   "@logoLabel": {
     "description": "Screen reader label of the Simian logo (a monkey peeking over a shopping basket)."
+  },
+  "loadErrorMessage": "Something went wrong. Check your connection and try again.",
+  "@loadErrorMessage": {
+    "description": "Shown when catalogue data could not be loaded."
+  },
+  "retry": "Retry",
+  "@retry": {
+    "description": "Button that repeats a failed request."
+  },
+  "listingEnd": "That's everything",
+  "@listingEnd": {
+    "description": "Marker at the end of a product listing when no more pages exist."
+  },
+  "noRatingsYet": "No ratings yet",
+  "@noRatingsYet": {
+    "description": "Shown instead of a rating when a product has no ratings."
+  },
+  "ratingShort": "{average} ({count})",
+  "@ratingShort": {
+    "description": "Compact rating next to a star: average out of 5 and number of ratings.",
+    "placeholders": {
+      "average": {"type": "String"},
+      "count": {"type": "int"}
+    }
+  },
+  "ratingLabel": "Rated {average} out of 5 from {count, plural, =1{1 rating} other{{count} ratings}}",
+  "@ratingLabel": {
+    "description": "Screen reader text for a product rating.",
+    "placeholders": {
+      "average": {"type": "String"},
+      "count": {"type": "int"}
+    }
+  },
+  "discountBadge": "-{percent}%",
+  "@discountBadge": {
+    "description": "Badge with the discount percentage of a product.",
+    "placeholders": {
+      "percent": {"type": "int"}
+    }
+  },
+  "discountLabel": "{percent}% off",
+  "@discountLabel": {
+    "description": "Screen reader text for the discount percentage.",
+    "placeholders": {
+      "percent": {"type": "int"}
+    }
+  },
+  "priceLabel": "Price {price}",
+  "@priceLabel": {
+    "description": "Screen reader text for the current price.",
+    "placeholders": {
+      "price": {"type": "String"}
+    }
+  },
+  "originalPriceLabel": "Was {price}",
+  "@originalPriceLabel": {
+    "description": "Screen reader text for the struck-through original price.",
+    "placeholders": {
+      "price": {"type": "String"}
+    }
+  },
+  "carouselPosition": "{current} of {total}",
+  "@carouselPosition": {
+    "description": "Position of the visible image in the product image carousel.",
+    "placeholders": {
+      "current": {"type": "int"},
+      "total": {"type": "int"}
+    }
   }
 }
