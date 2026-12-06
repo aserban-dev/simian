@@ -9,12 +9,15 @@ use axum::http::StatusCode;
 use axum::response::{IntoResponse, Response};
 use serde_json::{Value, json};
 use simian_domain::catalogue::{Cursor, Lang, PAGE_SIZE, discount_percentage, rating_average};
+use simian_domain::currency::{Currency, convert_unit as currency_convert, filter_bounds_to_eur};
 use simian_store::StoreError;
-use simian_store::catalogue::{self as store, CategoryRow};
+use simian_store::catalogue::{
+    self as store, CategoryRow, ProductQuery, ProductSort, ProductSummaryRow,
+};
 use tracing::warn;
 use uuid::Uuid;
 
-use crate::{AppState, problem, validation_failed};
+use crate::{AppState, currencies, problem, validation_failed};
 
 type Params = Result<Query<HashMap<String, String>>, axum::extract::rejection::QueryRejection>;
 
@@ -89,7 +92,51 @@ pub async fn list_categories(State(state): State<AppState>, params: Params) -> R
     Json(json!({ "items": items })).into_response()
 }
 
-/// One keyset page of a category's products (FR-12.AC-1).
+/// FNV-1a 64 over the canonical text of a query (cursor binding, not security).
+fn fnv1a(text: &str) -> u64 {
+    text.bytes().fold(0xcbf2_9ce4_8422_2325, |h, b| {
+        (h ^ u64::from(b)).wrapping_mul(0x0100_0000_01b3)
+    })
+}
+
+/// Encodes a keyset position bound to the query fingerprint (48 chars).
+fn encode_cursor(sort_key: i64, id: Uuid, fingerprint: u64) -> String {
+    let c = Cursor {
+        sort_key,
+        id: id.into_bytes(),
+    };
+    format!("{}{:016x}", c.encode(), fingerprint)
+}
+
+fn decode_cursor(text: &str, fingerprint: u64) -> Option<(i64, Uuid)> {
+    if text.len() != 48 || !text.is_ascii() {
+        return None;
+    }
+    let (head, tail) = text.split_at(32);
+    if tail != format!("{fingerprint:016x}") {
+        return None;
+    }
+    let c = Cursor::decode(head)?;
+    Some((c.sort_key, Uuid::from_bytes(c.id)))
+}
+
+fn int_param(
+    params: &HashMap<String, String>,
+    field: &str,
+    min: i64,
+    max: i64,
+) -> Result<Option<i64>, Response> {
+    match params.get(field) {
+        None => Ok(None),
+        Some(v) => match v.parse::<i64>() {
+            Ok(n) if (min..=max).contains(&n) => Ok(Some(n)),
+            _ => Err(validation_failed(field, "invalid")),
+        },
+    }
+}
+
+/// One keyset page of products: full-text `q`, `category` with descendants, price and
+/// rating filters and a stable sort (FR-12, FR-14, FR-15, FR-16).
 pub async fn list_products(State(state): State<AppState>, params: Params) -> Response {
     let Ok(Query(params)) = params else {
         return validation_failed("query", "invalid");
@@ -99,50 +146,145 @@ pub async fn list_products(State(state): State<AppState>, params: Params) -> Res
         Err(r) => return r,
     };
     let category = match params.get("category").map(|v| Uuid::parse_str(v)) {
-        None => return validation_failed("category", "required"),
-        Some(Err(_)) => return validation_failed("category", "invalid"),
-        Some(Ok(id)) => id,
-    };
-    let after = match params.get("cursor") {
         None => None,
-        Some(text) => match Cursor::decode(text)
-            .and_then(|c| Some((i32::try_from(c.sort_key).ok()?, Uuid::from_bytes(c.id))))
-        {
+        Some(Err(_)) => return validation_failed("category", "invalid"),
+        Some(Ok(id)) => Some(id),
+    };
+    let q = match params.get("q") {
+        None => None,
+        // PostgreSQL text cannot hold NUL, so reject it here rather than fail the query.
+        Some(v) if v.trim().is_empty() || v.contains('\0') || v.chars().count() > 200 => {
+            return validation_failed("q", "invalid");
+        }
+        Some(v) => Some(v.clone()),
+    };
+    let sort = match params.get("sort") {
+        None => ProductSort::Newest,
+        Some(v) => match ProductSort::parse(v) {
+            Some(s) => s,
+            None => return validation_failed("sort", "invalid"),
+        },
+    };
+    let currency = match params.get("currency") {
+        None => None,
+        Some(v) => match Currency::parse(v) {
+            Some(c) => Some(c),
+            None => return validation_failed("currency", "invalid"),
+        },
+    };
+    let min_price = match int_param(&params, "min_price_minor", 0, i64::MAX) {
+        Ok(v) => v,
+        Err(r) => return r,
+    };
+    let max_price = match int_param(&params, "max_price_minor", 0, i64::MAX) {
+        Ok(v) => v,
+        Err(r) => return r,
+    };
+    let min_rating = match int_param(&params, "min_rating", 1, 5) {
+        Ok(v) => v.map(|n| n as i32),
+        Err(r) => return r,
+    };
+    if (min_price.is_some() || max_price.is_some()) && currency.is_none() {
+        return validation_failed("currency", "required");
+    }
+    if let (Some(min), Some(max)) = (min_price, max_price)
+        && max < min
+    {
+        return validation_failed("max_price_minor", "invalid");
+    }
+    let rate_ppm = currency.map(|c| currencies::rate_source().rate(c).rate_ppm);
+    let mut min_eur = None;
+    let mut max_eur = None;
+    if let Some(rate) = rate_ppm {
+        if let Some(min) = min_price {
+            match filter_bounds_to_eur(min, 0, rate) {
+                Some((lo, _)) => min_eur = Some(lo),
+                None => return validation_failed("min_price_minor", "invalid"),
+            }
+        }
+        if let Some(max) = max_price {
+            // An overflowing upper bound means "no upper bound".
+            max_eur = filter_bounds_to_eur(0, max, rate).map(|(_, hi)| hi);
+        }
+    }
+    let fingerprint = {
+        let get = |k: &str| params.get(k).map_or("", String::as_str);
+        let canonical = [
+            get("q"),
+            get("category"),
+            get("min_price_minor"),
+            get("max_price_minor"),
+            get("currency"),
+            get("min_rating"),
+            sort.code(),
+            lang.code(),
+        ]
+        .join("\u{1f}");
+        fnv1a(&canonical)
+    };
+    let mut after = match params.get("cursor") {
+        None => None,
+        Some(text) => match decode_cursor(text, fingerprint) {
             Some(after) => Some(after),
             None => return validation_failed("cursor", "invalid"),
         },
     };
-    match store::category_exists(&state.pool, state.db_timeout, category).await {
-        Ok(true) => {}
-        Ok(false) => return not_found(),
-        Err(e) => return unavailable(e),
+    if let Some(category) = category {
+        match store::category_exists(&state.pool, state.db_timeout, category).await {
+            Ok(true) => {}
+            Ok(false) => return not_found(),
+            Err(e) => return unavailable(e),
+        }
     }
-    let mut rows = match store::list_products(
-        &state.pool,
-        state.db_timeout,
-        category,
+    let query = ProductQuery {
         lang,
-        after,
-        PAGE_SIZE + 1,
-    )
-    .await
-    {
-        Ok(rows) => rows,
-        Err(e) => return unavailable(e),
+        category,
+        q,
+        min_price_eur_minor: min_eur,
+        max_price_eur_minor: max_eur,
+        min_rating,
+        sort,
     };
-    let has_more = rows.len() > PAGE_SIZE as usize;
-    rows.truncate(PAGE_SIZE as usize);
-    let next_cursor = match rows.last() {
-        Some(last) if has_more => Value::String(
-            Cursor {
-                sort_key: i64::from(last.sort_order),
-                id: last.id.into_bytes(),
+    let display_filter = min_price.is_some() || max_price.is_some();
+    let page = PAGE_SIZE as usize;
+    let mut kept: Vec<ProductSummaryRow> = Vec::new();
+    loop {
+        let rows = match store::search_products(
+            &state.pool,
+            state.db_timeout,
+            &query,
+            after,
+            PAGE_SIZE + 1,
+        )
+        .await
+        {
+            Ok(rows) => rows,
+            Err(e) => return unavailable(e),
+        };
+        let short = rows.len() < page + 1;
+        after = rows.last().map(|r| (r.sort_key, r.id));
+        for row in rows {
+            let in_range = !display_filter
+                || rate_ppm
+                    .and_then(|rate| currency_convert(row.price_eur_minor, rate))
+                    .is_some_and(|p| {
+                        min_price.is_none_or(|m| p >= m) && max_price.is_none_or(|m| p <= m)
+                    });
+            if in_range {
+                kept.push(row);
             }
-            .encode(),
-        ),
+        }
+        if kept.len() > page || short {
+            break;
+        }
+    }
+    let has_more = kept.len() > page;
+    kept.truncate(page);
+    let next_cursor = match kept.last() {
+        Some(last) if has_more => Value::String(encode_cursor(last.sort_key, last.id, fingerprint)),
         _ => Value::Null,
     };
-    let items: Vec<Value> = rows
+    let items: Vec<Value> = kept
         .into_iter()
         .map(|r| {
             json!({

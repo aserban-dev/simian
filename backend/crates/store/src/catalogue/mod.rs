@@ -24,7 +24,7 @@ pub struct CategoryRow {
 #[derive(Debug, Clone, PartialEq)]
 pub struct ProductSummaryRow {
     pub id: Uuid,
-    pub sort_order: i32,
+    pub sort_key: i64,
     pub title: String,
     pub price_eur_minor: i64,
     pub original_price_eur_minor: Option<i64>,
@@ -94,23 +94,72 @@ pub async fn category_exists(
     .await
 }
 
-/// Up to `limit` products of `category` or of its direct subcategories, ordered by
-/// (`sort_order`, id) and strictly after `after` (keyset, never offset).
-pub async fn list_products(
+/// Sort orders of `GET /products` (the contract's `ProductSort`).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum ProductSort {
+    PriceAsc,
+    PriceDesc,
+    Rating,
+    Newest,
+}
+
+impl ProductSort {
+    pub fn code(self) -> &'static str {
+        match self {
+            ProductSort::PriceAsc => "price_asc",
+            ProductSort::PriceDesc => "price_desc",
+            ProductSort::Rating => "rating",
+            ProductSort::Newest => "newest",
+        }
+    }
+
+    pub fn parse(value: &str) -> Option<ProductSort> {
+        [
+            ProductSort::PriceAsc,
+            ProductSort::PriceDesc,
+            ProductSort::Rating,
+            ProductSort::Newest,
+        ]
+        .into_iter()
+        .find(|s| s.code() == value)
+    }
+}
+
+/// Everything `search_products` filters and sorts by. Price bounds are EUR minor units.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct ProductQuery {
+    pub lang: Lang,
+    pub category: Option<Uuid>,
+    pub q: Option<String>,
+    pub min_price_eur_minor: Option<i64>,
+    pub max_price_eur_minor: Option<i64>,
+    pub min_rating: Option<i32>,
+    pub sort: ProductSort,
+}
+
+/// Up to `limit` products matching `query`, ordered ascending by (`sort_key`, id) and
+/// strictly after `after` (keyset, never offset). Descending sorts negate the key.
+/// `category` includes its descendants; `q` matches the English row or the requested
+/// language's row by full-text search.
+pub async fn search_products(
     pool: &PgPool,
     timeout: Duration,
-    category: Uuid,
-    lang: Lang,
-    after: Option<(i32, Uuid)>,
+    query: &ProductQuery,
+    after: Option<(i64, Uuid)>,
     limit: i64,
 ) -> Result<Vec<ProductSummaryRow>, StoreError> {
     let (after_key, after_id) = after.unzip();
     let rows = bounded(
         timeout,
         sqlx::query!(
-            r#"SELECT p.id AS "id!", p.sort_order AS "sort_order!", COALESCE(t.title, e.title) AS "title!", p.price_eur_minor AS "price_eur_minor!", p.original_price_eur_minor AS "original_price_eur_minor?", p.rating_average AS "rating_average?", p.rating_count AS "rating_count!", i.thumbnail_path AS "thumbnail_path?", i.detail_path AS "detail_path?" FROM products p JOIN categories c ON c.id = p.category_id JOIN product_translations e ON e.product_id = p.id AND e.lang = 'en' LEFT JOIN product_translations t ON t.product_id = p.id AND t.lang = $2 LEFT JOIN LATERAL (SELECT pi.thumbnail_path, pi.detail_path FROM product_images pi WHERE pi.product_id = p.id ORDER BY pi.sort_order LIMIT 1) i ON true WHERE (p.category_id = $1 OR c.parent_id = $1) AND ($3::int4 IS NULL OR (p.sort_order, p.id) > ($3::int4, $4::uuid)) ORDER BY p.sort_order, p.id LIMIT $5"#,
-            category,
-            lang.code(),
+            r#"WITH RECURSIVE scope AS (SELECT id FROM categories WHERE id = $2::uuid UNION SELECT c.id FROM categories c JOIN scope s ON c.parent_id = s.id), ranked AS (SELECT p.id, COALESCE(t.title, e.title) AS title, p.price_eur_minor, p.original_price_eur_minor, p.rating_average, p.rating_count, CASE $7::text WHEN 'price_asc' THEN p.price_eur_minor WHEN 'price_desc' THEN -p.price_eur_minor WHEN 'rating' THEN -COALESCE(round(p.rating_average * 1000000)::int8, 0) ELSE -(extract(epoch FROM p.created_at) * 1000000)::int8 END AS sort_key FROM products p JOIN product_translations e ON e.product_id = p.id AND e.lang = 'en' LEFT JOIN product_translations t ON t.product_id = p.id AND t.lang = $1::text WHERE ($2::uuid IS NULL OR p.category_id IN (SELECT id FROM scope)) AND ($3::text IS NULL OR e.tsv @@ plainto_tsquery('english', $3::text) OR t.tsv @@ plainto_tsquery((CASE $1::text WHEN 'es' THEN 'spanish' ELSE 'english' END)::regconfig, $3::text)) AND ($4::int8 IS NULL OR p.price_eur_minor >= $4::int8) AND ($5::int8 IS NULL OR p.price_eur_minor <= $5::int8) AND ($6::int4 IS NULL OR p.rating_average >= $6::int4)) SELECT r.id AS "id!", r.title AS "title!", r.price_eur_minor AS "price_eur_minor!", r.original_price_eur_minor AS "original_price_eur_minor?", r.rating_average AS "rating_average?", r.rating_count AS "rating_count!", r.sort_key AS "sort_key!", i.thumbnail_path AS "thumbnail_path?", i.detail_path AS "detail_path?" FROM ranked r LEFT JOIN LATERAL (SELECT pi.thumbnail_path, pi.detail_path FROM product_images pi WHERE pi.product_id = r.id ORDER BY pi.sort_order LIMIT 1) i ON true WHERE ($8::int8 IS NULL OR (r.sort_key, r.id) > ($8::int8, $9::uuid)) ORDER BY r.sort_key, r.id LIMIT $10"#,
+            query.lang.code(),
+            query.category,
+            query.q,
+            query.min_price_eur_minor,
+            query.max_price_eur_minor,
+            query.min_rating,
+            query.sort.code(),
             after_key,
             after_id,
             limit
@@ -122,7 +171,7 @@ pub async fn list_products(
         .into_iter()
         .map(|r| ProductSummaryRow {
             id: r.id,
-            sort_order: r.sort_order,
+            sort_key: r.sort_key,
             title: r.title,
             price_eur_minor: r.price_eur_minor,
             original_price_eur_minor: r.original_price_eur_minor,
