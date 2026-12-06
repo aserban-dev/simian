@@ -471,6 +471,316 @@ async fn ac5_product_detail_has_images_in_sort_order_as_paths(pool: PgPool) {
     assert_eq!(bad["code"], "validation_failed");
 }
 
+/// Every `.rs` file under `dir`, recursively.
+fn rust_files(dir: &std::path::Path, out: &mut Vec<std::path::PathBuf>) {
+    for entry in std::fs::read_dir(dir).unwrap() {
+        let path = entry.unwrap().path();
+        if path.is_dir() {
+            rust_files(&path, out);
+        } else if path.extension().is_some_and(|e| e == "rs") {
+            out.push(path);
+        }
+    }
+}
+
+const CATALOGUE_TABLES: [&str; 5] = [
+    "categories",
+    "category_translations",
+    "products",
+    "product_translations",
+    "product_images",
+];
+
+/// True when `text` has SQL that reads or writes one of the catalogue tables
+/// (`FROM`, `JOIN`, `INTO`, `UPDATE` or `TABLE` followed by the table name).
+fn names_catalogue_table(text: &str) -> bool {
+    let words: Vec<String> = text
+        .split(|c: char| !(c.is_ascii_alphanumeric() || c == '_'))
+        .filter(|w| !w.is_empty())
+        .map(str::to_ascii_lowercase)
+        .collect();
+    words.windows(2).any(|w| {
+        ["from", "join", "into", "update", "table"].contains(&w[0].as_str())
+            && CATALOGUE_TABLES.contains(&w[1].as_str())
+    })
+}
+
+#[test]
+fn ac1_only_store_catalogue_queries_the_catalogue_tables() {
+    let crates = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("..");
+    let owner = crates.join("store/src/catalogue").canonicalize().unwrap();
+    let mut files = Vec::new();
+    for krate in ["domain", "store", "integrations", "api", "seed"] {
+        rust_files(&crates.join(krate).join("src"), &mut files);
+    }
+    let mut owner_hits = 0;
+    for file in files {
+        let text = std::fs::read_to_string(&file).unwrap();
+        if !names_catalogue_table(&text) {
+            continue;
+        }
+        let file = file.canonicalize().unwrap();
+        assert!(
+            file.starts_with(&owner),
+            "{} queries a catalogue table outside store::catalogue (AD-10)",
+            file.display()
+        );
+        owner_hits += 1;
+    }
+    assert!(
+        owner_hits > 0,
+        "store::catalogue queries no catalogue table"
+    );
+}
+
+#[test]
+fn ac1_the_table_matcher_sees_sql_and_ignores_prose() {
+    assert!(names_catalogue_table("SELECT 1 FROM products p"));
+    assert!(names_catalogue_table("left join product_images i ON"));
+    assert!(names_catalogue_table("INSERT INTO category_translations ("));
+    assert!(!names_catalogue_table(
+        "//! `GET /categories` lists the products"
+    ));
+}
+
+#[test]
+fn ac3_contract_and_store_have_no_offset_pagination() {
+    let doc = contract();
+    let params: Vec<String> = doc["paths"]["/products"]["get"]["parameters"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|p| resolve(&doc, p)["name"].as_str().unwrap().to_owned())
+        .collect();
+    assert_eq!(params, ["category", "cursor", "lang"]);
+    let store = std::fs::read_to_string(concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/../store/src/catalogue/mod.rs"
+    ))
+    .unwrap();
+    // Code only: doc comments may say "never offset".
+    let code: String = store
+        .lines()
+        .filter(|l| !l.trim_start().starts_with("//"))
+        .collect::<Vec<_>>()
+        .join("\n");
+    assert!(!code.to_ascii_uppercase().contains("OFFSET"));
+}
+
+#[sqlx::test(migrations = "../../migrations")]
+async fn ac3_offset_and_page_parameters_do_not_move_the_listing(pool: PgPool) {
+    let c = uuid(1);
+    category(&pool, c, None, 0, "Top", None).await;
+    for n in 0..25u32 {
+        product(&pool, uuid(1000 + n), c, n as i32).await;
+    }
+    let first = get(
+        &pool,
+        "/products",
+        &format!("/products?category={c}"),
+        StatusCode::OK,
+    )
+    .await;
+    for extra in ["offset=20", "page=2", "skip=20"] {
+        let body = get(
+            &pool,
+            "/products",
+            &format!("/products?category={c}&{extra}"),
+            StatusCode::OK,
+        )
+        .await;
+        assert_eq!(body["items"], first["items"], "{extra}");
+    }
+}
+
+#[sqlx::test(migrations = "../../migrations")]
+async fn ac3_rows_added_before_the_cursor_cause_no_duplicates_or_gaps(pool: PgPool) {
+    let c = uuid(1);
+    category(&pool, c, None, 0, "Top", None).await;
+    for n in 0..30u32 {
+        product(&pool, uuid(1000 + n), c, 10 + n as i32).await;
+    }
+    let page1 = get(
+        &pool,
+        "/products",
+        &format!("/products?category={c}"),
+        StatusCode::OK,
+    )
+    .await;
+    let ids = |body: &Value| -> Vec<String> {
+        body["items"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(|i| i["id"].as_str().unwrap().to_owned())
+            .collect()
+    };
+    let first = ids(&page1);
+    assert_eq!(first.len(), 20);
+    // A product sorted before everything already served: offset paging would
+    // repeat the last row of page 1; keyset paging must not.
+    product(&pool, uuid(5000), c, 0).await;
+    let cursor = page1["next_cursor"].as_str().unwrap();
+    let page2 = get(
+        &pool,
+        "/products",
+        &format!("/products?category={c}&cursor={cursor}"),
+        StatusCode::OK,
+    )
+    .await;
+    let second = ids(&page2);
+    assert!(page2["next_cursor"].is_null());
+    let expected: Vec<String> = (20..30u32).map(|n| uuid(1000 + n).to_string()).collect();
+    assert_eq!(second, expected);
+    assert!(second.iter().all(|id| !first.contains(id)));
+}
+
+#[sqlx::test(migrations = "../../migrations")]
+async fn ac3_empty_category_has_no_items_and_no_cursor(pool: PgPool) {
+    let c = uuid(1);
+    category(&pool, c, None, 0, "Top", None).await;
+    let body = get(
+        &pool,
+        "/products",
+        &format!("/products?category={c}"),
+        StatusCode::OK,
+    )
+    .await;
+    assert!(body["items"].as_array().unwrap().is_empty());
+    assert!(body["next_cursor"].is_null());
+}
+
+#[sqlx::test(migrations = "../../migrations")]
+async fn ac4_children_and_listing_fall_back_to_english_per_row(pool: PgPool) {
+    let top = uuid(1);
+    category(&pool, top, None, 0, "Kitchen", Some("Cocina")).await;
+    category(&pool, uuid(2), Some(top), 0, "Pans", Some("Sartenes")).await;
+    category(&pool, uuid(3), Some(top), 1, "Knives", None).await;
+    let translated = uuid(10);
+    let english_only = uuid(11);
+    product(&pool, translated, uuid(2), 0).await;
+    product(&pool, english_only, uuid(3), 1).await;
+    sqlx::query("INSERT INTO product_translations (product_id, lang, title, description) VALUES ($1, 'es', 'Sartén', 'Descripción')")
+        .bind(translated)
+        .execute(&pool)
+        .await
+        .unwrap();
+
+    let cats = get(&pool, "/categories", "/categories?lang=es", StatusCode::OK).await;
+    let children: Vec<&str> = cats["items"][0]["children"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|c| c["name"].as_str().unwrap())
+        .collect();
+    assert_eq!(children, ["Sartenes", "Knives"]);
+    assert_eq!(cats["items"][0]["image"]["alt_text"], "Cocina");
+
+    let list = get(
+        &pool,
+        "/products",
+        &format!("/products?category={top}&lang=es"),
+        StatusCode::OK,
+    )
+    .await;
+    let names: Vec<&str> = list["items"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|i| i["name"].as_str().unwrap())
+        .collect();
+    assert_eq!(
+        names,
+        ["Sartén".to_owned(), format!("Product {english_only}")]
+    );
+
+    let detail = get(
+        &pool,
+        "/products/{id}",
+        &format!("/products/{translated}?lang=es"),
+        StatusCode::OK,
+    )
+    .await;
+    assert_eq!(detail["description"], "Descripción");
+    let detail = get(
+        &pool,
+        "/products/{id}",
+        &format!("/products/{translated}?lang=en"),
+        StatusCode::OK,
+    )
+    .await;
+    assert_eq!(detail["name"], format!("Product {translated}"));
+    assert_eq!(detail["description"], "English description");
+}
+
+#[sqlx::test(migrations = "../../migrations")]
+async fn ac4_ratings_with_count_show_the_average_and_no_discount_is_null(pool: PgPool) {
+    let c = uuid(1);
+    category(&pool, c, None, 0, "Top", None).await;
+    let p = uuid(10);
+    product(&pool, p, c, 0).await;
+    // Original price not above the price: no discount, so both fields are null.
+    sqlx::query("UPDATE products SET original_price_eur_minor = 1999, rating_average = 3.5, rating_count = 4 WHERE id = $1")
+        .bind(p)
+        .execute(&pool)
+        .await
+        .unwrap();
+    let list = get(
+        &pool,
+        "/products",
+        &format!("/products?category={c}"),
+        StatusCode::OK,
+    )
+    .await;
+    let item = &list["items"][0];
+    assert_eq!(item["rating_average"], 3.5);
+    assert_eq!(item["rating_count"], 4);
+    assert!(item["original_price_eur_minor"].is_null());
+    assert!(item["discount_percentage"].is_null());
+}
+
+#[sqlx::test(migrations = "../../migrations")]
+async fn ac5_product_without_images_has_an_empty_list_and_alt_text_is_localised(pool: PgPool) {
+    let c = uuid(1);
+    category(&pool, c, None, 0, "Top", None).await;
+    let bare = uuid(10);
+    product(&pool, bare, c, 0).await;
+    let body = get(
+        &pool,
+        "/products/{id}",
+        &format!("/products/{bare}"),
+        StatusCode::OK,
+    )
+    .await;
+    assert_eq!(body["images"], serde_json::json!([]));
+
+    let p = uuid(11);
+    product(&pool, p, c, 1).await;
+    sqlx::query(
+        "INSERT INTO product_translations (product_id, lang, title) VALUES ($1, 'es', 'Sartén')",
+    )
+    .bind(p)
+    .execute(&pool)
+    .await
+    .unwrap();
+    sqlx::query("INSERT INTO product_images (product_id, sort_order, thumbnail_path, detail_path) VALUES ($1, 0, 'products/x/0-300.webp', 'products/x/0-1200.webp')")
+        .bind(p)
+        .execute(&pool)
+        .await
+        .unwrap();
+    let body = get(
+        &pool,
+        "/products/{id}",
+        &format!("/products/{p}?lang=es"),
+        StatusCode::OK,
+    )
+    .await;
+    let image = &body["images"][0];
+    assert_eq!(image["alt_text"], "Sartén");
+    assert_eq!(image["thumbnail_path"], "products/x/0-300.webp");
+    assert!(!image["detail_path"].as_str().unwrap().starts_with('/'));
+}
+
 #[test]
 fn ac6_validator_rejects_a_response_that_breaks_the_contract() {
     let doc = contract();
