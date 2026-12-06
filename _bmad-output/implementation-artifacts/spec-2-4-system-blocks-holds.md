@@ -55,7 +55,7 @@ deferred: []
 - `backend/crates/domain/src/systems.rs` -- `System`; add `System::parse`, `BlockReason`, `SystemStatus`, the `SystemState` port (boxed futures, dyn-compatible), `THROTTLE_WINDOW` 10 min / `THROTTLE_LIMIT` 3.
 - `backend/crates/domain/src/alerts.rs` (new) -- `AlertEvent` enum: `external_system_blocked`, `external_system_throttled`, `job_stuck`, `firebase_deletion_overdue`.
 - `backend/migrations/0005_systems.sql` (new) -- `system_holds`, `system_blocks`.
-- `backend/crates/store/src/systems/mod.rs` (new) -- owns `system_holds`, `system_blocks` and writes `system_throttle_events` inserts (pruning stays in `store::jobs`); `PgSystemState` implements the port; `unblock`, `announce_blocks`, `announce_holds`.
+- `backend/crates/store/src/systems/mod.rs` (new) -- owns `system_holds`, `system_blocks` and `system_throttle_events` (C-B2: insert, count and `prune_throttle_events`, moved from `store::jobs` in review round 2); `PgSystemState` implements the port; `unblock`, `announce_blocks`, `announce_holds`.
 - `backend/crates/api/src/jobs/mod.rs` -- `Runner::announce_once` called each poll in `spawn`.
 - `backend/crates/seed/src/{main.rs,lib.rs}`, `backend/crates/seed/src/systems/mod.rs` (new) -- `systems unblock`, `SeedError::Outbound` → exit 3.
 - `backend/.sqlx/` -- hand-written offline metadata (no PostgreSQL available locally).
@@ -84,6 +84,12 @@ deferred: []
 ### 2026-12-06 — Review pass
 - verdicts: 0 findings — high 0, medium 0, low 0, false 0, maybe-false 0
 - findings: none. The four step-04 review layers did not run because the run's $5 budget could not cover them. Only the parent session reviewed the diff, by hand: SQL, client loop and the seed literal fix. Stage 7 (Filofteia (Code Reviewer), Veronel (Security & Compliance)) reviews the diff.
+
+### 2026-12-06 — Stage 7 round 1 feedback (dev round 2)
+- CR-1 (blocker, C-B2): `system_throttle_events` had two owning modules. Fixed: `prune_throttle_events` moved from `store::jobs` to `store::systems` (same SQL text, so the `.sqlx/` file is unchanged); the reaper calls `simian_store::systems::prune_throttle_events`; `store::jobs` now owns only `jobs`. This matches ARCHITECTURE-SPINE AD-2, which names `systems` the owner of `system_throttle_events`.
+- CL-2 (minor, C-7): `OutboundClient::block` takes `status: u16`; the `unwrap_or(0)` sentinel is gone.
+- CL-3 (minor): the `backend/CLAUDE.md` pitfall now names the DB-backed tests that exist.
+- CL-1 (minor, C-7): rejected for now. An unknown stored `reason_code` still refuses the call as `http_403`; `simian-store` has no `tracing` dependency to log it, and the table CHECK allows only the four known codes.
 
 ## Design Notes
 
@@ -114,8 +120,9 @@ Hold rows carry `long_hold` (some upsert since the hold began asked > 60 s) so a
   - `cargo fmt --all --check` and `cargo clippy --workspace --all-targets -- -D warnings` are clean.
   - `SQLX_OFFLINE=true cargo test --workspace --no-fail-fast` passes all 20 non-DB story_2_4 tests, every unit test and every static test.
   - The DB-backed tests, old and new, fail only because `DATABASE_URL` is unset, since no PostgreSQL was available locally.
+- Verification (dev round 2): fmt and clippy are clean. `DATABASE_URL=… SQLX_OFFLINE=true cargo test --workspace --no-fail-fast` against a local `postgres:16` container passes every test binary, DB-backed ones included. `cargo check --workspace --all-targets` with `SQLX_OFFLINE=false` against a database migrated with `migrations/*.sql` compiles every checked query.
 - Residual risks:
-  - The `.sqlx/` files and the SQL have not run against PostgreSQL. CI job `backend` will be the first run; `cargo sqlx prepare --workspace --check` is advised.
+  - `cargo sqlx prepare --workspace --check` was not run (sqlx-cli is not installed locally). Every query compiled online against the migrated schema instead.
   - When writing a block fails, the error is logged and only that call is refused.
   - Throttle events stay in place after an unblock.
   - No API code builds `PgSystemState` yet.

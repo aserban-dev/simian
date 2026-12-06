@@ -337,7 +337,7 @@ impl<T: Transport> OutboundClient<T> {
         system: System,
         reason: BlockReason,
         attempt: u32,
-        status: Option<u16>,
+        status: u16,
     ) -> OutboundError {
         let e = OutboundError::Blocked;
         if self.state.block(system, reason).await.is_err() {
@@ -351,7 +351,7 @@ impl<T: Transport> OutboundClient<T> {
             event = "outbound_blocked",
             system = system.name(),
             attempt,
-            status = status.unwrap_or(0),
+            status,
             reason_code = reason.code(),
             error_code = e.code()
         );
@@ -429,9 +429,7 @@ impl<T: Transport> OutboundClient<T> {
                     } else {
                         BlockReason::Http451
                     };
-                    return Err(self
-                        .block(req.system, reason, attempt, Some(resp.status))
-                        .await);
+                    return Err(self.block(req.system, reason, attempt, resp.status).await);
                 }
                 Ok(resp) if resp.status == 401 && policy::credential_exchange(req.system) => {
                     return Err(self
@@ -439,7 +437,7 @@ impl<T: Transport> OutboundClient<T> {
                             req.system,
                             BlockReason::CredentialRejected,
                             attempt,
-                            Some(resp.status),
+                            resp.status,
                         )
                         .await);
                 }
@@ -470,7 +468,7 @@ impl<T: Transport> OutboundClient<T> {
                                     req.system,
                                     BlockReason::ThrottleRepeated,
                                     attempt,
-                                    Some(resp.status),
+                                    resp.status,
                                 )
                                 .await);
                         }

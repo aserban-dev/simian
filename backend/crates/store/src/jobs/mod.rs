@@ -1,4 +1,4 @@
-//! Owner of the `jobs` and `system_throttle_events` tables. Delays and ages are passed as
+//! Owner of the `jobs` table (C-B2). Delays and ages are passed as
 //! seconds and applied with `now() + make_interval(...)`, so no time crate is needed.
 //! Every call has its own timeout (C-8).
 
@@ -154,22 +154,4 @@ pub async fn claim_stuck(
             attempts: r.attempts,
         })
         .collect())
-}
-
-/// Deletes throttle events older than `older_than_secs`; returns how many.
-pub async fn prune_throttle_events(
-    pool: &PgPool,
-    timeout: Duration,
-    older_than_secs: f64,
-) -> Result<u64, StoreError> {
-    bounded(
-        timeout,
-        sqlx::query!(
-            r#"DELETE FROM system_throttle_events WHERE at < now() - make_interval(secs => $1)"#,
-            older_than_secs
-        )
-        .execute(pool),
-    )
-    .await
-    .map(|r| r.rows_affected())
 }

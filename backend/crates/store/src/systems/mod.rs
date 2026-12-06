@@ -1,5 +1,5 @@
-//! Owner of `system_holds` and `system_blocks`, and writer of `system_throttle_events`
-//! inserts (pruning stays in `jobs`). Times cross this boundary as seconds
+//! Owner of `system_holds`, `system_blocks` and `system_throttle_events` (C-B2, AD-19);
+//! the job runner prunes old throttle events through `prune_throttle_events`. Times cross this boundary as seconds
 //! (`make_interval(secs => $n)`, `EXTRACT(EPOCH …)`), like `jobs` (AD-19, ADR 0043).
 //! Every call has its own timeout (C-8).
 
@@ -96,6 +96,24 @@ pub async fn record_throttle_event(
         .fetch_one(pool),
     )
     .await
+}
+
+/// Deletes throttle events older than `older_than_secs`; returns how many.
+pub async fn prune_throttle_events(
+    pool: &PgPool,
+    timeout: Duration,
+    older_than_secs: f64,
+) -> Result<u64, StoreError> {
+    bounded(
+        timeout,
+        sqlx::query!(
+            r#"DELETE FROM system_throttle_events WHERE at < now() - make_interval(secs => $1)"#,
+            older_than_secs
+        )
+        .execute(pool),
+    )
+    .await
+    .map(|r| r.rows_affected())
 }
 
 /// Blocks `system`; an existing block keeps its first reason and `since`.

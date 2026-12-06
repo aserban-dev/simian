@@ -113,7 +113,7 @@ impl Runner {
             self.apply(job.id, &job.kind, job.attempts, transition)
                 .await;
         }
-        let deleted = simian_store::jobs::prune_throttle_events(
+        let deleted = simian_store::systems::prune_throttle_events(
             &self.pool,
             self.db_timeout,
             THROTTLE_RETENTION.as_secs_f64(),
