@@ -38,9 +38,27 @@ Rust Cargo workspace for the simian API (axum, tokio, sqlx/PostgreSQL, tracing).
 - `openapi/simian.yaml` (OpenAPI 3.0.3, hand-written) is the only contract. Change it first, then regenerate the Dart client (`mobile/packages/simian_api/`, see `mobile/CLAUDE.md`) and change the server in the same PR.
 - The router is built from one table, `ROUTES` (method + path template) in `crates/api/src/lib.rs`. A new route goes into `ROUTES`, never straight onto the `Router`.
 - `crates/api/tests/contract_routes.rs` (no database needed: `cargo test -p simian-api --test contract_routes`) checks that the YAML's path/method set, minus pending operations, equals `ROUTES`; that pending operations are absent from `ROUTES` and return 404; and that other methods on a served path return 405.
-- An operation the server does not serve yet carries `x-simian-pending: <story key>` (now: the three catalogue GETs, `1-4-catalogue-api`). The story that serves it must remove the marker, or `contract_routes` fails. Never add a stub handler to make a pending operation pass.
-- Errors are `application/problem+json` with `Problem` and the closed `ProblemCode` enum (AD-12); a new code is added to the YAML enum and regenerated.
-- Not yet done: response-schema validation in integration tests (C-B3) starts with story 1-4, and the contract has no value bounds yet (prices ≥ 0, discount 1–99, rating 0–5, page size, `Retry-After` on 429); story 1-4 adds them.
+- An operation the server does not serve yet carries `x-simian-pending: <story key>` (none at the moment; story 1-4 removed the catalogue markers). The story that serves it must remove the marker, or `contract_routes` fails. Never add a stub handler to make a pending operation pass.
+- Errors are `application/problem+json` with `Problem` and the closed `ProblemCode` enum (AD-12); a new code is added to the YAML enum and regenerated. Build them with `problem(status, code, title)` in `crates/api/src/lib.rs`; a rejected parameter uses `validation_failed(field, reason)`, which adds `fields: {<field>: <reason>}`.
+- Response-schema validation (C-B3): `crates/api/tests/catalogue.rs` has a small OpenAPI 3.0 checker (`check`: `$ref`, `allOf`, `nullable`, `type`, `format`, `enum`, `required`, `properties` with no unknown members, `items`, `additionalProperties`) and validates every response against the schema declared for its status and content type. It ignores `minimum`/`maximum`. Reuse or extend it for new endpoints.
+- Not yet done: the contract still has no value bounds (prices ≥ 0, discount 1–99, rating 0–5, page size, `Retry-After` on 429).
+
+## Catalogue (story 1-4, AD-10, ADR 0035)
+
+| Layer | Path | Holds |
+|---|---|---|
+| Schema | `migrations/0003_catalogue.sql` | `categories`, `category_translations`, `products`, `product_translations`, `product_images`; generated `tsv` columns with GIN indexes; a CHECK that keeps ratings C-7 (`rating_average` is null exactly when `rating_count` is 0); `original_price_eur_minor > price_eur_minor`; the keyset index |
+| Rules | `crates/domain/src/catalogue/` | `Lang` (`en`, `es`), `Cursor` (opaque base64url of the i64 sort key and the 16 id bytes), `discount_percentage`, `rating_average`, `PAGE_SIZE` = 20 |
+| SQL | `crates/store/src/catalogue/` | `list_categories`, `category_exists`, `list_products`, `get_product`, `product_images` (owns the five tables) |
+| HTTP | `crates/api/src/catalogue/` | `GET /categories`, `GET /products` (`category`, `lang`, `cursor`), `GET /products/{id}` |
+
+- The listing order is `products.sort_order`, then `id`. A top-level `category` also lists its subcategories' products. Categories are two levels deep; a third level is hidden.
+- Text falls back per field to English. A row with no English translation is left out without an error, so the seed (story 1-5) must always write the `en` row.
+- A discount that rounds to 0% is shown as no discount: `original_price_eur_minor` and `discount_percentage` are both null. `alt_text` is the localised category name or product title.
+- Image payloads carry paths only; the client joins them with the CDN base URL.
+- The DB timeout helper `bounded` lives in `crates/store/src/lib.rs` and is shared by `catalogue` and `jobs` (C-8).
+- Pitfall: the catalogue `.sqlx/` files were written by hand, and the DB-backed catalogue tests have never run against PostgreSQL. Run `cargo sqlx prepare --workspace --check` and the tests with `DATABASE_URL` before building on them.
+- Known gap: the listing query's OR filters keep it from using `products_category_sort_idx` (a scan of the category tree per page). Revisit with the full seed (FR-58) or the search and sort stories.
 
 ## Jobs runner (story 2-5, AD-7, ADR 0032)
 
