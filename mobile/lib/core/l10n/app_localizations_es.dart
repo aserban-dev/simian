@@ -190,4 +190,80 @@ class AppLocalizationsEs extends AppLocalizations {
   String carouselPosition(int current, int total) {
     return '$current de $total';
   }
+
+  @override
+  String get profileTitle => 'Perfil';
+
+  @override
+  String get photoCreditsTitle => 'Créditos de las fotos';
+
+  @override
+  String get privacyPolicyTitle => 'Política de privacidad';
+
+  @override
+  String get aboutTitle => 'Acerca de';
+
+  @override
+  String get openLinkHint => 'Se abre en el navegador';
+
+  @override
+  String get linkOpenFailed => 'No se pudo abrir el enlace';
+
+  @override
+  String get creditsSourcesHeading => 'Fuentes de las imágenes';
+
+  @override
+  String get creditsPhotosHeading => 'Fotos';
+
+  @override
+  String creditsSourceLicense(String license) {
+    return 'Licencia: $license';
+  }
+
+  @override
+  String creditsProvenance(String source, String license) {
+    return '$source · $license';
+  }
+
+  @override
+  String get creditsUnknownCreator => 'Autor desconocido';
+
+  @override
+  String creditsItemLabel(String creator, String source, String license) {
+    return '$creator, $source, licencia $license';
+  }
+
+  @override
+  String get creditsLoadMore => 'Cargar más';
+
+  @override
+  String get creditsLoading => 'Cargando créditos';
+
+  @override
+  String aboutVersion(String version) {
+    return 'Versión $version';
+  }
+
+  @override
+  String get aboutPurchasesPretend =>
+      'Las compras en Simian son de mentira: no se cobra nada y no se envía nada.';
+
+  @override
+  String get aboutTipsReal =>
+      'Las propinas son pagos reales y no desbloquean nada.';
+
+  @override
+  String get aboutSupportHeading => 'Apoya a Simian';
+
+  @override
+  String get aboutSupportBody =>
+      'Si te gusta Simian, puedes dejar una propina opcional.';
+
+  @override
+  String get aboutContactHeading => 'Contacto';
+
+  @override
+  String aboutContactLabel(String email) {
+    return 'Escribir a $email';
+  }
 }

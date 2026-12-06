@@ -189,4 +189,79 @@ class AppLocalizationsEn extends AppLocalizations {
   String carouselPosition(int current, int total) {
     return '$current of $total';
   }
+
+  @override
+  String get profileTitle => 'Profile';
+
+  @override
+  String get photoCreditsTitle => 'Photo credits';
+
+  @override
+  String get privacyPolicyTitle => 'Privacy policy';
+
+  @override
+  String get aboutTitle => 'About';
+
+  @override
+  String get openLinkHint => 'Opens in your browser';
+
+  @override
+  String get linkOpenFailed => 'Couldn\'t open the link';
+
+  @override
+  String get creditsSourcesHeading => 'Image sources';
+
+  @override
+  String get creditsPhotosHeading => 'Photos';
+
+  @override
+  String creditsSourceLicense(String license) {
+    return 'Licence: $license';
+  }
+
+  @override
+  String creditsProvenance(String source, String license) {
+    return '$source · $license';
+  }
+
+  @override
+  String get creditsUnknownCreator => 'Unknown creator';
+
+  @override
+  String creditsItemLabel(String creator, String source, String license) {
+    return '$creator, $source, licence $license';
+  }
+
+  @override
+  String get creditsLoadMore => 'Load more';
+
+  @override
+  String get creditsLoading => 'Loading credits';
+
+  @override
+  String aboutVersion(String version) {
+    return 'Version $version';
+  }
+
+  @override
+  String get aboutPurchasesPretend =>
+      'Purchases in Simian are pretend: nothing is charged and nothing is shipped.';
+
+  @override
+  String get aboutTipsReal => 'Tips are real payments and unlock nothing.';
+
+  @override
+  String get aboutSupportHeading => 'Support Simian';
+
+  @override
+  String get aboutSupportBody =>
+      'If you enjoy Simian, you can leave an optional tip.';
+
+  @override
+  String get aboutContactHeading => 'Contact';
+
+  @override
+  String aboutContactLabel(String email) {
+    return 'Email $email';
+  }
 }
