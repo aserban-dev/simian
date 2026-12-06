@@ -113,8 +113,18 @@ void main() {
         .where((f) => f.path.endsWith('.dart'));
     for (final f in files) {
       expect(f.path.toLowerCase(), isNot(contains('apple')));
-      expect(f.readAsStringSync().toLowerCase(), isNot(contains('apple')),
-          reason: f.path);
+    }
+    // The `auth.providers.apple` kill switch of GET /config (story 2-1) is a
+    // client flag, not an identity surface, so only the endpoints and the /me
+    // models are checked for Apple text.
+    for (final path in [
+      'lib/src/api/default_api.dart',
+      'lib/src/model/me.dart',
+      'lib/src/model/me_patch.dart',
+    ]) {
+      expect(
+          File(path).readAsStringSync().toLowerCase(), isNot(contains('apple')),
+          reason: path);
     }
   });
 
