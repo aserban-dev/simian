@@ -4,12 +4,41 @@ type: 'feature'
 created: '2026-12-06'
 status: 'done'
 baseline_revision: '3eccf12f27c70208de193e44e5719a14a286a626'
+rebased_onto: 'f4cf16d45a661b8ec837289efa9311f7809b11c4'
 review_loop_iteration: 0
 followup_review_recommended: false
 context:
   - '{project-root}/mobile/CLAUDE.md'
 warnings: []
-deferred: []
+deferred:
+  - summary: >-
+      Device locale and region are read once and never refreshed when the OS locale changes while the app runs.
+    evidence: |-
+      deviceLocalesProvider reads PlatformDispatcher.instance.locales once; MaterialApp follows live locales, so the Profile language subtitle and the region-derived default currency go stale until restart. Needs a WidgetsBindingObserver.didChangeLocales hook.
+    location: >-
+      mobile/lib/core/l10n/language_preference.dart
+    severity: medium
+  - summary: >-
+      Widget tests pin deviceRegionProvider to ES, so the device-derived currency default (en_US gives $21.99, fr_FR gives USD) is proven only at provider level, not in the rendered app.
+    evidence: |-
+      fakeOverrides in test/features/browse_fakes.dart overrides deviceRegionProvider with 'ES' for every widget test; region-to-currency is covered by container and unit tests only.
+    location: >-
+      mobile/test/features/browse_fakes.dart
+    severity: medium
+  - summary: >-
+      Missing tests: the picker's save-failure snackbar, the main() preference preload (first frame and unreadable-store fallback), the ProductCard semantics label after a currency switch, and a picker-tap-to-reprice flow.
+    evidence: |-
+      No test references settingsSaveFailed; main() is never run by a test; repricing tests call the notifier directly and check visible text only.
+    location: >-
+      mobile/test/features/settings/
+    severity: medium
+  - summary: >-
+      main() awaits the preference preload with no timeout, so a hung Drift open would keep the app off-screen.
+    evidence: |-
+      Unverified: needs a store whose read never completes to show that runApp is never reached; a .timeout falling back to device defaults would settle it.
+    location: >-
+      mobile/lib/main.dart
+    severity: medium (unverified)
 ---
 
 <intent-contract>
@@ -75,6 +104,28 @@ deferred: []
 
 ## Review Triage Log
 
+### 2026-12-06 — Review pass (round 3, after rebase onto origin/main f4cf16d)
+- verdicts: 18 findings (deduplicated across the four layers; repeats share a row) — high 0, medium 6, low 6, false 4, maybe-false 2
+- findings:
+  - `medium` `patch` Pickers call `ref.read` after awaiting the store write; if the picker is popped meanwhile, `ref` is disposed and throws — `set()` now returns `Future<bool>` and `onPick` is the notifier's `set`, read before the await.
+  - `medium` `defer` Device locales/region read once, stale after an OS locale change (blind, edge, verification-gap, intent) — needs a `didChangeLocales` observer; deferred.
+  - `medium` `defer` Widget tests pin region ES, so device-derived currency is only proven at provider level (blind, edge, intent) — deferred.
+  - `medium` `defer` Save-failure snackbar untested (blind, verification-gap) — deferred with the test gaps.
+  - `medium` `defer` `main()` preload and its fallback untested (verification-gap, intent) — deferred with the test gaps.
+  - `medium` `defer` ProductCard semantics label not checked after a currency switch (verification-gap) — deferred with the test gaps.
+  - `maybe-false` `defer` `main()` preload can hang without a timeout (blind, edge) — would need a never-completing store read to settle; deferred as medium (unverified).
+  - `maybe-false` `reject` Tests without a `deviceLocalesProvider` override read the host locale — `fakeOverrides` sets the device locales for widget tests; unconfirmed and low if true.
+  - `low` `reject` Overlapping `set()` calls can leave state and store out of step — needs two writes in flight from separate taps; the fix adds serialisation.
+  - `low` `reject` "AC-1 Spanish device ... and EUR" test asserts only `Tienda` — the acceptance test checks `19,99 €`; cosmetic naming.
+  - `low` `reject` The picker stays open after a choice, and it has no radio semantics — a UX choice (C1 reading); the selected row has `selected: true`.
+  - `low` `reject` "Español" is spoken with the UI locale's voice — needs `LocaleStringAttribute` plumbing.
+  - `low` `reject` The Profile subtitle does not say whether the value follows the device — a UX refinement, not a defect.
+  - `low` `reject` The region comes from the first locale only (iOS region-less `es`) — the spec chose that reading (A1); a change belongs in a new story.
+  - `false` `reject` Import out of order in `app_router.dart` — `flutter analyze` reports no issues; `directives_ordering` is not enabled.
+  - `false` `reject` Negative `minorDigits` — `FixedRateSource` fixes 2 digits, and no other `RateSource` exists.
+  - `false` `reject` Precision loss above 2^53 minor units — the vectors cap amounts at 999 999 999 999 EUR-minor, well below 2^53.
+  - `false` `reject` `settings_screen.dart` misnamed, notifier duplication, duplicate tests — no named harm (structure only).
+
 ## Design Notes
 
 Store writes go through `core/store` rather than `features/settings/data` because both `app.dart` and the catalogue/product price widgets need the providers, and a feature may not import another feature's `data` (C-M2). Language override `null` → `MaterialApp.locale = null` so Flutter's resolution follows the device; the `localeListResolutionCallback` picks the first supported device language, else `en`.
@@ -95,3 +146,14 @@ Review triage (Filofteia (Code Reviewer), verdict pass):
 - C-6 double division in `formatPrice`: kept. It happens only at display and is exact for any realistic price.
 - Rates come from story 3-3's `FixedRateSource`, not `GET /currencies`: recorded as an assumption. A follow-up story should feed rates from the API.
 - `mobile/CLAUDE.md` still mentions `formatEurMinor` and EUR-only prices: this is bookkeeping for the learn step (D-1).
+
+### Round 3 (rebase fix)
+
+- Rebased onto `origin/main` f4cf16d45a661b8ec837289efa9311f7809b11c4, which brought in story 10-3 (info screens). The conflicts were in the ARB files, the generated localisations and `app_router.dart`, and every resolution keeps both sides:
+  - ARB: main's profile, credits and about keys are kept, and this story's language and currency keys are added after them. `settingsTitle` is dropped. `flutter gen-l10n` regenerated `app_localizations*.dart`.
+  - Router: `/profile` shows main's `ProfileScreen`, and its child routes are `language`, `currency` (this story) and `credits`, `about` (story 10-3).
+  - `ProfileScreen` (story 10-3) now starts with Language and Currency rows. This story's separate `SettingsScreen` class is removed. `settings_screen.dart` keeps the two pickers and the public `languageName`/`currencyName` helpers. `settings_screen_test` now checks the Language row instead of a "Settings" title.
+- Review patch: `LanguageOverrideNotifier.set` and `CurrencyOverrideNotifier.set` return `Future<bool>` (saved or not). The pickers pass the notifier's `set` directly, so `ref` is never read after the await.
+- Verification: `dart format --output=none --set-exit-if-changed lib test tool` reports no changes, `flutter analyze` finds no issues, and `flutter test` passes, all of it.
+- Patched counts: medium 1. Follow-up review recommended: false (no high patched).
+- Docs for the learn step (D-1): the `mobile/CLAUDE.md` Profile routes are now `/profile`, `/profile/language`, `/profile/currency`, `/profile/credits` and `/profile/about`, and `ProfileScreen` lists Language, Currency, Photo credits, Privacy policy and About.

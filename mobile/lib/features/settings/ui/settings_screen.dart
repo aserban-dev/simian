@@ -89,10 +89,9 @@ class LanguagePickerScreen extends ConsumerWidget {
         for (final l in AppLanguage.values) _Option(l, languageName(l10n, l)),
       ],
       selected: override.valueOrNull,
-      onPick: (value) async {
-        await ref.read(languageOverrideProvider.notifier).set(value);
-        return !ref.read(languageOverrideProvider).hasError;
-      },
+      // The notifier is read before the await: the picker may be popped
+      // while the write runs, and ref is unusable after that.
+      onPick: ref.read(languageOverrideProvider.notifier).set,
     );
   }
 }
@@ -113,10 +112,9 @@ class CurrencyPickerScreen extends ConsumerWidget {
           _Option(c, currencyName(l10n, c)),
       ],
       selected: override.valueOrNull,
-      onPick: (value) async {
-        await ref.read(currencyOverrideProvider.notifier).set(value);
-        return !ref.read(currencyOverrideProvider).hasError;
-      },
+      // The notifier is read before the await: the picker may be popped
+      // while the write runs, and ref is unusable after that.
+      onPick: ref.read(currencyOverrideProvider.notifier).set,
     );
   }
 }

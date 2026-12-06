@@ -30,7 +30,8 @@ class CurrencyOverrideNotifier extends AsyncNotifier<DisplayCurrency?> {
 
   /// Persists [currency] (`null` clears it); a failed write becomes the error
   /// state and the previous value stays in effect.
-  Future<void> set(DisplayCurrency? currency) async {
+  /// Saves the choice; returns whether it was saved.
+  Future<bool> set(DisplayCurrency? currency) async {
     final store = ref.read(preferencesStoreProvider);
     final previous = state;
     final next = await AsyncValue.guard(() async {
@@ -43,6 +44,7 @@ class CurrencyOverrideNotifier extends AsyncNotifier<DisplayCurrency?> {
     });
     // On failure the previous choice stays in effect beside the error.
     state = next.hasError ? next.copyWithPrevious(previous) : next;
+    return !next.hasError;
   }
 }
 
