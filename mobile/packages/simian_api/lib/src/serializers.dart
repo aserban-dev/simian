@@ -20,7 +20,11 @@ import 'package:simian_api/src/model/category.dart';
 import 'package:simian_api/src/model/category_list.dart';
 import 'package:simian_api/src/model/cdn_image.dart';
 import 'package:simian_api/src/model/client_config.dart';
+import 'package:simian_api/src/model/currency.dart';
 import 'package:simian_api/src/model/feature_switch.dart';
+import 'package:simian_api/src/model/language.dart';
+import 'package:simian_api/src/model/me.dart';
+import 'package:simian_api/src/model/me_patch.dart';
 import 'package:simian_api/src/model/problem.dart';
 import 'package:simian_api/src/model/problem_code.dart';
 import 'package:simian_api/src/model/product_detail.dart';
@@ -39,7 +43,11 @@ part 'serializers.g.dart';
   CategoryList,
   CdnImage,
   ClientConfig,
+  Currency,
   FeatureSwitch,
+  Language,
+  Me,
+  MePatch,
   Problem,
   ProblemCode,
   ProductDetail,

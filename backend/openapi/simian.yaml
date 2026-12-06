@@ -137,7 +137,90 @@ paths:
           $ref: '#/components/responses/RateLimited'
         '500':
           $ref: '#/components/responses/Internal'
+  /me:
+    get:
+      operationId: getMe
+      summary: The signed-in user's profile and preferences
+      security:
+        - bearerAuth: []
+          appCheck: []
+      x-simian-pending: 4-2-auth-extractor
+      responses:
+        '200':
+          description: The profile.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Me'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '429':
+          $ref: '#/components/responses/RateLimited'
+        '500':
+          $ref: '#/components/responses/Internal'
+        '503':
+          $ref: '#/components/responses/Unavailable'
+    patch:
+      operationId: updateMe
+      summary: Update the signed-in user's preferences
+      security:
+        - bearerAuth: []
+          appCheck: []
+      x-simian-pending: 4-2-auth-extractor
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/MePatch'
+      responses:
+        '200':
+          description: The profile after the update.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Me'
+        '400':
+          $ref: '#/components/responses/ValidationFailed'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '429':
+          $ref: '#/components/responses/RateLimited'
+        '500':
+          $ref: '#/components/responses/Internal'
+        '503':
+          $ref: '#/components/responses/Unavailable'
+    delete:
+      operationId: deleteMe
+      summary: Delete the signed-in user's account
+      security:
+        - bearerAuth: []
+          appCheck: []
+      x-simian-pending: 9-1-delete-account-api
+      responses:
+        '204':
+          description: The account deletion was accepted.
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '429':
+          $ref: '#/components/responses/RateLimited'
+        '500':
+          $ref: '#/components/responses/Internal'
+        '503':
+          $ref: '#/components/responses/Unavailable'
 components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      description: Firebase ID token of the signed-in user.
+    appCheck:
+      type: apiKey
+      in: header
+      name: X-Firebase-AppCheck
+      description: >
+        Firebase App Check token of the app instance. The client always sends it
+        when it has one; the server enforces it only while integrity.enabled is on.
   parameters:
     Lang:
       name: lang
@@ -149,7 +232,7 @@ components:
         enum: [en, es]
   responses:
     ValidationFailed:
-      description: A parameter is missing or malformed (code validation_failed).
+      description: A parameter or the request body is missing or malformed (code validation_failed).
       content:
         application/problem+json:
           schema:
@@ -160,8 +243,39 @@ components:
         application/problem+json:
           schema:
             $ref: '#/components/schemas/Problem'
+    Unauthenticated:
+      description: >
+        The request is not authenticated. Code unauthenticated means the ID
+        token is missing or invalid (the client refreshes it once); code
+        integrity_required means the App Check token is missing or invalid
+        (the client refreshes it once).
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+          examples:
+            unauthenticated:
+              value:
+                type: about:blank
+                title: Unauthorized
+                status: 401
+                code: unauthenticated
+            integrity_required:
+              value:
+                type: about:blank
+                title: Unauthorized
+                status: 401
+                code: integrity_required
     RateLimited:
       description: Too many requests (code rate_limited).
+      headers:
+        Retry-After:
+          required: true
+          description: Seconds to wait before retrying.
+          schema:
+            type: integer
+            format: int32
+            minimum: 0
       content:
         application/problem+json:
           schema:
@@ -215,6 +329,45 @@ components:
         request_id:
           type: string
           description: Present for internal errors.
+    Language:
+      type: string
+      enum: [en, es]
+    Currency:
+      type: string
+      description: Display currency; prices are stored in euro cents.
+      enum: [EUR, USD, GBP]
+    Me:
+      type: object
+      description: The signed-in user's profile. Provider values are null when the provider gave none.
+      required: [display_name, email, avatar_url, language, currency, notifications_enabled]
+      properties:
+        display_name:
+          type: string
+          nullable: true
+        email:
+          type: string
+          nullable: true
+        avatar_url:
+          type: string
+          nullable: true
+          description: Picture URL from the sign-in provider, not a CDN image path.
+        language:
+          $ref: '#/components/schemas/Language'
+        currency:
+          $ref: '#/components/schemas/Currency'
+        notifications_enabled:
+          type: boolean
+    MePatch:
+      type: object
+      description: Preferences to change; send at least one.
+      minProperties: 1
+      properties:
+        language:
+          $ref: '#/components/schemas/Language'
+        currency:
+          $ref: '#/components/schemas/Currency'
+        notifications_enabled:
+          type: boolean
     CdnImage:
       type: object
       description: CDN paths of one image's 300 px and 1200 px WebP variants, never absolute URLs.
