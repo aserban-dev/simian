@@ -3,6 +3,7 @@
 pub mod catalogue;
 pub mod config;
 pub mod credits;
+pub mod currencies;
 pub mod jobs;
 pub mod telemetry;
 
@@ -76,6 +77,11 @@ pub const ROUTES: &[Route] = &[
         method: "GET",
         path: "/credits",
         handler: || get(credits::list_credits),
+    },
+    Route {
+        method: "GET",
+        path: "/currencies",
+        handler: || get(currencies::list_currencies),
     },
 ];
 

@@ -17,7 +17,8 @@ verify() { [ "$(shasum -a 256 "$jar" | cut -d' ' -f1)" = "$SHA256" ]; }
 
 mkdir -p "$cache"
 if [ ! -f "$jar" ] || ! verify; then
-  curl -fsSL -o "$jar" "$URL"
+  # --retry covers HTTP 408/429/5xx and honours Retry-After; CI hit transient 429s from Maven Central.
+  curl -fsSL --retry 5 --retry-max-time 180 -o "$jar" "$URL"
   verify || { echo "checksum mismatch for $jar" >&2; rm -f "$jar"; exit 1; }
 fi
 
