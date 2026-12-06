@@ -1,0 +1,16 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "INSERT INTO category_translations (category_id, lang, name) VALUES ($1, $2, $3) ON CONFLICT (category_id, lang) DO UPDATE SET name = EXCLUDED.name",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Text",
+        "Text"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "dec0476aa902f20c463041a613b98a8435193d9695e5782388bee9bf0ece164f"
+}

@@ -12,6 +12,12 @@ Rust Cargo workspace for the simian API (axum, tokio, sqlx/PostgreSQL, tracing).
 - CI job `backend` (story 12-3) runs fmt, clippy and every test against a `postgres:16` service with `DATABASE_URL` set. Pitfall: the orchestrator's `tests` gate does not run them yet, so a story learns about a red cargo check only at `ci_green`. Run them yourself before handing off.
 - Run the API: `cargo run -p simian-api` with `SIMIAN_DATABASE_URL` (required), `SIMIAN_BIND_ADDR` (default `0.0.0.0:8080`) and `SIMIAN_DB_TIMEOUT_MS` (default 2000).
 
+## Seed (story 1-5)
+
+- Load the fixture catalogue: `cargo run -p simian-seed -- seed --fixture` with `SIMIAN_DATABASE_URL` (required) and `SIMIAN_DB_TIMEOUT_MS` (default 2000). It applies pending migrations (advisory lock), then upserts the fixture in one transaction; re-running leaves identical rows. Prints only counts (`categories=… products=… images=…`) or an error code (`config_missing`, `config_invalid`, `fixture_parse`, `fixture_invalid`, `db_unavailable`, `db_timeout`). Exit codes: 0 ok, 1 failure, 2 usage.
+- The fixture is `data/fixtures/catalogue.json` (8 top-level categories, two levels, 48 products, `en` and `es` text, relative CDN image paths), embedded with `include_str!`; `crates/seed/src/fixture.rs` validates it against the table CHECKs. Ids are UUID v5 of `fixture::NAMESPACE` and `category:<key>` / `product:<key>`, so changing a key creates a new row and leaves the old one (the seed never deletes categories or products; it only deletes a product's images beyond its list).
+- The SQL is `simian_store::catalogue::upsert_catalogue`. Pitfall: its `.sqlx/` files were written by hand and the seed's DB tests (`crates/seed/tests/seed.rs`) have not run against PostgreSQL yet; run `cargo sqlx prepare --workspace --check` and the tests with `DATABASE_URL` before building on them.
+
 ## Crates and dependency directions (AD-1, AD-2)
 
 | Crate | Path | May depend on |

@@ -1173,9 +1173,16 @@ dependencies = [
 name = "simian-seed"
 version = "0.1.0"
 dependencies = [
+ "serde",
+ "serde_json",
+ "sha1",
  "simian-domain",
  "simian-integrations",
  "simian-store",
+ "sqlx",
+ "thiserror",
+ "tokio",
+ "uuid",
 ]
 
 [[package]]

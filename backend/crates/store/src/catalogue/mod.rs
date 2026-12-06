@@ -185,3 +185,148 @@ pub async fn product_images(
         })
         .collect())
 }
+
+/// One category to seed; `parent_id` is `None` for a top-level category.
+/// Ids are derived by the caller (`simian-seed`), so a re-run updates the same rows.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct CategorySeed {
+    pub id: Uuid,
+    pub parent_id: Option<Uuid>,
+    pub sort_order: i32,
+    pub name_en: String,
+    pub name_es: String,
+    /// CDN paths (thumbnail, detail), never URLs.
+    pub image: Option<ImageRow>,
+}
+
+/// One product to seed with its English and Spanish text and its images in order.
+#[derive(Debug, Clone, PartialEq)]
+pub struct ProductSeed {
+    pub id: Uuid,
+    pub category_id: Uuid,
+    pub sort_order: i32,
+    pub price_eur_minor: i64,
+    pub original_price_eur_minor: Option<i64>,
+    pub rating_average: Option<f64>,
+    pub rating_count: i32,
+    pub title_en: String,
+    pub description_en: String,
+    pub title_es: String,
+    pub description_es: String,
+    pub images: Vec<ImageRow>,
+}
+
+/// A whole catalogue to seed. Categories must list parents before their children.
+#[derive(Debug, Clone, PartialEq, Default)]
+pub struct CatalogueSeed {
+    pub categories: Vec<CategorySeed>,
+    pub products: Vec<ProductSeed>,
+}
+
+/// Inserts or updates every row of `seed` in one transaction; any failure rolls it all back.
+/// Images are keyed by `(product_id, sort_order)` with `sort_order` 0.., and a product's
+/// images beyond its list are deleted, so re-running leaves identical rows. Each statement,
+/// `BEGIN` and `COMMIT` is bounded by `timeout` (C-8). Only `simian-seed` calls this.
+pub async fn upsert_catalogue(
+    pool: &PgPool,
+    timeout: Duration,
+    seed: &CatalogueSeed,
+) -> Result<(), StoreError> {
+    let mut tx = bounded(timeout, pool.begin()).await?;
+    for c in &seed.categories {
+        let (thumb, detail) = match &c.image {
+            Some(i) => (
+                Some(i.thumbnail_path.as_str()),
+                Some(i.detail_path.as_str()),
+            ),
+            None => (None, None),
+        };
+        bounded(
+            timeout,
+            sqlx::query!(
+                r#"INSERT INTO categories (id, parent_id, sort_order, image_thumbnail_path, image_detail_path) VALUES ($1, $2, $3, $4, $5) ON CONFLICT (id) DO UPDATE SET parent_id = EXCLUDED.parent_id, sort_order = EXCLUDED.sort_order, image_thumbnail_path = EXCLUDED.image_thumbnail_path, image_detail_path = EXCLUDED.image_detail_path"#,
+                c.id,
+                c.parent_id,
+                c.sort_order,
+                thumb,
+                detail
+            )
+            .execute(&mut *tx),
+        )
+        .await?;
+        for (lang, name) in [(Lang::En, &c.name_en), (Lang::Es, &c.name_es)] {
+            bounded(
+                timeout,
+                sqlx::query!(
+                    r#"INSERT INTO category_translations (category_id, lang, name) VALUES ($1, $2, $3) ON CONFLICT (category_id, lang) DO UPDATE SET name = EXCLUDED.name"#,
+                    c.id,
+                    lang.code(),
+                    name
+                )
+                .execute(&mut *tx),
+            )
+            .await?;
+        }
+    }
+    for p in &seed.products {
+        bounded(
+            timeout,
+            sqlx::query!(
+                r#"INSERT INTO products (id, category_id, sort_order, price_eur_minor, original_price_eur_minor, rating_average, rating_count) VALUES ($1, $2, $3, $4, $5, $6, $7) ON CONFLICT (id) DO UPDATE SET category_id = EXCLUDED.category_id, sort_order = EXCLUDED.sort_order, price_eur_minor = EXCLUDED.price_eur_minor, original_price_eur_minor = EXCLUDED.original_price_eur_minor, rating_average = EXCLUDED.rating_average, rating_count = EXCLUDED.rating_count"#,
+                p.id,
+                p.category_id,
+                p.sort_order,
+                p.price_eur_minor,
+                p.original_price_eur_minor,
+                p.rating_average,
+                p.rating_count
+            )
+            .execute(&mut *tx),
+        )
+        .await?;
+        for (lang, title, description) in [
+            (Lang::En, &p.title_en, &p.description_en),
+            (Lang::Es, &p.title_es, &p.description_es),
+        ] {
+            bounded(
+                timeout,
+                sqlx::query!(
+                    r#"INSERT INTO product_translations (product_id, lang, title, description) VALUES ($1, $2, $3, $4) ON CONFLICT (product_id, lang) DO UPDATE SET title = EXCLUDED.title, description = EXCLUDED.description"#,
+                    p.id,
+                    lang.code(),
+                    title,
+                    description
+                )
+                .execute(&mut *tx),
+            )
+            .await?;
+        }
+        for (i, image) in p.images.iter().enumerate() {
+            let sort_order = i32::try_from(i).map_err(|_| StoreError::Unavailable)?;
+            bounded(
+                timeout,
+                sqlx::query!(
+                    r#"INSERT INTO product_images (product_id, sort_order, thumbnail_path, detail_path) VALUES ($1, $2, $3, $4) ON CONFLICT (product_id, sort_order) DO UPDATE SET thumbnail_path = EXCLUDED.thumbnail_path, detail_path = EXCLUDED.detail_path"#,
+                    p.id,
+                    sort_order,
+                    image.thumbnail_path,
+                    image.detail_path
+                )
+                .execute(&mut *tx),
+            )
+            .await?;
+        }
+        let kept = i32::try_from(p.images.len()).map_err(|_| StoreError::Unavailable)?;
+        bounded(
+            timeout,
+            sqlx::query!(
+                r#"DELETE FROM product_images WHERE product_id = $1 AND sort_order >= $2"#,
+                p.id,
+                kept
+            )
+            .execute(&mut *tx),
+        )
+        .await?;
+    }
+    bounded(timeout, tx.commit()).await
+}

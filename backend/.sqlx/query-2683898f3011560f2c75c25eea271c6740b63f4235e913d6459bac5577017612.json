@@ -1,0 +1,18 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "INSERT INTO categories (id, parent_id, sort_order, image_thumbnail_path, image_detail_path) VALUES ($1, $2, $3, $4, $5) ON CONFLICT (id) DO UPDATE SET parent_id = EXCLUDED.parent_id, sort_order = EXCLUDED.sort_order, image_thumbnail_path = EXCLUDED.image_thumbnail_path, image_detail_path = EXCLUDED.image_detail_path",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid",
+        "Int4",
+        "Text",
+        "Text"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "2683898f3011560f2c75c25eea271c6740b63f4235e913d6459bac5577017612"
+}
