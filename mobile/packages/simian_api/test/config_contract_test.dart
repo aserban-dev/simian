@@ -3,7 +3,10 @@
 // exactly the AD-15 client family plus the ratelimit.* limit keys.
 import 'dart:convert';
 
+import 'dart:typed_data';
+
 import 'package:built_value/serializer.dart';
+import 'package:dio/dio.dart';
 import 'package:simian_api/simian_api.dart';
 import 'package:test/test.dart';
 
@@ -91,10 +94,63 @@ void main() {
         () => decode<ClientConfig>(json), throwsA(isA<DeserializationError>()));
   });
 
+  test('AC-1 getConfig is a public GET /config that decodes ClientConfig',
+      () async {
+    final adapter = _StubAdapter(200, jsonEncode(fullConfig()));
+    final api = SimianApi(basePathOverride: 'http://api.test')
+      ..dio.httpClientAdapter = adapter
+      // A token is set, but a public operation must not send it.
+      ..setBearerAuth('bearer', 'not-a-real-token');
+    final response = await api.getDefaultApi().getConfig();
+    final request = adapter.requests.single;
+    expect(request.method, 'GET');
+    expect(request.uri.path, '/config');
+    expect(request.headers.keys.map((k) => k.toLowerCase()),
+        isNot(contains('authorization')));
+    expect(response.data, decode<ClientConfig>(fullConfig()));
+  });
+
+  test('AC-1 a /config body with a null flag fails to decode', () {
+    // Through jsonDecode, as a wire body, so the nested map is dynamic.
+    final json = jsonDecode(jsonEncode(fullConfig())) as Map<String, dynamic>;
+    (json['maps'] as Map<String, dynamic>)['enabled'] = null;
+    expect(
+        () => decode<ClientConfig>(json), throwsA(isA<DeserializationError>()));
+  });
+
+  test('AC-1 a /config body without a ratelimit key fails to decode', () {
+    final json = fullConfig();
+    (json['ratelimit'] as Map<String, dynamic>).remove('user_burst');
+    expect(
+        () => decode<ClientConfig>(json), throwsA(isA<DeserializationError>()));
+  });
+
   test('AC-1 a /config body without a nested key fails to decode', () {
     final json = fullConfig();
     (json['auth']['providers'] as Map<String, dynamic>).remove('apple');
     expect(
         () => decode<ClientConfig>(json), throwsA(isA<DeserializationError>()));
   });
+}
+
+/// Answers every request with one canned JSON response and records it;
+/// no network (T-3).
+class _StubAdapter implements HttpClientAdapter {
+  _StubAdapter(this.status, this.body);
+
+  final int status;
+  final String body;
+  final requests = <RequestOptions>[];
+
+  @override
+  Future<ResponseBody> fetch(RequestOptions options,
+      Stream<Uint8List>? requestStream, Future<void>? cancelFuture) async {
+    requests.add(options);
+    return ResponseBody.fromString(body, status, headers: {
+      Headers.contentTypeHeader: [Headers.jsonContentType],
+    });
+  }
+
+  @override
+  void close({bool force = false}) {}
 }
