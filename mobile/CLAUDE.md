@@ -5,9 +5,9 @@ The Flutter app (iOS and Android). Flutter is pinned in `.fvmrc` (3.35.7); packa
 ## Commands
 
 - Get packages: `flutter pub get`
-- Format check: `dart format --set-exit-if-changed .` (C-M1)
-- Analyze: `flutter analyze` (expected: no issues)
-- Test: `flutter test` (in-memory Drift, no network, T-3)
+- Format check: `dart format --output=none --set-exit-if-changed lib test` (C-M1). Do not format `.`: that would rewrite the generated `packages/simian_api/` (C-M3).
+- Analyze: `flutter analyze` (expected: no issues; `analysis_options.yaml` excludes `packages/simian_api/**`)
+- Test: `flutter test` (in-memory Drift, fake Dio adapter and fake image cache manager, no network, T-3)
 - Regenerate code after changing Drift tables: `dart run build_runner build --delete-conflicting-outputs`
 - Regenerate localisations after changing ARB files: `flutter gen-l10n`
 - Build Android: `flutter build apk --debug --flavor dev --dart-define-from-file=config/dev.json`
@@ -19,7 +19,8 @@ Replace `dev` with `staging` or `prod`. The flavor and the config file must name
 ## Known pitfalls
 
 - Always pass `--flavor`. The base iOS `Debug`/`Release`/`Profile` configurations and the `Runner` scheme are unflavored and use the prod bundle id; a build without a flavor has an empty display name and fails at startup.
-- Release builds of every flavor still use the debug signing config, and only the debug and profile Android manifests declare `INTERNET`. Both are deferred to later stories (1-6 and a release story).
+- Release builds of every flavor still use the debug signing config, and only the debug and profile Android manifests declare `INTERNET`, so an Android release build cannot reach the API or the CDN although the Shop tab now loads data (story 1-6). Both are deferred to a release story.
+- `cached_network_image` (story 1-6) adds native plugins that have not yet been through a Gradle or CocoaPods build.
 - Only the `dev` flavor has been built on each platform; `staging` and `prod` builds are not yet verified.
 - No gate or CI runs `flutter analyze` or `flutter test` yet. Run them yourself before you push.
 - The Android adaptive and notification icon XML (story 13-1) has not been through a Gradle or Flutter build yet. `ic_stat_simian` is not yet referenced by `AndroidManifest.xml`; the push-notification story must add the FCM `default_notification_icon` meta-data. The adaptive icon has no monochrome (themed) layer.
@@ -34,7 +35,7 @@ Replace `dev` with `staging` or `prod`. The flavor and the config file must name
 ## Layout rules
 
 - `lib/main.dart` bootstraps (config, `ProviderScope`); `lib/app.dart` is the `MaterialApp.router`.
-- `lib/core/`: `api` (API base URL; wraps the generated client from story 1.3), `config`, `delivery` (see below), `errors` (`AppErrorCode`, AD-12), `l10n` (ARB files and generated `AppLocalizations`), `router` (`go_router`, four-tab `StatefulShellRoute`), `store` (Drift), `ui/adaptive` (bottom bar below 840 dp, rail at 840 dp and above).
+- `lib/core/`: `api` (see below), `config`, `delivery` (see below), `errors` (`AppErrorCode`, AD-12), `l10n` (ARB files and generated `AppLocalizations`), `router` (`go_router`, four-tab `StatefulShellRoute`), `store` (Drift), `ui/adaptive` (bottom bar below 840 dp, rail at 840 dp and above).
 - `lib/core/ui/theme/`: the one theme (story 1.7). `SimianPalette` (a `ThemeExtension`, light and dark) holds the DESIGN.md colour tokens by name; `simian_tokens.dart` holds spacing, radii and shadows; `SimianTheme.light()/dark()` builds `ThemeData` (`ThemeMode.system`, no in-app switch). Change a token in DESIGN.md (`_bmad-output/planning-artifacts/ux-designs/ux-simian-2026-12-05/`) and here together: a test compares them. Every text/background pair is in `SimianPalette.textPairs`, and a test requires WCAG 2.x contrast of at least 4.5:1 in both themes. Text roles set only family and weight (display/title Fredoka, body/label/meta Nunito, `textTheme.price` Nunito 800 tabular); never hard-code a font size. Read colours with `context.palette`.
 - Fonts are bundled from `assets/fonts/<family>/` (static instances; `OFL.txt` and `SOURCE.md` with origin and sha256 beside them), never fetched at runtime (no `google_fonts`). A new TTF must be declared in `pubspec.yaml` and listed in its `SOURCE.md`; a test checks both.
 - `assets/brand/`: `peek.svg` source artwork and `README.md` (OD-1: Peek). `lib/core/ui/brand/simian_logo.dart` draws it with a `CustomPainter` and a localised label.
@@ -45,7 +46,11 @@ Replace `dev` with `staging` or `prod`. The flavor and the config file must name
   - `positionAt(origin, destination, shippedAt, deliveredAt, now)` returns a `GeoPoint` on a straight line, using `elapsedFraction` clamped to [0, 1].
   - `formatDeliveryWindow(outForDeliveryAt, deliveredAt, locale)` formats in the device time zone (`toLocal()`), for example `Tue 8 – Wed 9 Dec`.
   - Always pass `now` in; never call `DateTime.now()` here (T-5). Invalid or out-of-order timestamps throw `ArgumentError` and are never coerced (C-7). Stage labels and copy belong to the feature UI (story 6-2), not here.
+- `lib/core/api/` (story 1-6): `apiBaseUrlProvider`; `simian_client.dart` with `dioProvider` (the one `Dio`; tests override it with a fake adapter), `defaultApiProvider` (the generated `DefaultApi`), `apiLangFor(locale)` (`en`/`es`, else `en`), `cdnUrlProvider` and `cdnImageUrl(base, path)` (`SIMIAN_CDN_BASE_URL` + path), `imageCacheManagerProvider` (disk cache; tests override it) and `CdnImageView`. Show every CDN image through `CdnImageView`: it picks `thumbnail_path` (lists) or `detail_path` (carousel), shows a placeholder and a fallback icon, and uses `alt_text` as its semantic label.
 - Features go in `lib/features/<feature>/{data,domain,ui}`; a feature never imports another feature's `data` or `ui`.
+  - `catalogue` (story 1-6): `CatalogueRepository`; `domain/money.dart` (`formatEurMinor`: money stays `int` minor units until display, `€19.99` in `en`, `19,99 €` in `es`) and `domain/listing_controller.dart` (keyset cursor paging, duplicate ids dropped, `loadMore()` is a no-op while loading or done); `ui/` home grid, subcategory list, infinite listing with skeletons and an end marker, `ProductCard` (one Semantics node) and price/rating widgets (`null` rating shows "No ratings yet").
+  - `product` (story 1-6): `ProductRepository` and `ProductDetailScreen` (`PageView` carousel labelled "n of m"). It imports only `catalogue/domain`, so its price and rating widgets duplicate the catalogue's.
+- Shop routes: `/shop` (home grid), `/shop/category/:id`, `/shop/listing/:id`, `/shop/product/:id`. Browsing needs no sign-in.
 - State is Riverpod; navigation is `go_router` only.
 - Only `lib/core/store` defines Drift tables. Each table belongs to the `catalogue` or `user` scope in `AppDatabase.tableScopes`; `clearScope(StoreScope.user)` leaves the catalogue intact.
 - Every user-facing string comes from `AppLocalizations` (`app_en.arb` is the template, `app_es.arb` Spanish, English fallback). A test fails on a string literal passed to `Text` or a user-facing named parameter.
@@ -58,6 +63,6 @@ Replace `dev` with `staging` or `prod`. The flavor and the config file must name
 - `.openapi-generator-ignore` keeps `tool/` and `test/contract_round_trip_test.dart` from being overwritten.
 - Test: `dart test` (from `mobile/packages/simian_api/`). It covers nullable and enum round-trips and maps an unknown `ProblemCode` to the unknown-default case instead of throwing (AD-12).
 - Image schema is `CdnImage` (not `Image`, which would clash with Flutter's widget).
-- The app does not depend on the package yet; story 1-6 wires it into `lib/core/api`.
+- The app depends on it by path (`pubspec.yaml`) and uses it only through `lib/core/api/simian_client.dart` (story 1-6).
 - Pitfall: no gate or CI runs `generate.sh` or `dart test` here, so nothing checks that the committed client matches the YAML. Re-run both yourself after a contract change. `dart analyze` reports 2 warnings in generated code (an unused import); leave them.
 - Tests are named with the acceptance criterion ids they cover.
