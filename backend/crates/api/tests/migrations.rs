@@ -98,3 +98,24 @@ async fn ac3_concurrent_migrations_apply_each_version_once(
     a.close().await;
     b.close().await;
 }
+
+/// Needs PostgreSQL in `DATABASE_URL` (C-B1). The startup path (`prepare`, as run by
+/// `main`) applies every pending migration to a fresh database before serving.
+#[sqlx::test(migrations = false)]
+async fn ac3_startup_applies_pending_migrations(_opts: PgPoolOptions, connect: PgConnectOptions) {
+    use sqlx::ConnectOptions;
+    let url = connect.to_url_lossy().to_string();
+    let config = simian_api::config::Config::from_lookup(|key| {
+        (key == "SIMIAN_DATABASE_URL").then(|| url.clone())
+    })
+    .expect("config");
+    let state = simian_api::prepare(&config).await.expect("startup");
+    let applied: Vec<i64> =
+        sqlx::query_scalar("SELECT version FROM _sqlx_migrations WHERE success ORDER BY version")
+            .fetch_all(&state.pool)
+            .await
+            .expect("read _sqlx_migrations");
+    let expected: Vec<i64> = simian_store::MIGRATOR.iter().map(|m| m.version).collect();
+    assert_eq!(applied, expected);
+    state.pool.close().await;
+}
