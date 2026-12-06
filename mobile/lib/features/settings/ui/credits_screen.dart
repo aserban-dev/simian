@@ -25,6 +25,7 @@ class _CreditsScreenState extends ConsumerState<CreditsScreen> {
   Object? _error;
   bool _loading = true;
   bool _loaded = false;
+  bool _inFlight = false;
 
   @override
   void initState() {
@@ -33,6 +34,10 @@ class _CreditsScreenState extends ConsumerState<CreditsScreen> {
   }
 
   Future<void> _load(String? cursor) async {
+    // A second tap on Retry or Load more before the rebuild must not fetch
+    // the same page again and append it twice.
+    if (_inFlight) return;
+    _inFlight = true;
     setState(() {
       _loading = true;
       _error = null;
@@ -59,6 +64,8 @@ class _CreditsScreenState extends ConsumerState<CreditsScreen> {
         _error = e;
         _loading = false;
       });
+    } finally {
+      _inFlight = false;
     }
   }
 

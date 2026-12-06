@@ -1,3 +1,6 @@
+import 'dart:convert';
+import 'dart:io';
+
 import 'package:dio/dio.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:simian/features/settings/ui/credits_screen.dart';
@@ -157,5 +160,113 @@ void main() {
     await tester.tap(find.text('support@simian.example'));
     await tester.pump();
     expect(launched, [Uri.parse('mailto:support@simian.example')]);
+  });
+
+  testWidgets('AC-1 a failed next page keeps items and retries the cursor', (
+    tester,
+  ) async {
+    var failNext = true;
+    final (adapter, _) = await pump(
+      tester,
+      handler: (r) =>
+          r.path == '/credits' &&
+              r.queryParameters['cursor'] == 'n2' &&
+              failNext
+          ? (status: 503, body: {'code': 'unavailable'})
+          : creditsHandler(r),
+    );
+    await tester.tap(find.text('Photo credits'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Load more'));
+    await tester.pumpAndSettle();
+    expect(find.text('Ada'), findsOneWidget);
+    expect(find.text('Load more'), findsNothing);
+    await tester.scrollUntilVisible(find.text('Retry'), 100);
+    failNext = false;
+    await tester.tap(find.text('Retry'));
+    await tester.pumpAndSettle();
+    expect(adapter.requests.last.queryParameters['cursor'], 'n2');
+    expect(find.text('Bo'), findsOneWidget);
+    expect(find.text('Ada'), findsOneWidget);
+  });
+
+  testWidgets('AC-1 a non-http source link is never launched', (tester) async {
+    final (_, launched) = await pump(
+      tester,
+      handler: (r) => r.path == '/credits'
+          ? (
+              status: 200,
+              body: {
+                'sources': [
+                  {'source': 'Wikimedia Commons', 'license': 'CC BY 4.0'},
+                ],
+                'items': [
+                  {
+                    ...creditItem('1', creator: 'Eve'),
+                    'source_url': 'javascript:alert(1)',
+                  },
+                ],
+                'next_cursor': null,
+              },
+            )
+          : defaultHandler(r),
+    );
+    await tester.tap(find.text('Photo credits'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Eve'));
+    await tester.pump();
+    expect(launched, isEmpty);
+    expect(find.text("Couldn't open the link"), findsOneWidget);
+  });
+
+  testWidgets('C-M4 tappable rows carry screen-reader labels and hints', (
+    tester,
+  ) async {
+    final handle = tester.ensureSemantics();
+    await pump(tester);
+    expect(
+      tester.getSemantics(find.bySemanticsLabel('Privacy policy')),
+      matchesSemantics(
+        label: 'Privacy policy',
+        hint: 'Opens in your browser',
+        isButton: true,
+        hasTapAction: true,
+      ),
+    );
+    await tester.tap(find.text('Photo credits'));
+    await tester.pumpAndSettle();
+    expect(
+      tester.getSemantics(
+        find.bySemanticsLabel('Ada, Wikimedia Commons, licence CC BY 4.0'),
+      ),
+      matchesSemantics(
+        label: 'Ada, Wikimedia Commons, licence CC BY 4.0',
+        hint: 'Opens in your browser',
+        isButton: true,
+        hasTapAction: true,
+      ),
+    );
+    handle.dispose();
+  });
+
+  test('AC-2 links match the store listings', () {
+    for (final lang in ['en', 'es']) {
+      final listing = File('../store/listings/$lang.json').readAsStringSync();
+      final values = <String, Object?>{};
+      void collect(Object? node) {
+        if (node is Map) {
+          node.forEach((k, v) {
+            values[k as String] = v;
+            collect(v);
+          });
+        } else if (node is List) {
+          node.forEach(collect);
+        }
+      }
+
+      collect(jsonDecode(listing));
+      expect(values['privacy_policy_url'], privacyPolicyUrl.toString());
+      expect(values['support_email'], supportEmail);
+    }
   });
 }
