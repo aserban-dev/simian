@@ -3,7 +3,7 @@ import 'package:simian_api/simian_api.dart';
 
 import '../../../core/api/simian_client.dart';
 import '../../../core/l10n/app_localizations.dart';
-import '../../../core/ui/theme/simian_theme.dart';
+import '../../../core/ui/states/skeleton.dart';
 import '../../../core/ui/theme/simian_tokens.dart';
 import 'price_rating.dart';
 
@@ -88,41 +88,32 @@ class ProductCard extends StatelessWidget {
   }
 }
 
-/// A grey stand-in for a card while its page loads.
+/// A shimmering stand-in for a card while its page loads (FR-12.AC-3).
 class ProductCardSkeleton extends StatelessWidget {
   const ProductCardSkeleton({super.key});
 
   @override
-  Widget build(BuildContext context) {
-    final bar = BoxDecoration(
-      color: context.palette.surfaceSunken,
-      borderRadius: BorderRadius.circular(SimianRadii.sm),
-    );
-    return ExcludeSemantics(
-      child: _CardFrame(
-        children: [
-          AspectRatio(
-            aspectRatio: 1,
-            child: ColoredBox(color: context.palette.surfaceSunken),
+  Widget build(BuildContext context) => const ExcludeSemantics(
+    child: _CardFrame(
+      children: [
+        AspectRatio(aspectRatio: 1, child: SkeletonBlock(radius: 0)),
+        Padding(
+          padding: EdgeInsets.all(SimianSpacing.s2),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              SkeletonBlock(height: 14),
+              SizedBox(height: SimianSpacing.s2),
+              FractionallySizedBox(
+                widthFactor: 0.5,
+                child: SkeletonBlock(height: 14),
+              ),
+            ],
           ),
-          Padding(
-            padding: const EdgeInsets.all(SimianSpacing.s2),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Container(height: 14, decoration: bar),
-                const SizedBox(height: SimianSpacing.s2),
-                FractionallySizedBox(
-                  widthFactor: 0.5,
-                  child: Container(height: 14, decoration: bar),
-                ),
-              ],
-            ),
-          ),
-        ],
-      ),
-    );
-  }
+        ),
+      ],
+    ),
+  );
 }
 
 class _CardFrame extends StatelessWidget {

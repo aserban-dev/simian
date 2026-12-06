@@ -5,7 +5,7 @@ import 'package:go_router/go_router.dart';
 import '../../../core/api/simian_client.dart';
 import '../../../core/l10n/app_localizations.dart';
 import '../../../core/ui/adaptive/breakpoints.dart';
-import '../../../core/ui/load_error_view.dart';
+import '../../../core/ui/states/error_panel.dart';
 import '../../../core/ui/theme/simian_theme.dart';
 import '../../../core/ui/theme/simian_tokens.dart';
 import '../data/catalogue_repository.dart';
@@ -174,10 +174,13 @@ class _ProductRows extends StatelessWidget {
                   ),
                 ),
               ),
-              if (state.error != null)
+              if (state.error case final error?)
                 SliverToBoxAdapter(
                   child: Center(
-                    child: LoadErrorView(onRetry: controller.loadMore),
+                    child: ErrorPanel(
+                      error: error,
+                      onRetry: controller.loadMore,
+                    ),
                   ),
                 ),
               if (state.isDone)

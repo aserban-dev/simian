@@ -1,6 +1,7 @@
 /// Error codes the app maps to localised copy (AD-12): the contract's problem
-/// `code` values, the transport failures `offline` and `unreachable`, and
-/// `unknown` for any code the app does not know.
+/// `code` values, the transport failures `offline` and `unreachable`, the
+/// client-side `storePurchaseFailed`, and `unknown` for any code the app does
+/// not know.
 enum AppErrorCode {
   unauthenticated('unauthenticated'),
   notFound('not_found'),
@@ -14,6 +15,7 @@ enum AppErrorCode {
   internal('internal'),
   offline(null),
   unreachable(null),
+  storePurchaseFailed(null),
   unknown(null);
 
   const AppErrorCode(this.problemCode);

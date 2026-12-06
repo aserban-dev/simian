@@ -5,7 +5,7 @@ import 'package:simian_api/simian_api.dart';
 import '../../../core/api/simian_client.dart';
 import '../../../core/l10n/app_localizations.dart';
 import '../../../core/ui/adaptive/adaptive_widgets.dart';
-import '../../../core/ui/load_error_view.dart';
+import '../../../core/ui/states/error_panel.dart';
 import '../../../core/ui/theme/simian_theme.dart';
 import '../../../core/ui/theme/simian_tokens.dart';
 import '../../catalogue/domain/money.dart';
@@ -47,8 +47,9 @@ class ProductDetailView extends ConsumerWidget {
     final detail = ref.watch(productDetailProvider(key));
     return detail.when(
       loading: () => const Center(child: AdaptiveProgressIndicator()),
-      error: (_, _) => Center(
-        child: LoadErrorView(
+      error: (e, _) => Center(
+        child: ErrorPanel(
+          error: e,
           onRetry: () => ref.invalidate(productDetailProvider(key)),
         ),
       ),

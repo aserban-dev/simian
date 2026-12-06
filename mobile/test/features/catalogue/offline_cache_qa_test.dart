@@ -88,11 +88,11 @@ void main() {
     await pumpBrowseApp(tester, adapter: adapter);
     expect(find.byKey(_bannerKey), findsNothing);
     expect(
-      find.text('Something went wrong. Check your connection and try again.'),
+      find.text('Something went wrong on our side. Try again in a moment.'),
       findsOneWidget,
     );
     expect(
-      find.text('This needs a connection. Check your signal and try again.'),
+      find.text("You're offline. Check your connection and try again."),
       findsNothing,
     );
   });
@@ -110,7 +110,7 @@ void main() {
     );
     expect(
       find.text(
-        'Esto necesita conexión. Comprueba tu señal e inténtalo de nuevo.',
+        'No tienes conexión. Comprueba tu conexión e inténtalo de nuevo.',
       ),
       findsOneWidget,
     );

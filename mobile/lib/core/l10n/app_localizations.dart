@@ -134,29 +134,203 @@ abstract class AppLocalizations {
   /// **'Simian logo'**
   String get logoLabel;
 
-  /// Shown when catalogue data could not be loaded.
-  ///
-  /// In en, this message translates to:
-  /// **'Something went wrong. Check your connection and try again.'**
-  String get loadErrorMessage;
-
   /// Persistent strip shown while the backend cannot be reached (FR-41).
   ///
   /// In en, this message translates to:
   /// **'You\'re offline. Showing what we saved earlier.'**
   String get offlineBanner;
 
-  /// Shown instead of the load error when offline and nothing is cached.
-  ///
-  /// In en, this message translates to:
-  /// **'This needs a connection. Check your signal and try again.'**
-  String get offlineNeedsConnection;
-
   /// Button that repeats a failed request.
   ///
   /// In en, this message translates to:
   /// **'Retry'**
   String get retry;
+
+  /// No internet connection on the device.
+  ///
+  /// In en, this message translates to:
+  /// **'You\'re offline. Check your connection and try again.'**
+  String get errorOffline;
+
+  /// The Simian server did not answer (timeout or down).
+  ///
+  /// In en, this message translates to:
+  /// **'Can\'t reach Simian right now. Try again in a moment.'**
+  String get errorUnreachable;
+
+  /// The server answered with an internal or unavailable error.
+  ///
+  /// In en, this message translates to:
+  /// **'Something went wrong on our side. Try again in a moment.'**
+  String get errorBackend;
+
+  /// The App Store or Google Play purchase failed.
+  ///
+  /// In en, this message translates to:
+  /// **'The store couldn\'t complete the purchase. Nothing was charged. Try again.'**
+  String get errorStorePurchaseFailed;
+
+  /// The session is no longer valid.
+  ///
+  /// In en, this message translates to:
+  /// **'You\'ve been signed out. Sign in again to continue.'**
+  String get errorUnauthenticated;
+
+  /// The requested item does not exist.
+  ///
+  /// In en, this message translates to:
+  /// **'We couldn\'t find that. It may have been removed. Try again or go back to the shop.'**
+  String get errorNotFound;
+
+  /// The server rejected the submitted details.
+  ///
+  /// In en, this message translates to:
+  /// **'Some details don\'t look right. Check them and try again.'**
+  String get errorValidationFailed;
+
+  /// Prices changed before the order was placed.
+  ///
+  /// In en, this message translates to:
+  /// **'Some prices changed since you added them. Check the new total and place your order again.'**
+  String get errorPriceChanged;
+
+  /// The pretend payment card was declined.
+  ///
+  /// In en, this message translates to:
+  /// **'That play card was declined. Pick another play card.'**
+  String get errorCardDeclined;
+
+  /// The delivery address could not be located.
+  ///
+  /// In en, this message translates to:
+  /// **'We couldn\'t find that address. Check it and try again.'**
+  String get errorGeocodeNoMatch;
+
+  /// Too many requests in a short time.
+  ///
+  /// In en, this message translates to:
+  /// **'Whoa, that was fast! Give it a second and try again.'**
+  String get errorRateLimited;
+
+  /// The app or device integrity check failed.
+  ///
+  /// In en, this message translates to:
+  /// **'This device couldn\'t be verified. Update the app and try again.'**
+  String get errorIntegrityRequired;
+
+  /// Any error the app does not recognise.
+  ///
+  /// In en, this message translates to:
+  /// **'Something went wrong. Try again.'**
+  String get errorGeneric;
+
+  /// Screen reader label of the icon on an error panel.
+  ///
+  /// In en, this message translates to:
+  /// **'Error'**
+  String get errorIconLabel;
+
+  /// Button on an error panel that opens the Shop home screen.
+  ///
+  /// In en, this message translates to:
+  /// **'Go to Home'**
+  String get goHome;
+
+  /// Empty state of the basket for a guest.
+  ///
+  /// In en, this message translates to:
+  /// **'Make an account to start filling a basket'**
+  String get emptyGuestBasketMessage;
+
+  /// Empty state of an empty basket.
+  ///
+  /// In en, this message translates to:
+  /// **'Your basket\'s feeling lonely'**
+  String get emptyBasketMessage;
+
+  /// Empty state of the orders tab for a guest.
+  ///
+  /// In en, this message translates to:
+  /// **'Your pretend parcels will show up here'**
+  String get emptyGuestOrdersMessage;
+
+  /// Empty state when the user has no orders.
+  ///
+  /// In en, this message translates to:
+  /// **'No orders yet'**
+  String get emptyOrdersMessage;
+
+  /// Empty state of an empty wishlist.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing saved yet'**
+  String get emptyWishlistMessage;
+
+  /// Empty state when a search has no results.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing matched that search'**
+  String get emptySearchMessage;
+
+  /// Empty state when the user has no addresses.
+  ///
+  /// In en, this message translates to:
+  /// **'Add a delivery address'**
+  String get emptyAddressesMessage;
+
+  /// Empty-state button that starts account creation.
+  ///
+  /// In en, this message translates to:
+  /// **'Create an account'**
+  String get actionCreateAccount;
+
+  /// Empty-state button that opens the shop.
+  ///
+  /// In en, this message translates to:
+  /// **'Browse products'**
+  String get actionBrowseProducts;
+
+  /// Empty-state button that opens the shop.
+  ///
+  /// In en, this message translates to:
+  /// **'Start shopping'**
+  String get actionStartShopping;
+
+  /// Empty-state button that clears the search filters.
+  ///
+  /// In en, this message translates to:
+  /// **'Clear filters'**
+  String get actionClearFilters;
+
+  /// Empty-state button that opens the address form.
+  ///
+  /// In en, this message translates to:
+  /// **'Add address'**
+  String get actionAddAddress;
+
+  /// Screen reader label of the mascot holding a basket.
+  ///
+  /// In en, this message translates to:
+  /// **'Simian monkey holding an empty basket'**
+  String get mascotBasketLabel;
+
+  /// Screen reader label of the mascot in a parcel.
+  ///
+  /// In en, this message translates to:
+  /// **'Simian monkey waving from a parcel'**
+  String get mascotParcelLabel;
+
+  /// Screen reader label of the mascot with binoculars.
+  ///
+  /// In en, this message translates to:
+  /// **'Simian monkey looking through binoculars'**
+  String get mascotBinocularsLabel;
+
+  /// Screen reader label of the mascot with a map pin.
+  ///
+  /// In en, this message translates to:
+  /// **'Simian monkey holding a map pin'**
+  String get mascotMapPinLabel;
 
   /// Marker at the end of a product listing when no more pages exist.
   ///
