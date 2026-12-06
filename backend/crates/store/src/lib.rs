@@ -1,16 +1,15 @@
 //! PostgreSQL adapters (sqlx). Each table has exactly one owning module here.
 
+use std::future::Future;
 use std::time::Duration;
 
 use sqlx::migrate::{MigrateError, Migrator};
 use sqlx::postgres::PgPoolOptions;
 
+pub mod catalogue;
 pub mod jobs;
 
 pub use sqlx::PgPool;
-
-// Declared per AD-1 so the dependency direction is fixed before code uses it.
-use simian_domain as _;
 
 /// Forward-only migrations from `backend/migrations/`, embedded at build time.
 /// `locking` stays at its default (`true`), so `run` holds `pg_advisory_lock`.
@@ -34,6 +33,18 @@ impl StoreError {
             StoreError::Timeout => "db_timeout",
             StoreError::Unavailable => "db_unavailable",
         }
+    }
+}
+
+/// Runs one DB call bounded by `timeout` (C-8) and maps its error to a [`StoreError`].
+pub(crate) async fn bounded<T>(
+    timeout: Duration,
+    call: impl Future<Output = Result<T, sqlx::Error>>,
+) -> Result<T, StoreError> {
+    match tokio::time::timeout(timeout, call).await {
+        Ok(Ok(v)) => Ok(v),
+        Ok(Err(sqlx::Error::PoolTimedOut)) | Err(_) => Err(StoreError::Timeout),
+        Ok(Err(_)) => Err(StoreError::Unavailable),
     }
 }
 

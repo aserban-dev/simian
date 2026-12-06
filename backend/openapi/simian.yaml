@@ -33,7 +33,6 @@ paths:
       operationId: listCategories
       summary: Categories with their subcategories
       security: []
-      x-simian-pending: 1-4-catalogue-api
       parameters:
         - $ref: '#/components/parameters/Lang'
       responses:
@@ -56,7 +55,6 @@ paths:
       operationId: listProducts
       summary: One page of products of a category
       security: []
-      x-simian-pending: 1-4-catalogue-api
       parameters:
         - name: category
           in: query
@@ -94,7 +92,6 @@ paths:
       operationId: getProduct
       summary: One product with its full detail
       security: []
-      x-simian-pending: 1-4-catalogue-api
       parameters:
         - name: id
           in: path

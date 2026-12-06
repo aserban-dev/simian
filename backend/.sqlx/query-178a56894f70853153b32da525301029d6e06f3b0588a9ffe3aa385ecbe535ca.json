@@ -1,0 +1,59 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT p.id AS \"id!\", COALESCE(t.title, e.title) AS \"title!\", COALESCE(t.description, e.description) AS \"description!\", p.price_eur_minor AS \"price_eur_minor!\", p.original_price_eur_minor AS \"original_price_eur_minor?\", p.rating_average AS \"rating_average?\", p.rating_count AS \"rating_count!\" FROM products p JOIN product_translations e ON e.product_id = p.id AND e.lang = 'en' LEFT JOIN product_translations t ON t.product_id = p.id AND t.lang = $2 WHERE p.id = $1",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id!",
+        "type_info": "Uuid"
+      },
+      {
+        "ordinal": 1,
+        "name": "title!",
+        "type_info": "Text"
+      },
+      {
+        "ordinal": 2,
+        "name": "description!",
+        "type_info": "Text"
+      },
+      {
+        "ordinal": 3,
+        "name": "price_eur_minor!",
+        "type_info": "Int8"
+      },
+      {
+        "ordinal": 4,
+        "name": "original_price_eur_minor?",
+        "type_info": "Int8"
+      },
+      {
+        "ordinal": 5,
+        "name": "rating_average?",
+        "type_info": "Float8"
+      },
+      {
+        "ordinal": 6,
+        "name": "rating_count!",
+        "type_info": "Int4"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Text"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      false,
+      false,
+      true,
+      true,
+      false
+    ]
+  },
+  "hash": "178a56894f70853153b32da525301029d6e06f3b0588a9ffe3aa385ecbe535ca"
+}

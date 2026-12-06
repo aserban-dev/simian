@@ -2,13 +2,12 @@
 //! seconds and applied with `now() + make_interval(...)`, so no time crate is needed.
 //! Every call has its own timeout (C-8).
 
-use std::future::Future;
 use std::time::Duration;
 
 use sqlx::PgPool;
 use uuid::Uuid;
 
-use crate::StoreError;
+use crate::{StoreError, bounded};
 
 /// A job row claimed by the runner (`state = 'sending'`).
 #[derive(Debug, Clone, PartialEq)]
@@ -26,17 +25,6 @@ pub struct StuckJob {
     pub id: i64,
     pub kind: String,
     pub attempts: i32,
-}
-
-async fn bounded<T>(
-    timeout: Duration,
-    call: impl Future<Output = Result<T, sqlx::Error>>,
-) -> Result<T, StoreError> {
-    match tokio::time::timeout(timeout, call).await {
-        Ok(Ok(v)) => Ok(v),
-        Ok(Err(sqlx::Error::PoolTimedOut)) | Err(_) => Err(StoreError::Timeout),
-        Ok(Err(_)) => Err(StoreError::Unavailable),
-    }
 }
 
 /// Adds a pending job due in `delay_secs`; returns its id.

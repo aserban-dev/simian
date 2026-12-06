@@ -1,0 +1,28 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT thumbnail_path AS \"thumbnail_path!\", detail_path AS \"detail_path!\" FROM product_images WHERE product_id = $1 ORDER BY sort_order",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "thumbnail_path!",
+        "type_info": "Text"
+      },
+      {
+        "ordinal": 1,
+        "name": "detail_path!",
+        "type_info": "Text"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      false,
+      false
+    ]
+  },
+  "hash": "2302f5f3988436d22d150de46bb6bed9bb5e75ad31dbcc5805f90bf9f2a430c9"
+}
