@@ -1,0 +1,90 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT product_id AS \"product_id!\", sort_order AS \"sort_order!\", source AS \"source!\", license AS \"license!\", creator_name AS \"creator_name?\", source_url AS \"source_url!\" FROM product_images WHERE source IS NOT NULL AND ($1::uuid IS NULL OR (product_id, sort_order) > ($1::uuid, $2::int4)) ORDER BY product_id, sort_order LIMIT $3",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "product_id!",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "product_images",
+            "name": "product_id"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "sort_order!",
+        "type_info": "Int4",
+        "origin": {
+          "Table": {
+            "table": "product_images",
+            "name": "sort_order"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "source!",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "product_images",
+            "name": "source"
+          }
+        }
+      },
+      {
+        "ordinal": 3,
+        "name": "license!",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "product_images",
+            "name": "license"
+          }
+        }
+      },
+      {
+        "ordinal": 4,
+        "name": "creator_name?",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "product_images",
+            "name": "creator_name"
+          }
+        }
+      },
+      {
+        "ordinal": 5,
+        "name": "source_url!",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "product_images",
+            "name": "source_url"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Int4",
+        "Int8"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      true,
+      true,
+      true,
+      true
+    ]
+  },
+  "hash": "1ccab5f114639e7c5882f43537c1b2dc4a8999db1747ffc2d43ab10a4ea5202c"
+}

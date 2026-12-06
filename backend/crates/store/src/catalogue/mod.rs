@@ -186,6 +186,81 @@ pub async fn product_images(
         .collect())
 }
 
+/// One distinct (source, licence) pair of the attributed images (story 10-2).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct CreditSourceRow {
+    pub source: String,
+    pub license: String,
+}
+
+/// One attributed `product_images` row; `creator_name` is `None` when unknown (C-7).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct CreditRow {
+    pub product_id: Uuid,
+    pub sort_order: i32,
+    pub source: String,
+    pub license: String,
+    pub creator_name: Option<String>,
+    pub source_url: String,
+}
+
+/// Every distinct (source, licence) pair of attributed images, ordered by source then
+/// licence. Rows without attribution are left out.
+pub async fn list_credit_sources(
+    pool: &PgPool,
+    timeout: Duration,
+) -> Result<Vec<CreditSourceRow>, StoreError> {
+    let rows = bounded(
+        timeout,
+        sqlx::query!(
+            r#"SELECT DISTINCT source AS "source!", license AS "license!" FROM product_images WHERE source IS NOT NULL ORDER BY 1, 2"#
+        )
+        .fetch_all(pool),
+    )
+    .await?;
+    Ok(rows
+        .into_iter()
+        .map(|r| CreditSourceRow {
+            source: r.source,
+            license: r.license,
+        })
+        .collect())
+}
+
+/// Up to `limit` attributed images ordered by (`product_id`, `sort_order`) and strictly
+/// after `after` (keyset, never offset). One row per product image, so an image reused
+/// by several products appears once per product.
+pub async fn list_credits(
+    pool: &PgPool,
+    timeout: Duration,
+    after: Option<(Uuid, i32)>,
+    limit: i64,
+) -> Result<Vec<CreditRow>, StoreError> {
+    let (after_id, after_sort) = after.unzip();
+    let rows = bounded(
+        timeout,
+        sqlx::query!(
+            r#"SELECT product_id AS "product_id!", sort_order AS "sort_order!", source AS "source!", license AS "license!", creator_name AS "creator_name?", source_url AS "source_url!" FROM product_images WHERE source IS NOT NULL AND ($1::uuid IS NULL OR (product_id, sort_order) > ($1::uuid, $2::int4)) ORDER BY product_id, sort_order LIMIT $3"#,
+            after_id,
+            after_sort,
+            limit
+        )
+        .fetch_all(pool),
+    )
+    .await?;
+    Ok(rows
+        .into_iter()
+        .map(|r| CreditRow {
+            product_id: r.product_id,
+            sort_order: r.sort_order,
+            source: r.source,
+            license: r.license,
+            creator_name: r.creator_name,
+            source_url: r.source_url,
+        })
+        .collect())
+}
+
 /// One category to seed; `parent_id` is `None` for a top-level category.
 /// Ids are derived by the caller (`simian-seed`), so a re-run updates the same rows.
 #[derive(Debug, Clone, PartialEq, Eq)]

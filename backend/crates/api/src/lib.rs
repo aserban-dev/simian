@@ -2,6 +2,7 @@
 
 pub mod catalogue;
 pub mod config;
+pub mod credits;
 pub mod jobs;
 pub mod telemetry;
 
@@ -70,6 +71,11 @@ pub const ROUTES: &[Route] = &[
         method: "GET",
         path: "/products/{id}",
         handler: || get(catalogue::get_product),
+    },
+    Route {
+        method: "GET",
+        path: "/credits",
+        handler: || get(credits::list_credits),
     },
 ];
 
