@@ -101,6 +101,19 @@ void main() {
     ));
   });
 
+  test('AC-4 a rate below 1 ppm is rejected, not used', () {
+    for (final rate in [0, -1, -1100000]) {
+      expect(() => convertUnitAt(199, rate), throwsArgumentError);
+      expect(() => convertLineAt(199, 2, rate), throwsArgumentError);
+      expect(
+        () => convertTotalAt([(eurMinor: 199, quantity: 1)], rate),
+        throwsArgumentError,
+      );
+      expect(() => filterBoundsToEurAt(0, 100, rate), throwsArgumentError);
+    }
+    expect(convertUnitAt(1000000, 1), 1);
+  });
+
   test('AC-3 the service takes any RateSource', () {
     const live = CurrencyService(_LiveRates());
     expect(live.convertUnit(100, DisplayCurrency.usd), 200);

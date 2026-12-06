@@ -106,8 +106,10 @@ class CurrencyService {
   ) => filterBoundsToEurAt(minMinor, maxMinor, source.rate(from).ratePpm);
 }
 
-/// [CurrencyService.convertUnit] for an explicit `ratePpm`.
+/// [CurrencyService.convertUnit] for an explicit `ratePpm`; throws
+/// [ArgumentError] when `ratePpm` is below the contract's minimum of 1 (C-7).
 int convertUnitAt(int eurMinor, int ratePpm) {
+  if (ratePpm < 1) throw ArgumentError.value(ratePpm, 'ratePpm');
   final n = eurMinor * ratePpm;
   final q = n ~/ _ppm;
   final r = n.remainder(_ppm);

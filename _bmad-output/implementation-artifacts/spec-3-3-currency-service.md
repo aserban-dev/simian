@@ -155,3 +155,10 @@ Status: done
 
 - The only red check was `api-client`: `tool/generate.sh` got HTTP 429 from the Maven Central jar download (transient rate limit, before any generation). No code change was needed.
 - Re-ran the failed jobs of CI run 47664902847 on head `6361c3b7bcb167ba4791e4b0bfcde2e8a447c111`; attempt 2 completed `success` and every PR #75 check (`ci`, `api-client`, `backend`, `mobile`, `orchestrator`, `secret-scan`, `terraform`, `vulnerability-scan`) passes.
+
+### Round 4 (review_verdicts)
+
+- Round 3 failed only because the `code_review` step left no valid verdict (AD-10, AD-18); Filofteia (Code Reviewer)'s code lens and Veronel (Security & Compliance) both passed, with minor findings only.
+- Fixed CL-2 (C-7): `convert_unit` now returns `None` for `rate_ppm < 1` (so `convert_line` and `convert_total` do too), and Dart `convertUnitAt` throws `ArgumentError`, matching `filter_bounds_to_eur` and the contract minimum. Tests `ac4_rate_below_one_ppm_is_rejected` (Rust) and `AC-4 a rate below 1 ppm is rejected, not used` (Dart).
+- CL-1 (Dart overflow wraps), CL-3 (`RateSource` in `AppState`) and CL-5 (line-based lints) stay deferred as already recorded. CL-4 is for Aglaia (Knowledge Keeper) after the merge: drop `GET /currencies` from the pending list in `backend/CLAUDE.md` and add `domain::currency` / `rate_use_lint` and `mobile/lib/core/currency` notes.
+- Verified: `cargo fmt --all --check`, `cargo clippy -p simian-domain --all-targets -D warnings`, `cargo test -p simian-domain` (currency unit, `currency_qa`, `rate_use_lint`); `dart format`, `flutter analyze` (no issues), `flutter test test/core/currency` (21 passed).

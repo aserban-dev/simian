@@ -73,8 +73,12 @@ impl RateSource for FixedRates {
 }
 
 /// Converts one unit price: `round_half_away_from_zero(eur_minor * rate_ppm / 1e6)`.
-/// No charm ending is re-applied (FR-30.AC-5). `None` when the result overflows `i64`.
+/// No charm ending is re-applied (FR-30.AC-5). `None` when `rate_ppm` < 1 (the
+/// contract's minimum, C-7) or the result overflows `i64`.
 pub fn convert_unit(eur_minor: i64, rate_ppm: i64) -> Option<i64> {
+    if rate_ppm < 1 {
+        return None;
+    }
     let n = i128::from(eur_minor) * i128::from(rate_ppm);
     let (q, r) = (n / PPM, n % PPM);
     let rounded = if r.abs() * 2 >= PPM {
@@ -218,5 +222,16 @@ mod tests {
         assert_eq!(convert_total(&[(i64::MAX, 1), (1, 1)], 1_000_000), None);
         assert_eq!(filter_bounds_to_eur(0, i64::MAX, 500_000), None);
         assert_eq!(filter_bounds_to_eur(0, 1, 0), None);
+    }
+
+    #[test]
+    fn ac4_rate_below_one_ppm_is_rejected() {
+        for rate in [0, -1, -1_100_000] {
+            assert_eq!(convert_unit(199, rate), None);
+            assert_eq!(convert_line(199, 2, rate), None);
+            assert_eq!(convert_total(&[(199, 1)], rate), None);
+            assert_eq!(filter_bounds_to_eur(0, 100, rate), None);
+        }
+        assert_eq!(convert_unit(1_000_000, 1), Some(1));
     }
 }
