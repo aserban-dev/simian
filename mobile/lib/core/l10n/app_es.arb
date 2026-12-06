@@ -58,6 +58,7 @@
   "creditsSourcesHeading": "Fuentes de las imágenes",
   "creditsPhotosHeading": "Fotos",
   "creditsSourceLicense": "Licencia: {license}",
+  "creditsProvenance": "{source} · {license}",
   "creditsUnknownCreator": "Autor desconocido",
   "creditsItemLabel": "{creator}, {source}, licencia {license}",
   "creditsLoadMore": "Cargar más",

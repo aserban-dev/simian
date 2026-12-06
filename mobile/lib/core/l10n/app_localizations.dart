@@ -446,6 +446,12 @@ abstract class AppLocalizations {
   /// **'Licence: {license}'**
   String creditsSourceLicense(String license);
 
+  /// No description provided for @creditsProvenance.
+  ///
+  /// In en, this message translates to:
+  /// **'{source} · {license}'**
+  String creditsProvenance(String source, String license);
+
   /// No description provided for @creditsUnknownCreator.
   ///
   /// In en, this message translates to:

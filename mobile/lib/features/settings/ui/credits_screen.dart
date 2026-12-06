@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:simian_api/simian_api.dart';
 
 import '../../../core/l10n/app_localizations.dart';
+import '../../../core/ui/adaptive/adaptive_widgets.dart';
 import '../../../core/ui/states/error_panel.dart';
 import '../../../core/ui/states/skeleton.dart';
 import '../../../core/ui/theme/simian_tokens.dart';
@@ -112,7 +113,9 @@ class _CreditsScreenState extends ConsumerState<CreditsScreen> {
               padding: const EdgeInsets.symmetric(vertical: SimianSpacing.s3),
               child: Center(
                 child: _loading
-                    ? const CircularProgressIndicator()
+                    ? AdaptiveProgressIndicator(
+                        semanticsLabel: l10n.creditsLoading,
+                      )
                     : OutlinedButton(
                         onPressed: () => _load(_next),
                         child: Text(l10n.creditsLoadMore),
@@ -139,20 +142,25 @@ class _ItemTile extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
-    final creator = item.creatorName ?? l10n.creditsUnknownCreator;
-    final provenance = '${item.source_} · ${item.license}';
-    void open() => openExternalLink(context, ref, webLink(item.sourceUrl));
+    final name = item.creatorName?.trim() ?? '';
+    final creator = name.isEmpty ? l10n.creditsUnknownCreator : name;
+    final link = webLink(item.sourceUrl);
+    // A source URL that is not a usable web link leaves the row as plain
+    // text: no button role, hint, icon or tap.
+    final VoidCallback? open = link == null
+        ? null
+        : () => openExternalLink(context, ref, link);
     return Semantics(
-      button: true,
+      button: open != null,
       label: l10n.creditsItemLabel(creator, item.source_, item.license),
-      hint: l10n.openLinkHint,
+      hint: open == null ? null : l10n.openLinkHint,
       excludeSemantics: true,
       onTap: open,
       child: ListTile(
         contentPadding: EdgeInsets.zero,
         title: Text(creator),
-        subtitle: Text(provenance),
-        trailing: const Icon(Icons.open_in_new),
+        subtitle: Text(l10n.creditsProvenance(item.source_, item.license)),
+        trailing: open == null ? null : const Icon(Icons.open_in_new),
         onTap: open,
       ),
     );

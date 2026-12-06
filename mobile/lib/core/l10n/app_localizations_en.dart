@@ -220,6 +220,11 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String creditsProvenance(String source, String license) {
+    return '$source · $license';
+  }
+
+  @override
   String get creditsUnknownCreator => 'Unknown creator';
 
   @override

@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:dio/dio.dart';
+import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:simian/features/settings/ui/credits_screen.dart';
 import 'package:simian/features/settings/domain/info_links.dart';
@@ -87,6 +88,27 @@ void main() {
     expect(find.text('Ada'), findsOneWidget);
     expect(find.text('Load more'), findsNothing);
     expect(find.text('Licence: CC BY 4.0'), findsOneWidget);
+  });
+
+  testWidgets('AC-1 a double tap on Load more fetches the next page once', (
+    tester,
+  ) async {
+    final (adapter, _) = await pump(tester);
+    await tester.tap(find.text('Photo credits'));
+    await tester.pumpAndSettle();
+
+    // Both taps land on the same frame, before the spinner replaces the
+    // button, so only the in-flight guard stops the second fetch.
+    await tester.tap(find.text('Load more'));
+    await tester.tap(find.text('Load more'));
+    await tester.pumpAndSettle();
+
+    final pageTwo = adapter.requests.where(
+      (r) => r.path == '/credits' && r.queryParameters['cursor'] == 'n2',
+    );
+    expect(pageTwo, hasLength(1));
+    expect(find.text('Bo'), findsOneWidget);
+    expect(find.text('Ada'), findsOneWidget);
   });
 
   test('AC-1 only well-formed http(s) source links are opened', () {
@@ -191,6 +213,7 @@ void main() {
   });
 
   testWidgets('AC-1 a non-http source link is never launched', (tester) async {
+    final handle = tester.ensureSemantics();
     final (_, launched) = await pump(
       tester,
       handler: (r) => r.path == '/credits'
@@ -205,6 +228,7 @@ void main() {
                     ...creditItem('1', creator: 'Eve'),
                     'source_url': 'javascript:alert(1)',
                   },
+                  creditItem('2', creator: '   '),
                 ],
                 'next_cursor': null,
               },
@@ -213,10 +237,20 @@ void main() {
     );
     await tester.tap(find.text('Photo credits'));
     await tester.pumpAndSettle();
+    // The row is plain text: no button role, hint, tap action or icon.
+    expect(
+      tester.getSemantics(
+        find.bySemanticsLabel('Eve, Wikimedia Commons, licence CC BY 4.0'),
+      ),
+      matchesSemantics(label: 'Eve, Wikimedia Commons, licence CC BY 4.0'),
+    );
+    expect(find.byIcon(Icons.open_in_new), findsOneWidget);
     await tester.tap(find.text('Eve'));
     await tester.pump();
     expect(launched, isEmpty);
-    expect(find.text("Couldn't open the link"), findsOneWidget);
+    // C-7: a blank creator name falls back to the unknown-creator copy.
+    expect(find.text('Unknown creator'), findsOneWidget);
+    handle.dispose();
   });
 
   testWidgets('C-M4 tappable rows carry screen-reader labels and hints', (

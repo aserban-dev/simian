@@ -262,6 +262,17 @@
       }
     }
   },
+  "creditsProvenance": "{source} · {license}",
+  "@creditsProvenance": {
+    "placeholders": {
+      "source": {
+        "type": "String"
+      },
+      "license": {
+        "type": "String"
+      }
+    }
+  },
   "creditsUnknownCreator": "Unknown creator",
   "creditsItemLabel": "{creator}, {source}, licence {license}",
   "@creditsItemLabel": {

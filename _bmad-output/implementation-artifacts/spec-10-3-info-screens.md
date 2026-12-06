@@ -148,3 +148,14 @@ Round 2 restored the round-1 work (the dev step had timed out after implementing
 
 **Docs for Aglaia (Knowledge Keeper):** AGENTS.md `mobile/` entry should mention the Profile settings list (story 10-3, FR-52, FR-53) and that `info_links.dart` constants must match `store/listings/*.json` (a test enforces it) until story 12-2 replaces the placeholders.
 
+
+### Round 3 (review fixes)
+
+- CR-1 (T-6, blocker): new test `AC-1 a double tap on Load more fetches the next page once` taps Load more twice in one frame and asserts one `cursor=n2` request and no duplicated items. Verified by mutation: with `if (_inFlight) return;` removed the test fails; restored, it passes.
+- CR-2 (C-M4): the credit subtitle uses the new ARB key `creditsProvenance` (en/es) instead of a string built in code.
+- CR-3: a credit whose `source_url` is not a usable web link is plain text (no button role, hint, icon or tap); the non-http test now asserts this.
+- CR-6: the Load more spinner is `AdaptiveProgressIndicator`.
+- CR-7 (C-7): a blank or whitespace-only creator name shows "Unknown creator" (tested).
+- Not done this round (minor, left for a follow-up): CR-4 launch-mode test and CR-12 Podfile.lock (already deferred), CR-5 breakpoint margins, CR-8 About version placeholder, CR-9 empty-credits state and item de-dup, CR-10 shared route constants, CR-11 donation-wording scan of all ARB keys.
+
+**Verification (round 3):** `dart format --set-exit-if-changed lib test tool` clean; `flutter analyze` no issues; `flutter test` full suite 389 passed.
