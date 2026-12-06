@@ -48,7 +48,11 @@ export 'package:simian_api/src/model/product_sort.dart';
 export 'package:simian_api/src/model/product_summary.dart';
 export 'package:simian_api/src/model/quoted_line.dart';
 export 'package:simian_api/src/model/rate_limits.dart';
+export 'package:simian_api/src/model/review.dart';
+export 'package:simian_api/src/model/review_input.dart';
+export 'package:simian_api/src/model/review_page.dart';
 export 'package:simian_api/src/model/reviews_config.dart';
 export 'package:simian_api/src/model/subcategory.dart';
 export 'package:simian_api/src/model/warehouse.dart';
+export 'package:simian_api/src/model/wishlist_list.dart';
 

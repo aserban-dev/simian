@@ -203,11 +203,13 @@ fn is_user_path(path: &str) -> bool {
 fn ac1_auth_schemes_apply_only_to_me_not_globally() {
     let doc = contract();
     assert!(doc.get("security").is_none(), "no global security");
+    // Authenticated review paths outside `/me` (story 8-1).
+    let secured = ["/products/{id}/reviews/mine", "/reviews/{id}/report"];
     for (path, item) in doc["paths"].as_object().expect("paths") {
         for (method, op) in item.as_object().expect("item") {
-            // `/me`, its sub-paths (story 7-1 `/me/devices…`) and the orders
-            // (story 5-1) are authenticated.
-            if !is_user_path(path) {
+            // `/me` and its sub-paths (stories 7-1, 8-1), the orders (story 5-1)
+            // and the review paths above are authenticated.
+            if !is_user_path(path) && !secured.contains(&path.as_str()) {
                 let public = match op.get("security") {
                     None => true,
                     Some(s) => s.as_array().is_some_and(Vec::is_empty),

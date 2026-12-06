@@ -43,9 +43,13 @@ Serializers _$serializers = (Serializers().toBuilder()
       ..add(ProductSummary.serializer)
       ..add(QuotedLine.serializer)
       ..add(RateLimits.serializer)
+      ..add(Review.serializer)
+      ..add(ReviewInput.serializer)
+      ..add(ReviewPage.serializer)
       ..add(ReviewsConfig.serializer)
       ..add(Subcategory.serializer)
       ..add(Warehouse.serializer)
+      ..add(WishlistList.serializer)
       ..addBuilderFactory(
           const FullType(BuiltList, const [const FullType(Address)]),
           () => ListBuilder<Address>())
@@ -71,8 +75,14 @@ Serializers _$serializers = (Serializers().toBuilder()
           const FullType(BuiltList, const [const FullType(ProductSummary)]),
           () => ListBuilder<ProductSummary>())
       ..addBuilderFactory(
+          const FullType(BuiltList, const [const FullType(ProductSummary)]),
+          () => ListBuilder<ProductSummary>())
+      ..addBuilderFactory(
           const FullType(BuiltList, const [const FullType(QuotedLine)]),
           () => ListBuilder<QuotedLine>())
+      ..addBuilderFactory(
+          const FullType(BuiltList, const [const FullType(Review)]),
+          () => ListBuilder<Review>())
       ..addBuilderFactory(
           const FullType(BuiltList, const [const FullType(Subcategory)]),
           () => ListBuilder<Subcategory>())
