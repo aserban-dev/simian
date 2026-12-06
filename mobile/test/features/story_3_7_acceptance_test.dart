@@ -121,6 +121,33 @@ void main() {
       });
     }
 
+    testWidgets(
+      '3-7 AC-2 an HTML 502 on Home shows backend copy, not generic',
+      (tester) async {
+        final l10n = lookupAppLocalizations(const Locale('en'));
+        final adapter = FakeApiAdapter((r) {
+          if (r.path == '/categories') {
+            throw DioException.badResponse(
+              statusCode: 502,
+              requestOptions: r,
+              response: Response(
+                requestOptions: r,
+                statusCode: 502,
+                data: '<html><body>502 Bad Gateway nginx</body></html>',
+              ),
+            );
+          }
+          return defaultHandler(r);
+        });
+        await pumpBrowseApp(tester, size: tallPhone, adapter: adapter);
+        expect(find.text(l10n.errorBackend), findsOneWidget);
+        expect(find.text(l10n.errorGeneric), findsNothing);
+        expect(find.textContaining('nginx'), findsNothing);
+        expect(find.text(l10n.retry), findsOneWidget);
+        expect(find.byType(Dialog), findsNothing);
+      },
+    );
+
     testWidgets('3-7 AC-2 a timeout on Home shows unreachable copy', (
       tester,
     ) async {
@@ -231,5 +258,26 @@ void main() {
       expect(find.byType(SkeletonBlock), findsWidgets);
       expect(tester.hasRunningAnimations, isTrue);
     });
+
+    for (final still in [false, true]) {
+      testWidgets('3-7 AC-3 product card skeleton bars are visible '
+          '(reduce motion: $still)', (tester) async {
+        await pumpState(
+          tester,
+          const SizedBox(width: 180, height: 320, child: ProductCardSkeleton()),
+          media: (m) => m.copyWith(disableAnimations: still),
+        );
+        final blocks = find.byType(SkeletonBlock);
+        expect(blocks, findsNWidgets(3));
+        final image = tester.getSize(blocks.at(0));
+        final title = tester.getSize(blocks.at(1));
+        final subtitle = tester.getSize(blocks.at(2));
+        expect(image.width, 180);
+        expect(title.height, 14);
+        expect(title.width, greaterThan(100));
+        expect(subtitle.width, greaterThan(0));
+        expect(subtitle.width, lessThan(title.width));
+      });
+    }
   });
 }
