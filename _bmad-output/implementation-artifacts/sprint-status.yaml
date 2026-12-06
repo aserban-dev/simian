@@ -14,7 +14,7 @@ development_status:
   1-7-brand-theme: done
   epic-1-retrospective: optional
   epic-2: in-progress
-  2-1-contract-config: review
+  2-1-contract-config: done
   2-2-flags-config: backlog
   2-3-outbound-client: backlog
   2-4-system-blocks-holds: backlog
@@ -22,14 +22,14 @@ development_status:
   2-6-mobile-integration-gate: backlog
   epic-2-retrospective: optional
   epic-3: in-progress
-  3-1-contract-search: review
+  3-1-contract-search: in-progress
   3-2-search-api: backlog
   3-3-currency-service: backlog
   3-4-mobile-search-filter: backlog
   3-5-language-currency-prefs: backlog
-  3-6-offline-cache: in-progress
-  3-7-errors-empty-states: backlog
-  3-8-adaptive-layout: backlog
+  3-6-offline-cache: review
+  3-7-errors-empty-states: review
+  3-8-adaptive-layout: in-progress
   epic-3-retrospective: optional
   epic-4: in-progress
   4-1-contract-identity: review
@@ -91,7 +91,7 @@ development_status:
   epic-12: in-progress
   12-1-terraform-azure: backlog
   12-2-terraform-edge: backlog
-  12-3-ci-product-jobs: in-progress
+  12-3-ci-product-jobs: review
   12-4-deploy-workflows: backlog
   12-5-alert-rules: backlog
   12-6-ansible-backup-restore: backlog
