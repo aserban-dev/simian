@@ -27,18 +27,118 @@ class AppLocalizationsEn extends AppLocalizations {
   String get logoLabel => 'Simian logo';
 
   @override
-  String get loadErrorMessage =>
-      'Something went wrong. Check your connection and try again.';
-
-  @override
   String get offlineBanner => 'You\'re offline. Showing what we saved earlier.';
 
   @override
-  String get offlineNeedsConnection =>
-      'This needs a connection. Check your signal and try again.';
+  String get retry => 'Retry';
 
   @override
-  String get retry => 'Retry';
+  String get errorOffline =>
+      'You\'re offline. Check your connection and try again.';
+
+  @override
+  String get errorUnreachable =>
+      'Can\'t reach Simian right now. Try again in a moment.';
+
+  @override
+  String get errorBackend =>
+      'Something went wrong on our side. Try again in a moment.';
+
+  @override
+  String get errorStorePurchaseFailed =>
+      'The store couldn\'t complete the purchase. Nothing was charged. Try again.';
+
+  @override
+  String get errorUnauthenticated =>
+      'You\'ve been signed out. Sign in again to continue.';
+
+  @override
+  String get errorNotFound =>
+      'We couldn\'t find that. It may have been removed. Try again or go back to the shop.';
+
+  @override
+  String get errorValidationFailed =>
+      'Some details don\'t look right. Check them and try again.';
+
+  @override
+  String get errorPriceChanged =>
+      'Some prices changed since you added them. Check the new total and place your order again.';
+
+  @override
+  String get errorCardDeclined =>
+      'That play card was declined. Pick another play card.';
+
+  @override
+  String get errorGeocodeNoMatch =>
+      'We couldn\'t find that address. Check it and try again.';
+
+  @override
+  String get errorRateLimited =>
+      'Whoa, that was fast! Give it a second and try again.';
+
+  @override
+  String get errorIntegrityRequired =>
+      'This device couldn\'t be verified. Update the app and try again.';
+
+  @override
+  String get errorGeneric => 'Something went wrong. Try again.';
+
+  @override
+  String get errorIconLabel => 'Error';
+
+  @override
+  String get goHome => 'Go to Home';
+
+  @override
+  String get emptyGuestBasketMessage =>
+      'Make an account to start filling a basket';
+
+  @override
+  String get emptyBasketMessage => 'Your basket\'s feeling lonely';
+
+  @override
+  String get emptyGuestOrdersMessage =>
+      'Your pretend parcels will show up here';
+
+  @override
+  String get emptyOrdersMessage => 'No orders yet';
+
+  @override
+  String get emptyWishlistMessage => 'Nothing saved yet';
+
+  @override
+  String get emptySearchMessage => 'Nothing matched that search';
+
+  @override
+  String get emptyAddressesMessage => 'Add a delivery address';
+
+  @override
+  String get actionCreateAccount => 'Create an account';
+
+  @override
+  String get actionBrowseProducts => 'Browse products';
+
+  @override
+  String get actionStartShopping => 'Start shopping';
+
+  @override
+  String get actionClearFilters => 'Clear filters';
+
+  @override
+  String get actionAddAddress => 'Add address';
+
+  @override
+  String get mascotBasketLabel => 'Simian monkey holding an empty basket';
+
+  @override
+  String get mascotParcelLabel => 'Simian monkey waving from a parcel';
+
+  @override
+  String get mascotBinocularsLabel =>
+      'Simian monkey looking through binoculars';
+
+  @override
+  String get mascotMapPinLabel => 'Simian monkey holding a map pin';
 
   @override
   String get listingEnd => 'That\'s everything';

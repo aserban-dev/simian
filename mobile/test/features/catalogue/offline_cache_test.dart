@@ -46,7 +46,10 @@ void main() {
     expect(find.text('Old Category 1'), findsOneWidget);
     expect(adapter.requests, isEmpty);
     await tester.tap(find.text('Old Category 2'));
-    await tester.pumpAndSettle();
+    // The listing's skeletons shimmer while the API never answers (story
+    // 3-7), so the tree never settles: pump through the route transition.
+    await tester.pump();
+    await tester.pump(const Duration(seconds: 1));
     expect(find.byType(ListingScreen), findsOneWidget);
   });
 

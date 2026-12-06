@@ -97,9 +97,10 @@ void main() {
         find.text("You're offline. Showing what we saved earlier."),
         findsOneWidget,
       );
-      // AC-3 a no-cache load that fails offline says it needs a connection.
+      // AC-3 a no-cache load that fails offline says there is no connection
+      // (story 3-7's offline copy).
       expect(
-        find.text('This needs a connection. Check your signal and try again.'),
+        find.text("You're offline. Check your connection and try again."),
         findsOneWidget,
       );
       for (final tab in ['Basket', 'Orders', 'Profile', 'Shop']) {

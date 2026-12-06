@@ -24,21 +24,137 @@
   "@logoLabel": {
     "description": "Screen reader label of the Simian logo (a monkey peeking over a shopping basket)."
   },
-  "loadErrorMessage": "Something went wrong. Check your connection and try again.",
-  "@loadErrorMessage": {
-    "description": "Shown when catalogue data could not be loaded."
-  },
   "offlineBanner": "You're offline. Showing what we saved earlier.",
   "@offlineBanner": {
     "description": "Persistent strip shown while the backend cannot be reached (FR-41)."
   },
-  "offlineNeedsConnection": "This needs a connection. Check your signal and try again.",
-  "@offlineNeedsConnection": {
-    "description": "Shown instead of the load error when offline and nothing is cached."
-  },
   "retry": "Retry",
   "@retry": {
     "description": "Button that repeats a failed request."
+  },
+  "errorOffline": "You're offline. Check your connection and try again.",
+  "@errorOffline": {
+    "description": "No internet connection on the device."
+  },
+  "errorUnreachable": "Can't reach Simian right now. Try again in a moment.",
+  "@errorUnreachable": {
+    "description": "The Simian server did not answer (timeout or down)."
+  },
+  "errorBackend": "Something went wrong on our side. Try again in a moment.",
+  "@errorBackend": {
+    "description": "The server answered with an internal or unavailable error."
+  },
+  "errorStorePurchaseFailed": "The store couldn't complete the purchase. Nothing was charged. Try again.",
+  "@errorStorePurchaseFailed": {
+    "description": "The App Store or Google Play purchase failed."
+  },
+  "errorUnauthenticated": "You've been signed out. Sign in again to continue.",
+  "@errorUnauthenticated": {
+    "description": "The session is no longer valid."
+  },
+  "errorNotFound": "We couldn't find that. It may have been removed. Try again or go back to the shop.",
+  "@errorNotFound": {
+    "description": "The requested item does not exist."
+  },
+  "errorValidationFailed": "Some details don't look right. Check them and try again.",
+  "@errorValidationFailed": {
+    "description": "The server rejected the submitted details."
+  },
+  "errorPriceChanged": "Some prices changed since you added them. Check the new total and place your order again.",
+  "@errorPriceChanged": {
+    "description": "Prices changed before the order was placed."
+  },
+  "errorCardDeclined": "That play card was declined. Pick another play card.",
+  "@errorCardDeclined": {
+    "description": "The pretend payment card was declined."
+  },
+  "errorGeocodeNoMatch": "We couldn't find that address. Check it and try again.",
+  "@errorGeocodeNoMatch": {
+    "description": "The delivery address could not be located."
+  },
+  "errorRateLimited": "Whoa, that was fast! Give it a second and try again.",
+  "@errorRateLimited": {
+    "description": "Too many requests in a short time."
+  },
+  "errorIntegrityRequired": "This device couldn't be verified. Update the app and try again.",
+  "@errorIntegrityRequired": {
+    "description": "The app or device integrity check failed."
+  },
+  "errorGeneric": "Something went wrong. Try again.",
+  "@errorGeneric": {
+    "description": "Any error the app does not recognise."
+  },
+  "errorIconLabel": "Error",
+  "@errorIconLabel": {
+    "description": "Screen reader label of the icon on an error panel."
+  },
+  "goHome": "Go to Home",
+  "@goHome": {
+    "description": "Button on an error panel that opens the Shop home screen."
+  },
+  "emptyGuestBasketMessage": "Make an account to start filling a basket",
+  "@emptyGuestBasketMessage": {
+    "description": "Empty state of the basket for a guest."
+  },
+  "emptyBasketMessage": "Your basket's feeling lonely",
+  "@emptyBasketMessage": {
+    "description": "Empty state of an empty basket."
+  },
+  "emptyGuestOrdersMessage": "Your pretend parcels will show up here",
+  "@emptyGuestOrdersMessage": {
+    "description": "Empty state of the orders tab for a guest."
+  },
+  "emptyOrdersMessage": "No orders yet",
+  "@emptyOrdersMessage": {
+    "description": "Empty state when the user has no orders."
+  },
+  "emptyWishlistMessage": "Nothing saved yet",
+  "@emptyWishlistMessage": {
+    "description": "Empty state of an empty wishlist."
+  },
+  "emptySearchMessage": "Nothing matched that search",
+  "@emptySearchMessage": {
+    "description": "Empty state when a search has no results."
+  },
+  "emptyAddressesMessage": "Add a delivery address",
+  "@emptyAddressesMessage": {
+    "description": "Empty state when the user has no addresses."
+  },
+  "actionCreateAccount": "Create an account",
+  "@actionCreateAccount": {
+    "description": "Empty-state button that starts account creation."
+  },
+  "actionBrowseProducts": "Browse products",
+  "@actionBrowseProducts": {
+    "description": "Empty-state button that opens the shop."
+  },
+  "actionStartShopping": "Start shopping",
+  "@actionStartShopping": {
+    "description": "Empty-state button that opens the shop."
+  },
+  "actionClearFilters": "Clear filters",
+  "@actionClearFilters": {
+    "description": "Empty-state button that clears the search filters."
+  },
+  "actionAddAddress": "Add address",
+  "@actionAddAddress": {
+    "description": "Empty-state button that opens the address form."
+  },
+  "mascotBasketLabel": "Simian monkey holding an empty basket",
+  "@mascotBasketLabel": {
+    "description": "Screen reader label of the mascot holding a basket."
+  },
+  "mascotParcelLabel": "Simian monkey waving from a parcel",
+  "@mascotParcelLabel": {
+    "description": "Screen reader label of the mascot in a parcel."
+  },
+  "mascotBinocularsLabel": "Simian monkey looking through binoculars",
+  "@mascotBinocularsLabel": {
+    "description": "Screen reader label of the mascot with binoculars."
+  },
+  "mascotMapPinLabel": "Simian monkey holding a map pin",
+  "@mascotMapPinLabel": {
+    "description": "Screen reader label of the mascot with a map pin."
   },
   "listingEnd": "That's everything",
   "@listingEnd": {
@@ -56,52 +172,72 @@
   "@ratingShort": {
     "description": "Compact rating next to a star: average out of 5 and number of ratings.",
     "placeholders": {
-      "average": {"type": "String"},
-      "count": {"type": "int"}
+      "average": {
+        "type": "String"
+      },
+      "count": {
+        "type": "int"
+      }
     }
   },
   "ratingLabel": "Rated {average} out of 5 from {count, plural, =1{1 rating} other{{count} ratings}}",
   "@ratingLabel": {
     "description": "Screen reader text for a product rating.",
     "placeholders": {
-      "average": {"type": "String"},
-      "count": {"type": "int"}
+      "average": {
+        "type": "String"
+      },
+      "count": {
+        "type": "int"
+      }
     }
   },
   "discountBadge": "-{percent}%",
   "@discountBadge": {
     "description": "Badge with the discount percentage of a product.",
     "placeholders": {
-      "percent": {"type": "int"}
+      "percent": {
+        "type": "int"
+      }
     }
   },
   "discountLabel": "{percent}% off",
   "@discountLabel": {
     "description": "Screen reader text for the discount percentage.",
     "placeholders": {
-      "percent": {"type": "int"}
+      "percent": {
+        "type": "int"
+      }
     }
   },
   "priceLabel": "Price {price}",
   "@priceLabel": {
     "description": "Screen reader text for the current price.",
     "placeholders": {
-      "price": {"type": "String"}
+      "price": {
+        "type": "String"
+      }
     }
   },
   "originalPriceLabel": "Was {price}",
   "@originalPriceLabel": {
     "description": "Screen reader text for the struck-through original price.",
     "placeholders": {
-      "price": {"type": "String"}
+      "price": {
+        "type": "String"
+      }
     }
   },
   "carouselPosition": "{current} of {total}",
   "@carouselPosition": {
     "description": "Position of the visible image in the product image carousel.",
     "placeholders": {
-      "current": {"type": "int"},
-      "total": {"type": "int"}
+      "current": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
     }
   }
 }

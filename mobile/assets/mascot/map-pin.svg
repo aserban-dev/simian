@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" role="img" aria-label="Simian monkey holding a map pin">
+  <!-- Original artwork for Simian: the Peek monkey, full body (map-pin). -->
+  <ellipse cx="50" cy="62" rx="15" ry="17" fill="#8A5A3B"/>
+  <ellipse cx="42" cy="91" rx="6" ry="4" fill="#8A5A3B"/>
+  <ellipse cx="58" cy="91" rx="6" ry="4" fill="#8A5A3B"/>
+  <circle cx="36" cy="30" r="7" fill="#8A5A3B"/>
+  <circle cx="64" cy="30" r="7" fill="#8A5A3B"/>
+  <circle cx="50" cy="32" r="15" fill="#8A5A3B"/>
+  <ellipse cx="50" cy="35" rx="10" ry="8" fill="#F3D9B8"/>
+  <circle cx="45" cy="32" r="2" fill="#231C16"/>
+  <circle cx="55" cy="32" r="2" fill="#231C16"/>
+  <line x1="38" y1="55" x2="34" y2="72" stroke="#8A5A3B" stroke-width="6" stroke-linecap="round"/>
+  <line x1="62" y1="52" x2="74" y2="36" stroke="#8A5A3B" stroke-width="6" stroke-linecap="round"/>
+  <path d="M71 26 L85 26 L78 40 Z" fill="#F5C43A"/>
+  <circle cx="78" cy="22" r="9" fill="#F5C43A"/>
+  <circle cx="78" cy="22" r="3.5" fill="#8A5A3B"/>
+</svg>

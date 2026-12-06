@@ -68,4 +68,21 @@ void main() {
       expect(readme, contains('Peek'));
     });
   });
+
+  group('FR-43.AC-1 mascot artwork', () {
+    test('each pose has an SVG source and the README exists', () {
+      for (final pose in ['basket', 'parcel', 'binoculars', 'map-pin']) {
+        final svg = File('assets/mascot/$pose.svg').readAsStringSync();
+        expect(svg, startsWith('<svg'), reason: pose);
+        expect(svg, contains('viewBox="0 0 100 100"'), reason: pose);
+      }
+      final readme = File('assets/mascot/README.md').readAsStringSync();
+      expect(readme, contains('MascotPainter'));
+      expect(readme, contains('original artwork'));
+    });
+
+    test('no SVG package is used', () {
+      expect(pubspec, isNot(contains('flutter_svg')));
+    });
+  });
 }

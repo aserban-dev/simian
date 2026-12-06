@@ -5,7 +5,7 @@ import 'package:go_router/go_router.dart';
 import '../../../core/api/simian_client.dart';
 import '../../../core/ui/adaptive/adaptive_widgets.dart';
 import '../../../core/ui/adaptive/breakpoints.dart';
-import '../../../core/ui/load_error_view.dart';
+import '../../../core/ui/states/error_panel.dart';
 import '../../../core/ui/theme/simian_tokens.dart';
 import '../data/catalogue_repository.dart';
 
@@ -26,8 +26,9 @@ class SubcategoryScreen extends ConsumerWidget {
       appBar: AppBar(title: category == null ? null : Text(category.name)),
       body: categories.when(
         loading: () => const Center(child: AdaptiveProgressIndicator()),
-        error: (_, _) => Center(
-          child: LoadErrorView(
+        error: (e, _) => Center(
+          child: ErrorPanel(
+            error: e,
             onRetry: () => ref.invalidate(categoriesProvider(lang)),
           ),
         ),
