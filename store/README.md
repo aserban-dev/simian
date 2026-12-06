@@ -34,6 +34,6 @@ The checks fail when a field is over its store limit (keywords count UTF-8 bytes
 ## Owner steps
 
 1. Review the texts and artwork; the logo is still the OD-1 default (Peek) and needs the trademark check in `mobile/assets/brand/README.md`.
-2. Replace the placeholder host `https://simian.example/` with the final one from story 12-2, and `support@simian.example` with the real address, in both JSON files.
+2. Replace the placeholder host `https://simian.example/` with the final one from story 12-2, and `support@simian.example` with the real address, in both JSON files. Change `privacyPolicyUrl` and `supportEmail` in `mobile/lib/features/settings/domain/info_links.dart` in the same PR: a mobile test fails when they differ from the listings (story 10-3).
 3. Capture the screenshots per `listings/screenshot-plan.md` once the features are built, and upload texts, icons, feature graphic and screenshots in App Store Connect and Play Console (category Entertainment).
 4. These checks are not yet run by the story gate or CI; adding the command above to the `sdlc-commands` block in `AGENTS.md` is an owner change.
