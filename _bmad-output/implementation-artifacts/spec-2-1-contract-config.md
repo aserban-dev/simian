@@ -67,9 +67,11 @@ deferred:
 **Acceptance Criteria:**
 - Given the YAML, when `contract_routes` runs, then it passes with `/config` pending (AC-2).
 - Given a full `/config` body, when decoded by the generated client and re-encoded, then its key paths equal the AD-15 client family plus the limit keys (AC-1).
-- Given the generator script, when re-run, then `git status` on `mobile/packages/simian_api/` is clean (AC-2).
+- Given the generator script, when re-run, then `git status` on `mobile/packages/simian_api/` is clean, and the manifest lists the `/config` models and `getConfig` (AC-3).
 
 ## Spec Change Log
+
+- 2026-12-06 (round 2, review CL-1/CL-2/CL-3, T-1): the generator-stability criterion was a second AC-2; renumbered AC-3. Tests now carry the story id: Rust `story_2_1_ac1_*`/`story_2_1_ac2_*` in `backend/crates/api/tests/contract_config.rs` (AC-2: `/config` is `x-simian-pending: 2-2-flags-config`, absent from `ROUTES`, 404 from the router); Dart `group('story 2-1')` in `config_contract_test.dart` with two AC-3 tests (manifest lists the six models and docs; `DefaultApi` has `getConfig` on `/config`).
 
 ## Review Triage Log
 
@@ -121,4 +123,5 @@ Status: done
 - **Review:** 1 patched (low: exact `DeserializationError` in negative tests), 2 deferred (tests not in gate/CI; maximums vs future server defaults), 20 rejected with reasons in the triage log.
 - **Follow-up review recommended:** false (patched: 0 high, 0 medium, 1 low).
 - **Verification:** `cargo test -p simian-api --test contract_routes` 5/5; `dart test` in simian_api 20/20; `dart analyze test` clean; re-running `generate.sh` left the diff byte-identical.
+- **Round 2:** test names trace 2-1 AC-1/AC-2/AC-3; `contract_config` 8/8, `contract_routes` 5/5, `dart test` 25/25, `dart analyze test` clean, `generate.sh` re-run left the package unchanged.
 - **Residual risks:** the `ratelimit.*` subkey names and the nested wire shape are this story's assumptions that 2-2 and 2-6 must follow; none of the new tests run in the gate or CI (owner action).

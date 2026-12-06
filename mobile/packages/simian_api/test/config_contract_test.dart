@@ -1,8 +1,11 @@
-// Hand-written; kept by .openapi-generator-ignore. Covers story 2-1 AC-1:
-// the generated client decodes GET /config, and its JSON key paths are
-// exactly the AD-15 client family plus the ratelimit.* limit keys.
+// Hand-written; kept by .openapi-generator-ignore. Covers story 2-1 AC-1
+// (the generated client decodes GET /config, and its JSON key paths are
+// exactly the AD-15 client family plus the ratelimit.* limit keys) and
+// AC-3 (the regenerated output carries the /config operation and models).
+// Story 2-1 AC-2 (GET /config stays pending) is in
+// backend/crates/api/tests/contract_config.rs.
 import 'dart:convert';
-
+import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:built_value/serializer.dart';
@@ -66,7 +69,46 @@ Map<String, dynamic> fullConfig() => {
       },
     };
 
+/// The schemas story 2-1 adds; each must be generated, not hand-written.
+const configModels = [
+  'client_config',
+  'auth_config',
+  'auth_providers',
+  'feature_switch',
+  'reviews_config',
+  'rate_limits',
+];
+
 void main() {
+  group('story 2-1', _story21);
+}
+
+void _story21() {
+  test('AC-3 the regenerated manifest lists every /config model and doc', () {
+    // Run from mobile/packages/simian_api (paths are relative to the package).
+    final manifest = File('.openapi-generator/FILES')
+        .readAsLinesSync()
+        .map((l) => l.trim())
+        .toSet();
+    for (final model in configModels) {
+      final source = 'lib/src/model/$model.dart';
+      expect(manifest, contains(source));
+      expect(File(source).existsSync(), isTrue, reason: source);
+      expect(File(source.replaceFirst('.dart', '.g.dart')).existsSync(), isTrue,
+          reason: 'build_runner output of $source');
+      final doc =
+          'doc/${model.split('_').map((w) => w[0].toUpperCase() + w.substring(1)).join()}.md';
+      expect(manifest, contains(doc));
+    }
+  });
+
+  test('AC-3 the generated DefaultApi has getConfig on GET /config', () {
+    final api = File('lib/src/api/default_api.dart').readAsStringSync();
+    expect(api, contains('getConfig('));
+    expect(api, contains("r'/config'"));
+    expect(api, contains("'secure': <Map<String, String>>[]"));
+  });
+
   test('AC-1 the generated client has the getConfig operation', () {
     // Fails to compile if GET /config is missing from the contract.
     final Future<Object?> Function() op = SimianApi().getDefaultApi().getConfig;

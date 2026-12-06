@@ -106,7 +106,7 @@ fn state() -> AppState {
 }
 
 #[test]
-fn ac1_get_config_is_public_with_problem_json_errors() {
+fn story_2_1_ac1_get_config_is_public_with_problem_json_errors() {
     let doc = contract();
     let op = get_config(&doc);
     assert_eq!(op["operationId"], "getConfig");
@@ -127,7 +127,7 @@ fn ac1_get_config_is_public_with_problem_json_errors() {
 }
 
 #[test]
-fn ac1_config_key_paths_are_the_ad15_client_family_and_limit_keys() {
+fn story_2_1_ac1_config_key_paths_are_the_ad15_client_family_and_limit_keys() {
     let doc = contract();
     let found: BTreeSet<String> = leaves(&doc, config_schema(&doc), "")
         .into_iter()
@@ -143,7 +143,7 @@ fn ac1_config_key_paths_are_the_ad15_client_family_and_limit_keys() {
 }
 
 #[test]
-fn ac1_config_has_no_server_only_systems_keys() {
+fn story_2_1_ac1_config_has_no_server_only_systems_keys() {
     let doc = contract();
     let leaked: Vec<String> = leaves(&doc, config_schema(&doc), "")
         .into_iter()
@@ -157,7 +157,7 @@ fn ac1_config_has_no_server_only_systems_keys() {
 }
 
 #[test]
-fn ac1_client_flags_are_booleans() {
+fn story_2_1_ac1_client_flags_are_booleans() {
     let doc = contract();
     for (path, leaf) in leaves(&doc, config_schema(&doc), "") {
         if CLIENT_FLAGS.contains(&path.as_str()) {
@@ -167,7 +167,7 @@ fn ac1_client_flags_are_booleans() {
 }
 
 #[test]
-fn ac1_limit_keys_are_integers_bounded_by_the_ad14_defaults() {
+fn story_2_1_ac1_limit_keys_are_integers_bounded_by_the_ad14_defaults() {
     let doc = contract();
     let leaves = leaves(&doc, config_schema(&doc), "");
     for (key, default) in LIMITS {
@@ -183,7 +183,7 @@ fn ac1_limit_keys_are_integers_bounded_by_the_ad14_defaults() {
 }
 
 #[test]
-fn ac1_every_config_key_is_required_and_not_nullable() {
+fn story_2_1_ac1_every_config_key_is_required_and_not_nullable() {
     let doc = contract();
     for (path, object) in objects(&doc, config_schema(&doc), "") {
         let props: BTreeSet<&str> = object["properties"]
@@ -206,7 +206,7 @@ fn ac1_every_config_key_is_required_and_not_nullable() {
 }
 
 #[test]
-fn ac2_get_config_is_pending_story_2_2_and_not_routed() {
+fn story_2_1_ac2_get_config_is_pending_story_2_2_and_not_routed() {
     let doc = contract();
     assert_eq!(get_config(&doc)["x-simian-pending"], "2-2-flags-config");
     assert!(
@@ -216,7 +216,7 @@ fn ac2_get_config_is_pending_story_2_2_and_not_routed() {
 }
 
 #[tokio::test]
-async fn ac2_get_config_is_404_until_story_2_2_serves_it() {
+async fn story_2_1_ac2_get_config_is_404_until_story_2_2_serves_it() {
     let response = app(state())
         .oneshot(Request::get("/config").body(Body::empty()).unwrap())
         .await
