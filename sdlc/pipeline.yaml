@@ -34,8 +34,10 @@ settings:
   # the Dart client generated from it. The factory default api/openapi.yaml matched nothing here,
   # so parallel contract stories conflicted on every rebase (escalations #47, #58, #59, #62).
   serial_paths: [backend/openapi/, mobile/packages/simian_api/]
-  # Set by the owner, 2026-11-18 (plan §6). There is no default; removing it is a load error.
-  run_budget_usd: 500
+  # Set by the owner, 2026-11-18 (plan §6); raised from 500 to 1000 on 2026-12-06 for the 38
+  # stories left after epic 3 (build averaged about $11.40 a story). There is no default;
+  # removing it is a load error.
+  run_budget_usd: 1000
   # Unset: the CLI default model and effort (AD-7).
   default_model: null
   default_effort: null
