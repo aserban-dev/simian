@@ -90,8 +90,28 @@ Rust Cargo workspace for the simian API (axum, tokio, sqlx/PostgreSQL, tracing).
 - Limits are accepted only in `1..=default` (AD-14) and the effective value is `min(stored, default)`. A bad row in the table falls back to the key's default and logs `flags_invalid`; a failed reload keeps the last snapshot and logs `flags_reload_failed`; a failed load at startup exits with `flags_load_failed`.
 - Approval is fail-closed: `build.rs` embeds `docs/source-register.md` and the mapping at build time, and a client key is forced `false` unless every register row of every adapter mapped to it is `Approved`. An owner switch-off always wins. Approving a system needs a rebuild; switching off takes effect at the next reload (≤ 60 s). A key with an empty adapter list (`reviews.write_enabled`) is never forced.
 - A new external system needs a `System` variant (its `systems.<name>.enabled` key follows), and a new mobile adapter needs a `contract/client-integrations.yaml` entry; `contract_config.rs` checks that every client key and adapter is mapped.
-- Pitfall: `deploy/api/Dockerfile` builds with context `backend/`, so the register and mapping are absent in the image and every external client key is served `false` (deferred to Pacala (DevOps); story 2-3 has the same need). Mapped row names are not yet checked against the register rows.
+- Pitfall: `deploy/api/Dockerfile` builds with context `backend/`, so the register and mapping are absent in the image and every external client key is served `false` (deferred to Pacala (DevOps)). `crates/integrations/build.rs` (story 2-3) has the same need: in the image every `OutboundClient` call is refused `outbound_not_approved`. Mapped row names are not yet checked against the register rows.
 - Pitfall: the `flags` `.sqlx/` files were written by hand, and the DB-backed flags tests (`crates/api/tests/flags.rs`, `config_flags.rs`, `seed/tests/seed.rs`) have not run against PostgreSQL locally. Run `cargo sqlx prepare --workspace --check` and the tests with `DATABASE_URL` before building on them.
+
+## Outbound HTTP (story 2-3, C-12, C-B6, S-1, S-4, S-8, ADR 0043)
+
+| Piece | Path | Holds |
+|---|---|---|
+| Client | `crates/integrations/src/http/mod.rs` | `OutboundClient<T: Transport = ReqwestTransport>`, `OutboundRequest`, `Response`, `OutboundError` (`code()`), the `Transport` and `Switches` (impl for `Flags`) traits, `USER_AGENT` (`simian/<version>`) |
+| Register | `crates/integrations/build.rs`, `src/http/register.rs` | copies `docs/source-register.md` to `OUT_DIR` (empty if absent, fail-closed); parses `(system, domain, status)` rows; approved = Status starts with `Approved` |
+| Policy | `src/http/policy.rs` | one `SystemPolicy {host, subdomains, connect_timeout, request_timeout}` per `System` variant (exhaustive match), `check_url` |
+| Retry | `src/http/retry.rs` | `backoff`, `retryable`, `idempotent`, `parse_retry_after` |
+
+- `send` checks, before any network I/O and in every environment: register row `Approved` (`outbound_not_approved`), kill switch `systems.<name>.enabled` on (`outbound_switched_off`), URL `https`, no userinfo, default port, host exactly the pinned host, or a subdomain of the row's domain for image sources and `r2_upload` only (`outbound_host_not_allowed`). Other codes: `outbound_redirect`, `outbound_throttled`, `outbound_connect`, `outbound_timeout`, `outbound_transport`. `cdn_public` pins its row's `Domain` exactly.
+- Every reqwest client has `redirect::Policy::none()` (a 3xx is `Err(Redirect)`), `no_proxy()`, the fixed `User-Agent` and its variant's finite timeouts. Retries: connection errors, timeouts, 408, 429, 500, 502, 503, 504, only for GET, HEAD, PUT, DELETE, OPTIONS or requests marked idempotent; wait = `max(Retry-After, jitter × min(30 s, 500 ms × 2^(n-1)))`, 4 attempts in total. A `Retry-After` over 60 s returns `Err(Throttled{retry_at})` without another attempt.
+- Logs use only the C-9 fields `event`, `system`, `attempt`, `status`, `error_code`, `retry_at`.
+- Tests (`src/http/tests.rs`, `qa_tests.rs`; no database) inject the register only from `#[cfg(test)]`, and use a fake transport, a fixed jitter and paused tokio time (T-5). Run `cargo test -p simian-integrations` with and without `--features dev-sources`.
+- Lint test `story_2_3_ac5_no_http_client_outside_integrations_http` fails when any `.rs` file or manifest under `crates/` outside `crates/integrations/src/http/` names `reqwest::`, `hyper::client`, `hyper_util::client`, `ureq` or `isahc` (C-B6). A new adapter calls `OutboundClient`; it never builds its own client.
+- Feature `dev-sources` (on `simian-integrations`, forwarding to `simian-domain/dev-sources`) adds the dev-only variants `Dummyjson`, `Fakestoreapi`, `LoremPicsum`; without it they do not exist. `System::ALL` is a `&'static [System]`.
+- A new external system needs a `System` variant, a `SystemPolicy` arm (host, timeouts) and an `Approved` register row before it can call out.
+- TLS is rustls with the `ring` provider (no aws-lc or cmake); the ring provider is deprecated upstream and allowed with `#[allow(deprecated)]`.
+- Pitfall: `docs/source-register.md` has no rows yet, so every variant is refused and `story_2_3_ac2_embedded_rows_contain_their_pinned_hosts` checks nothing; nothing yet fails the build when a variant has no row (ADR 0043 §1). The hosts for `openverse`, `burst`, `r2_upload` and the dev sources are unsourced choices; check them against each row when it is drafted.
+- Not done yet (story 2-4): the per-system hold (`system_holds`), `system_blocks` and throttle events; no limiter; no caller in `api` or `seed` uses the client yet. The `User-Agent` gains the privacy-page URL in story 12-2.
 
 ## Jobs runner (story 2-5, AD-7, ADR 0032)
 
