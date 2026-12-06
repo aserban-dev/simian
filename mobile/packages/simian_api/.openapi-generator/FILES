@@ -10,6 +10,9 @@ doc/Category.md
 doc/CategoryList.md
 doc/CdnImage.md
 doc/ClientConfig.md
+doc/CreditItem.md
+doc/CreditPage.md
+doc/CreditSource.md
 doc/Currency.md
 doc/CurrencyList.md
 doc/CurrencyRate.md
@@ -64,6 +67,9 @@ lib/src/model/category.dart
 lib/src/model/category_list.dart
 lib/src/model/cdn_image.dart
 lib/src/model/client_config.dart
+lib/src/model/credit_item.dart
+lib/src/model/credit_page.dart
+lib/src/model/credit_source.dart
 lib/src/model/currency.dart
 lib/src/model/currency_list.dart
 lib/src/model/currency_rate.dart

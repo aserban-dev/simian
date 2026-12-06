@@ -24,6 +24,9 @@ import 'package:simian_api/src/model/category.dart';
 import 'package:simian_api/src/model/category_list.dart';
 import 'package:simian_api/src/model/cdn_image.dart';
 import 'package:simian_api/src/model/client_config.dart';
+import 'package:simian_api/src/model/credit_item.dart';
+import 'package:simian_api/src/model/credit_page.dart';
+import 'package:simian_api/src/model/credit_source.dart';
 import 'package:simian_api/src/model/currency.dart';
 import 'package:simian_api/src/model/currency_list.dart';
 import 'package:simian_api/src/model/currency_rate.dart';
@@ -71,6 +74,9 @@ part 'serializers.g.dart';
   CategoryList,
   CdnImage,
   ClientConfig,
+  CreditItem,
+  CreditPage,
+  CreditSource,
   Currency,
   CurrencyList,
   CurrencyRate,

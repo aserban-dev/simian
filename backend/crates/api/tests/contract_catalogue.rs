@@ -253,8 +253,14 @@ fn ac1_images_are_cdn_paths_not_urls() {
         );
     }
     for (schema_name, prop, value) in properties(&doc) {
-        // `Me.avatar_url` is the sign-in provider's picture, not an R2 image (story 4-1).
-        if schema_name == "Me" && prop == "avatar_url" {
+        // Allowed URLs that are not R2 images: `Me.avatar_url` is the sign-in
+        // provider's picture (story 4-1); `CreditItem.source_url` links to an
+        // image's page at its source, which credits must show (FR-52.AC-1,
+        // FR-60.AC-4).
+        if matches!(
+            (schema_name.as_str(), prop.as_str()),
+            ("Me", "avatar_url") | ("CreditItem", "source_url")
+        ) {
             continue;
         }
         assert!(

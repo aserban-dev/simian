@@ -1,8 +1,8 @@
 // Hand-written; kept by .openapi-generator-ignore. Covers AC-3 round-trips.
 import 'dart:convert';
-import 'package:dio/dio.dart';
 
 import 'package:built_value/serializer.dart';
+import 'package:dio/dio.dart';
 import 'package:simian_api/simian_api.dart';
 import 'package:test/test.dart';
 
@@ -198,4 +198,128 @@ void main() {
       expect(sent.uri.queryParameters.containsKey(key), isFalse, reason: key);
     }
   });
+  test('10-1 AC-1 last credit page with unknown creator round-trips nulls', () {
+    final json = <String, dynamic>{
+      'sources': [
+        {'source': 'Openverse', 'license': 'CC0 1.0'},
+      ],
+      'items': [
+        {
+          'source': 'Openverse',
+          'license': 'CC0 1.0',
+          'creator_name': null,
+          'source_url': 'https://openverse.example/image/1',
+        },
+      ],
+      'next_cursor': null,
+    };
+    final page = decode<CreditPage>(json);
+    expect(page.nextCursor, isNull);
+    expect(page.items.first.creatorName, isNull);
+    expect(roundTripJson(encode<CreditPage>(page)), json);
+  });
+
+  test('10-1 AC-1 middle credit page round-trips unchanged', () {
+    final json = <String, dynamic>{
+      'sources': [
+        {'source': 'Openverse', 'license': 'CC0 1.0'},
+        {'source': 'Pixabay', 'license': 'Pixabay Content License'},
+      ],
+      'items': [
+        {
+          'source': 'Pixabay',
+          'license': 'Pixabay Content License',
+          'creator_name': 'Ana Ruiz',
+          'source_url': 'https://pixabay.example/photos/2',
+        },
+      ],
+      'next_cursor': 'abc',
+    };
+    final page = decode<CreditPage>(json);
+    expect(page.sources.length, 2);
+    expect(page.items.first.creatorName, 'Ana Ruiz');
+    expect(page.nextCursor, 'abc');
+    expect(roundTripJson(encode<CreditPage>(page)), json);
+  });
+
+  test('10-1 AC-1 listCredits accepts an optional cursor', () {
+    // Compile-time check: the generated method takes an optional `cursor`.
+    final Future<Response<CreditPage>> Function({String? cursor}) f =
+        DefaultApi(Dio(), standardSerializers).listCredits;
+    expect(f, isNotNull);
+  });
+
+  test(
+      '10-1 AC-1 listCredits GETs /credits with the cursor and decodes CreditPage',
+      () async {
+    final adapter = _StubAdapter(<String, dynamic>{
+      'sources': [
+        {'source': 'Openverse', 'license': 'CC0 1.0'},
+      ],
+      'items': [
+        {
+          'source': 'Openverse',
+          'license': 'CC0 1.0',
+          'creator_name': null,
+          'source_url': 'https://openverse.example/image/1',
+        },
+      ],
+      'next_cursor': 'next',
+    });
+    final dio = Dio(BaseOptions(baseUrl: 'https://api.example'))
+      ..httpClientAdapter = adapter;
+    final response =
+        await DefaultApi(dio, standardSerializers).listCredits(cursor: 'abc');
+    final request = adapter.requests.single;
+    expect(request.method, 'GET');
+    expect(request.uri.path, '/credits');
+    expect(request.uri.queryParameters, {'cursor': 'abc'});
+    expect(response.data!.nextCursor, 'next');
+    expect(response.data!.sources.single.license, 'CC0 1.0');
+    expect(response.data!.items.single.creatorName, isNull);
+  });
+
+  test('10-1 AC-1 listCredits omits the cursor on the first page', () async {
+    final adapter = _StubAdapter(<String, dynamic>{
+      'sources': <Object>[],
+      'items': <Object>[],
+      'next_cursor': null,
+    });
+    final dio = Dio(BaseOptions(baseUrl: 'https://api.example'))
+      ..httpClientAdapter = adapter;
+    final response = await DefaultApi(dio, standardSerializers).listCredits();
+    final request = adapter.requests.single;
+    expect(request.uri.path, '/credits');
+    expect(request.uri.queryParameters, isEmpty);
+    expect(response.data!.nextCursor, isNull);
+    expect(response.data!.items, isEmpty);
+  });
+}
+
+/// Answers every request with [body] as JSON and records the requests; no
+/// network (T-3).
+class _StubAdapter implements HttpClientAdapter {
+  _StubAdapter(this.body);
+
+  final Map<String, dynamic> body;
+  final List<RequestOptions> requests = [];
+
+  @override
+  Future<ResponseBody> fetch(
+    RequestOptions options,
+    Stream<List<int>>? requestStream,
+    Future<void>? cancelFuture,
+  ) async {
+    requests.add(options);
+    return ResponseBody.fromString(
+      jsonEncode(body),
+      200,
+      headers: {
+        Headers.contentTypeHeader: [Headers.jsonContentType],
+      },
+    );
+  }
+
+  @override
+  void close({bool force = false}) {}
 }
