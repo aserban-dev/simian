@@ -6,6 +6,7 @@ import '../../features/catalogue/ui/listing_screen.dart';
 import '../../features/catalogue/ui/subcategory_screen.dart';
 import '../../features/settings/ui/settings_screen.dart';
 import '../../features/product/ui/product_detail_screen.dart';
+import '../../features/search/ui/search_screen.dart';
 import '../../features/settings/ui/about_screen.dart';
 import '../../features/settings/ui/credits_screen.dart';
 import '../../features/settings/ui/profile_screen.dart';
@@ -49,7 +50,7 @@ GoRouter buildRouter() => GoRouter(
 );
 
 /// Shop: `/shop` (category grid), `/shop/category/:id` (subcategories),
-/// `/shop/listing/:id` (products) and `/shop/product/:id` (detail).
+/// `/shop/listing/:id` (products), `/shop/search`, `/shop/results?q=` and `/shop/product/:id` (detail).
 final _shopRoute = GoRoute(
   path: AppTab.shop.path,
   builder: (context, state) => const HomeScreen(),
@@ -63,6 +64,14 @@ final _shopRoute = GoRoute(
       path: 'listing/:id',
       builder: (context, state) => ListingScreen(
         categoryId: state.pathParameters['id']!,
+        detailBuilder: (id) => ProductDetailView(productId: id),
+      ),
+    ),
+    GoRoute(path: 'search', builder: (context, state) => const SearchScreen()),
+    GoRoute(
+      path: 'results',
+      builder: (context, state) => ListingScreen(
+        q: _blankToNull(state.uri.queryParameters['q']),
         detailBuilder: (id) => ProductDetailView(productId: id),
       ),
     ),
@@ -102,3 +111,9 @@ final routerProvider = Provider<GoRouter>((ref) {
   ref.onDispose(router.dispose);
   return router;
 });
+
+/// A blank `q` (`/shop/results?q=`) means no search text.
+String? _blankToNull(String? q) {
+  final t = q?.trim();
+  return t == null || t.isEmpty ? null : t;
+}

@@ -6,6 +6,7 @@ import 'package:simian_api/simian_api.dart';
 import '../../../core/api/simian_client.dart';
 import '../../../core/store/cache_then_network.dart';
 import '../domain/listing_controller.dart';
+import '../domain/listing_query.dart';
 
 /// Reads the category tree and product pages: cache first, then the API
 /// when the cached entry is missing or older than [cacheTtl] (AD-11, FR-40).
@@ -41,15 +42,21 @@ class CatalogueRepository {
       categories(lang: lang, force: true).last;
 
   Stream<ProductPage> productPage({
-    required String categoryId,
+    required ListingQuery query,
     String? cursor,
     required String lang,
     bool force = false,
   }) => cacheThenNetwork<ProductPage>(
     store: _cache,
-    key: 'products:$categoryId:$lang:${cursor ?? ''}',
+    key: query.cacheKey(lang, cursor),
     fetch: () async => (await _api.listProducts(
-      category: categoryId,
+      q: query.q,
+      category: query.categoryId,
+      minPriceMinor: query.minPriceMinor,
+      maxPriceMinor: query.maxPriceMinor,
+      currency: query.hasPrice ? query.currency : null,
+      minRating: query.rating.minRating,
+      sort: query.sort == ProductSort.newest ? null : query.sort,
       cursor: cursor,
       lang: lang,
     )).data!,
@@ -79,15 +86,32 @@ final categoriesProvider = StreamProvider.family<List<Category>, String>(
   (ref, lang) => ref.watch(catalogueRepositoryProvider).categories(lang: lang),
 );
 
-/// Identifies one listing: a category or subcategory in a language.
-typedef ListingKey = ({String categoryId, String lang});
+/// Identifies one listing: a query in a language.
+typedef ListingKey = ({ListingQuery query, String lang});
+
+/// The size of the first page of a draft query, for "Show N results":
+/// `more` is true when another page exists. Null means the preview failed.
+typedef ResultPreview = ({int count, bool more});
+
+final resultPreviewProvider = FutureProvider.autoDispose
+    .family<ResultPreview?, ListingKey>((ref, key) async {
+      try {
+        final page = await ref
+            .watch(catalogueRepositoryProvider)
+            .productPage(query: key.query, lang: key.lang)
+            .last;
+        return (count: page.items.length, more: page.nextCursor != null);
+      } catch (_) {
+        return null;
+      }
+    });
 
 final listingControllerProvider = StateNotifierProvider.autoDispose
     .family<ListingController, ListingState, ListingKey>((ref, key) {
       final repository = ref.watch(catalogueRepositoryProvider);
       return ListingController(
         (cursor, {force = false}) => repository.productPage(
-          categoryId: key.categoryId,
+          query: key.query,
           cursor: cursor,
           lang: key.lang,
           force: force,

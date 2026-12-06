@@ -25,4 +25,16 @@ void main() {
     expect(formatPrice(500, DisplayCurrency.eur, service, 'en'), '€5.00');
     expect(formatPrice(5, DisplayCurrency.eur, service, 'en'), '€0.05');
   });
+
+  test(
+    'story 3-4 AC-2 a filter bound in its own currency is not converted',
+    () {
+      expect(
+        formatMinorIn(2000, DisplayCurrency.usd, service, 'en'),
+        '\$20.00',
+      );
+      expect(formatMinorIn(2000, DisplayCurrency.gbp, service, 'en'), '£20.00');
+      expect(formatMinorIn(2000, DisplayCurrency.eur, service, 'en'), '€20.00');
+    },
+  );
 }

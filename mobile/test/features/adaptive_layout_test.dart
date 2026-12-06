@@ -14,6 +14,8 @@ Future<void> _openListing(
   tester.platformDispatcher.textScaleFactorTestValue = textScale;
   addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
   await pumpBrowseApp(tester, size: size);
+  await tester.ensureVisible(find.text('Category 2'));
+  await tester.pumpAndSettle();
   await tester.tap(find.text('Category 2'));
   await tester.pumpAndSettle();
 }
@@ -58,6 +60,8 @@ void main() {
         const Offset(0, -100),
       );
       await tester.pumpAndSettle();
+      await tester.ensureVisible(find.text('Product p2'));
+      await tester.pumpAndSettle();
       await tester.tap(find.text('Product p2'));
       await tester.pumpAndSettle();
       expect(_location(tester), '/shop/product/p2');
@@ -80,7 +84,11 @@ void main() {
         return defaultHandler(r);
       }),
     );
+    await tester.ensureVisible(find.text('Category 2'));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Category 2'));
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(find.text('Product p2'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Product p2'));
     await tester.pumpAndSettle();
@@ -98,6 +106,8 @@ void main() {
     await _openListing(tester, const Size(1200, 800));
     expect(find.byType(NavigationRail), findsOneWidget);
     expect(find.text('Select a product to see its details'), findsOneWidget);
+    await tester.ensureVisible(find.text('Product p2'));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Product p2'));
     await tester.pumpAndSettle();
     expect(find.byType(ProductDetailView), findsOneWidget);
@@ -111,6 +121,8 @@ void main() {
   testWidgets('AC-2: phone tap pushes the detail route', (tester) async {
     await _openListing(tester, const Size(400, 800));
     expect(find.byType(NavigationRail), findsNothing);
+    await tester.ensureVisible(find.text('Product p2'));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Product p2'));
     await tester.pumpAndSettle();
     expect(find.byType(ProductDetailScreen), findsOneWidget);
@@ -132,6 +144,8 @@ void main() {
         expect(tester.takeException(), isNull);
         await tester.ensureVisible(find.text('Product p1'));
         await tester.pump();
+        await tester.ensureVisible(find.text('Product p1'));
+        await tester.pumpAndSettle();
         await tester.tap(find.text('Product p1'));
         await tester.pumpAndSettle();
         expect(tester.takeException(), isNull);

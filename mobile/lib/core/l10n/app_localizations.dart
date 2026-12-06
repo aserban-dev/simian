@@ -571,6 +571,204 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Could not save your choice. Try again.'**
   String get settingsSaveFailed;
+
+  /// Hint of the Home search field.
+  ///
+  /// In en, this message translates to:
+  /// **'Search products'**
+  String get searchHint;
+
+  /// Title of the Search screen.
+  ///
+  /// In en, this message translates to:
+  /// **'Search'**
+  String get searchTitle;
+
+  /// Heading of the recent queries list.
+  ///
+  /// In en, this message translates to:
+  /// **'Recent searches'**
+  String get searchRecentHeading;
+
+  /// Button that deletes the recent queries.
+  ///
+  /// In en, this message translates to:
+  /// **'Clear recent searches'**
+  String get searchClearRecent;
+
+  /// Semantic label of a recent query row.
+  ///
+  /// In en, this message translates to:
+  /// **'Search again for {query}'**
+  String searchRecentTapLabel(String query);
+
+  /// Listing toolbar button that opens the filter sheet.
+  ///
+  /// In en, this message translates to:
+  /// **'Filter'**
+  String get filterButton;
+
+  /// Filter button with the number of active filters.
+  ///
+  /// In en, this message translates to:
+  /// **'Filter ({count})'**
+  String filterButtonCount(int count);
+
+  /// Listing toolbar button that opens the sort sheet.
+  ///
+  /// In en, this message translates to:
+  /// **'Sort: {sort}'**
+  String sortButton(String sort);
+
+  /// Title of the sort sheet.
+  ///
+  /// In en, this message translates to:
+  /// **'Sort by'**
+  String get sortTitle;
+
+  /// Sort option.
+  ///
+  /// In en, this message translates to:
+  /// **'Newest'**
+  String get sortNewest;
+
+  /// Sort option.
+  ///
+  /// In en, this message translates to:
+  /// **'Price: low to high'**
+  String get sortPriceAsc;
+
+  /// Sort option.
+  ///
+  /// In en, this message translates to:
+  /// **'Price: high to low'**
+  String get sortPriceDesc;
+
+  /// Sort option.
+  ///
+  /// In en, this message translates to:
+  /// **'Rating'**
+  String get sortRating;
+
+  /// Title of the filter sheet.
+  ///
+  /// In en, this message translates to:
+  /// **'Filters'**
+  String get filterSheetTitle;
+
+  /// Filter sheet section.
+  ///
+  /// In en, this message translates to:
+  /// **'Category'**
+  String get filterCategoryHeading;
+
+  /// Filter sheet option with no category.
+  ///
+  /// In en, this message translates to:
+  /// **'All categories'**
+  String get filterAllCategories;
+
+  /// Filter sheet section.
+  ///
+  /// In en, this message translates to:
+  /// **'Price ({currency})'**
+  String filterPriceHeading(String currency);
+
+  /// Minimum price field.
+  ///
+  /// In en, this message translates to:
+  /// **'Min'**
+  String get filterPriceMin;
+
+  /// Maximum price field.
+  ///
+  /// In en, this message translates to:
+  /// **'Max'**
+  String get filterPriceMax;
+
+  /// Filter sheet section.
+  ///
+  /// In en, this message translates to:
+  /// **'Rating'**
+  String get filterRatingHeading;
+
+  /// Rating filter: no minimum.
+  ///
+  /// In en, this message translates to:
+  /// **'Any'**
+  String get filterRatingAny;
+
+  /// Rating filter chip.
+  ///
+  /// In en, this message translates to:
+  /// **'3★ & up'**
+  String get filterRating3;
+
+  /// Rating filter chip.
+  ///
+  /// In en, this message translates to:
+  /// **'4★ & up'**
+  String get filterRating4;
+
+  /// Apply button when the count is unknown.
+  ///
+  /// In en, this message translates to:
+  /// **'Show results'**
+  String get filterShowResults;
+
+  /// Apply button with the preview count.
+  ///
+  /// In en, this message translates to:
+  /// **'Show {count, plural, =1{1 result} other{{count} results}}'**
+  String filterShowCount(int count);
+
+  /// Apply button when more pages exist.
+  ///
+  /// In en, this message translates to:
+  /// **'Show {count}+ results'**
+  String filterShowCountMore(int count);
+
+  /// Clears every filter.
+  ///
+  /// In en, this message translates to:
+  /// **'Clear all'**
+  String get filterClearAll;
+
+  /// Semantic label of the chip row.
+  ///
+  /// In en, this message translates to:
+  /// **'Active filters'**
+  String get filterActiveLabel;
+
+  /// Tooltip of a chip's remove button.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove filter {filter}'**
+  String filterChipRemove(String filter);
+
+  /// Price chip with both bounds.
+  ///
+  /// In en, this message translates to:
+  /// **'{min} – {max}'**
+  String filterChipPriceRange(String min, String max);
+
+  /// Price chip with a minimum only.
+  ///
+  /// In en, this message translates to:
+  /// **'From {min}'**
+  String filterChipPriceFrom(String min);
+
+  /// Price chip with a maximum only.
+  ///
+  /// In en, this message translates to:
+  /// **'Up to {max}'**
+  String filterChipPriceUpTo(String max);
+
+  /// Title of the results listing.
+  ///
+  /// In en, this message translates to:
+  /// **'Results for “{query}”'**
+  String searchResultsTitle(String query);
 }
 
 class _AppLocalizationsDelegate

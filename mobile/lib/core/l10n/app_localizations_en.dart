@@ -291,4 +291,131 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get settingsSaveFailed => 'Could not save your choice. Try again.';
+
+  @override
+  String get searchHint => 'Search products';
+
+  @override
+  String get searchTitle => 'Search';
+
+  @override
+  String get searchRecentHeading => 'Recent searches';
+
+  @override
+  String get searchClearRecent => 'Clear recent searches';
+
+  @override
+  String searchRecentTapLabel(String query) {
+    return 'Search again for $query';
+  }
+
+  @override
+  String get filterButton => 'Filter';
+
+  @override
+  String filterButtonCount(int count) {
+    return 'Filter ($count)';
+  }
+
+  @override
+  String sortButton(String sort) {
+    return 'Sort: $sort';
+  }
+
+  @override
+  String get sortTitle => 'Sort by';
+
+  @override
+  String get sortNewest => 'Newest';
+
+  @override
+  String get sortPriceAsc => 'Price: low to high';
+
+  @override
+  String get sortPriceDesc => 'Price: high to low';
+
+  @override
+  String get sortRating => 'Rating';
+
+  @override
+  String get filterSheetTitle => 'Filters';
+
+  @override
+  String get filterCategoryHeading => 'Category';
+
+  @override
+  String get filterAllCategories => 'All categories';
+
+  @override
+  String filterPriceHeading(String currency) {
+    return 'Price ($currency)';
+  }
+
+  @override
+  String get filterPriceMin => 'Min';
+
+  @override
+  String get filterPriceMax => 'Max';
+
+  @override
+  String get filterRatingHeading => 'Rating';
+
+  @override
+  String get filterRatingAny => 'Any';
+
+  @override
+  String get filterRating3 => '3★ & up';
+
+  @override
+  String get filterRating4 => '4★ & up';
+
+  @override
+  String get filterShowResults => 'Show results';
+
+  @override
+  String filterShowCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count results',
+      one: '1 result',
+    );
+    return 'Show $_temp0';
+  }
+
+  @override
+  String filterShowCountMore(int count) {
+    return 'Show $count+ results';
+  }
+
+  @override
+  String get filterClearAll => 'Clear all';
+
+  @override
+  String get filterActiveLabel => 'Active filters';
+
+  @override
+  String filterChipRemove(String filter) {
+    return 'Remove filter $filter';
+  }
+
+  @override
+  String filterChipPriceRange(String min, String max) {
+    return '$min – $max';
+  }
+
+  @override
+  String filterChipPriceFrom(String min) {
+    return 'From $min';
+  }
+
+  @override
+  String filterChipPriceUpTo(String max) {
+    return 'Up to $max';
+  }
+
+  @override
+  String searchResultsTitle(String query) {
+    return 'Results for “$query”';
+  }
 }
