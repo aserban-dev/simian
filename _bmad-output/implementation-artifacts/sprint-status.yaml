@@ -32,7 +32,7 @@ development_status:
   3-8-adaptive-layout: done
   epic-3-retrospective: optional
   epic-4: in-progress
-  4-1-contract-identity: in-progress
+  4-1-contract-identity: done
   4-2-auth-extractor: backlog
   4-3-appcheck-layer: backlog
   4-4-user-rate-limits: backlog
@@ -42,8 +42,8 @@ development_status:
   4-8-sign-out-prefs: backlog
   4-9-mobile-app-check: backlog
   epic-4-retrospective: optional
-  epic-5: backlog
-  5-1-contract-orders: backlog
+  epic-5: in-progress
+  5-1-contract-orders: in-progress
   5-2-cart: backlog
   5-3-addresses-api: backlog
   5-4-mobile-addresses: backlog
