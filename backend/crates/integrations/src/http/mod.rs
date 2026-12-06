@@ -13,6 +13,8 @@ pub mod register;
 pub mod retry;
 
 #[cfg(test)]
+mod qa_tests;
+#[cfg(test)]
 mod tests;
 
 use std::borrow::Cow;

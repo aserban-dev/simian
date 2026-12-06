@@ -118,7 +118,7 @@ fn client(
 
 const FCM: &str = "https://fcm.googleapis.com/v1/projects/p/messages:send";
 
-// ---- AC-1: approval, switch and URL are checked before any I/O ----
+// ---- AC-1 (approval) and AC-2 (switch, URL): checked before any I/O ----
 
 #[tokio::test(start_paused = true)]
 async fn story_2_3_ac1_approved_on_good_url_200_is_one_attempt() {
@@ -162,7 +162,7 @@ async fn story_2_3_ac1_missing_or_proposed_row_is_refused_without_io() {
 }
 
 #[tokio::test(start_paused = true)]
-async fn story_2_3_ac1_switch_off_is_refused_without_io() {
+async fn story_2_3_ac2_switch_off_is_refused_without_io() {
     let (flags, dropped) = Flags::from_rows([(
         "systems.fcm.enabled".to_string(),
         serde_json::Value::Bool(false),
@@ -179,7 +179,7 @@ async fn story_2_3_ac1_switch_off_is_refused_without_io() {
 }
 
 #[tokio::test(start_paused = true)]
-async fn story_2_3_ac1_bad_urls_are_refused_without_io() {
+async fn story_2_3_ac2_bad_urls_are_refused_without_io() {
     let c = client(1.0, vec![]);
     for (system, url) in [
         (System::Fcm, "http://fcm.googleapis.com/v1"),
@@ -207,7 +207,7 @@ async fn story_2_3_ac1_bad_urls_are_refused_without_io() {
 }
 
 #[tokio::test(start_paused = true)]
-async fn story_2_3_ac1_subdomains_only_for_image_sources_and_r2_upload() {
+async fn story_2_3_ac2_subdomains_only_for_image_sources_and_r2_upload() {
     let c = client(
         1.0,
         vec![resp(200), resp(200), resp(200), resp(200), resp(200)],
@@ -351,7 +351,7 @@ async fn story_2_3_ac3_retry_after_over_60s_is_throttled_without_another_attempt
 }
 
 #[tokio::test(start_paused = true)]
-async fn story_2_3_ac3_redirect_is_not_followed() {
+async fn story_2_3_ac4_redirect_is_not_followed() {
     for status in [301, 302, 307, 308] {
         let c = client(1.0, vec![resp(status)]);
         let e = c
@@ -422,10 +422,10 @@ fn story_2_3_ac3_backoff_rules() {
     assert_eq!(retry::parse_retry_after("soon", t0()), None);
 }
 
-// ---- AC-2: every variant has a finite policy ----
+// ---- AC-3: every variant has a finite policy; AC-5: dev variants; AC-2: build test ----
 
 #[test]
-fn story_2_3_ac2_every_variant_has_finite_timeouts() {
+fn story_2_3_ac3_every_variant_has_finite_timeouts() {
     for &s in System::ALL {
         let p = policy::policy(s);
         assert!(p.connect_timeout > Duration::ZERO && p.connect_timeout <= Duration::from_secs(60));
@@ -444,7 +444,7 @@ fn story_2_3_ac2_every_variant_has_finite_timeouts() {
 
 #[cfg(feature = "dev-sources")]
 #[test]
-fn story_2_3_ac2_dev_sources_have_policies_and_switch_keys() {
+fn story_2_3_ac5_dev_sources_have_policies_and_switch_keys() {
     for s in [System::Dummyjson, System::Fakestoreapi, System::LoremPicsum] {
         let _ = policy::policy(s);
         assert!(simian_domain::flags::keys().contains(&s.switch_key()));
@@ -454,7 +454,7 @@ fn story_2_3_ac2_dev_sources_have_policies_and_switch_keys() {
 /// Build test (ADR 0043 item 2): each embedded row that names a variant has a pinned
 /// host within its `Domain`.
 #[test]
-fn story_2_3_ac1_embedded_rows_contain_their_pinned_hosts() {
+fn story_2_3_ac2_embedded_rows_contain_their_pinned_hosts() {
     for r in register::embedded() {
         let Some(&s) = System::ALL.iter().find(|s| s.name() == r.system) else {
             continue;
