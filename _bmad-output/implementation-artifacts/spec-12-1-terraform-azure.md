@@ -152,3 +152,5 @@ Status: done
 
 **Residual risks:** gate `terraform_plan` fails until the owner merges the sdlc-commands proposal; workflows need an owner PR; real plan unverified.
 
+
+**Round 2 (tests gate fix, ADR 0004):** round 1 committed the `AGENTS.md` sdlc-commands edit, so the `tests` gate failed ("this branch changed the gate block"). `AGENTS.md` is restored to the branch point 2e084e6279857dad3bbfa2206742626c9899e2df. The gate-block change (drop `envs/shared`, `envs/dev`, `envs/staging` init/validate from `terraform_plan`) is now an owner action, not part of this branch: until the owner merges it, the `terraform_plan` gate (infra stage only, not the build stage) would fail on the deleted roots. CI job `terraform` globs `terraform/envs/*` and needs no change. Re-run: orchestrator pytest 481 passed, web unittest 39 OK, terraform layout unittest 12 OK, `terraform fmt -check -recursive terraform` OK.
