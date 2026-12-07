@@ -12,6 +12,20 @@ use simian_domain::systems::System;
 use crate::http::{HeaderName, HeaderValue, OutboundRequest};
 
 const REGION: &str = "auto";
+/// Every R2 S3 endpoint host ends with this: `<account_id>.r2.cloudflarestorage.com` or the
+/// jurisdiction form `<account_id>.eu.r2.cloudflarestorage.com`.
+pub const HOST_SUFFIX: &str = ".r2.cloudflarestorage.com";
+
+/// Whether `host` is a bare R2 endpoint host: no scheme, path, port or userinfo, and a
+/// non-empty label before [`HOST_SUFFIX`].
+pub fn is_endpoint_host(host: &str) -> bool {
+    host.strip_suffix(HOST_SUFFIX).is_some_and(|account| {
+        !account.is_empty()
+            && account
+                .bytes()
+                .all(|b| b.is_ascii_alphanumeric() || b == b'-' || b == b'.')
+    })
+}
 const SERVICE: &str = "s3";
 
 /// Where and as whom to upload. Never printed (see the redacting `Debug`).
@@ -34,17 +48,28 @@ fn hex(bytes: &[u8]) -> String {
     bytes.iter().map(|b| format!("{b:02x}")).collect()
 }
 
-fn hmac(key: &[u8], data: &str) -> Vec<u8> {
-    let mut mac = Hmac::<Sha256>::new_from_slice(key).expect("hmac takes any key length");
+/// The request could not be signed. HMAC-SHA256 takes a key of any length, so this is not
+/// expected; it is returned rather than panicking (C-B6).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, thiserror::Error)]
+#[error("r2 request could not be signed")]
+pub struct SignError;
+
+fn hmac(key: &[u8], data: &str) -> Result<Vec<u8>, SignError> {
+    let mut mac = Hmac::<Sha256>::new_from_slice(key).map_err(|_| SignError)?;
     mac.update(data.as_bytes());
-    mac.finalize().into_bytes().to_vec()
+    Ok(mac.finalize().into_bytes().to_vec())
 }
 
 /// The SigV4 signing key for a `YYYYMMDD` date.
-pub fn signing_key(secret: &str, date: &str, region: &str, service: &str) -> Vec<u8> {
-    let k = hmac(format!("AWS4{secret}").as_bytes(), date);
-    let k = hmac(&k, region);
-    let k = hmac(&k, service);
+pub fn signing_key(
+    secret: &str,
+    date: &str,
+    region: &str,
+    service: &str,
+) -> Result<Vec<u8>, SignError> {
+    let k = hmac(format!("AWS4{secret}").as_bytes(), date)?;
+    let k = hmac(&k, region)?;
+    let k = hmac(&k, service)?;
     hmac(&k, "aws4_request")
 }
 
@@ -91,7 +116,7 @@ pub fn put_request(
     content_type: &str,
     body: Vec<u8>,
     now: SystemTime,
-) -> OutboundRequest {
+) -> Result<OutboundRequest, SignError> {
     let stamp = amz_date(now);
     let date = &stamp[..8];
     let path = format!(
@@ -113,8 +138,8 @@ pub fn put_request(
         "AWS4-HMAC-SHA256\n{stamp}\n{scope}\n{}",
         hex(&Sha256::digest(canonical.as_bytes()))
     );
-    let k = signing_key(&cfg.secret_access_key, date, REGION, SERVICE);
-    let signature = hex(&hmac(&k, &to_sign));
+    let k = signing_key(&cfg.secret_access_key, date, REGION, SERVICE)?;
+    let signature = hex(&hmac(&k, &to_sign)?);
     let authorization = format!(
         "AWS4-HMAC-SHA256 Credential={}/{scope}, SignedHeaders={signed}, Signature={signature}",
         cfg.access_key_id
@@ -136,7 +161,7 @@ pub fn put_request(
             req = req.header(HeaderName::from_static(name), v);
         }
     }
-    req
+    Ok(req)
 }
 
 #[cfg(test)]
@@ -151,11 +176,29 @@ mod tests {
             "20150830",
             "us-east-1",
             "iam",
-        );
+        )
+        .unwrap();
         assert_eq!(
             hex(&k),
             "c4afb1cc5771d871763a393e44b703571b55cc28424d1a5e86da6ed3c154a4b9"
         );
+    }
+
+    #[test]
+    fn endpoint_host_is_a_bare_r2_host() {
+        assert!(is_endpoint_host("acct.r2.cloudflarestorage.com"));
+        assert!(is_endpoint_host("acct.eu.r2.cloudflarestorage.com"));
+        for bad in [
+            ".r2.cloudflarestorage.com",
+            "r2.cloudflarestorage.com",
+            "acct.r2.cloudflarestorage.com:443",
+            "https://acct.r2.cloudflarestorage.com",
+            "u@acct.r2.cloudflarestorage.com",
+            "acct.r2.cloudflarestorage.com/x",
+            "evil.com",
+        ] {
+            assert!(!is_endpoint_host(bad), "{bad}");
+        }
     }
 
     #[test]
@@ -174,8 +217,8 @@ mod tests {
             secret_access_key: "sek".into(),
         };
         let now = UNIX_EPOCH + Duration::from_secs(1_433_116_800);
-        let a = put_request(&cfg, "products/x/0.webp", "image/webp", vec![1, 2], now);
-        let b = put_request(&cfg, "products/x/0.webp", "image/webp", vec![1, 2], now);
+        let a = put_request(&cfg, "products/x/0.webp", "image/webp", vec![1, 2], now).unwrap();
+        let b = put_request(&cfg, "products/x/0.webp", "image/webp", vec![1, 2], now).unwrap();
         assert_eq!(
             a.url,
             "https://acct.r2.cloudflarestorage.com/media/products/x/0.webp"

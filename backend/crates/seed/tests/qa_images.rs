@@ -22,7 +22,11 @@ use simian_store::catalogue::{AttributedImage, CatalogueSeed};
 use simian_store::{PgPool, StoreError};
 use uuid::Uuid;
 
-const HEADER: &str = "product_id,url\n";
+const HEADER: &str = "product_id,url,license,creator,source_url\n";
+/// The attribution columns of a valid override row (licence, creator, landing page).
+const ATTR: &str = ",Pixabay Content License,ann,https://pixabay.com/photos/x-777/";
+const LANDING: &str = "https://pixabay.com/photos/x-777/";
+
 const COMMITTED_OVERRIDES: &str = include_str!("../../../data/image-overrides.csv");
 
 // ---------------------------------------------------------------------------------------
@@ -733,24 +737,30 @@ async fn story_11_3_ac4_malformed_override_files_fail_before_any_call() {
     let other = seed.products[1].id;
     let files = [
         // Missing or wrong header.
-        format!("{id},https://cdn.pixabay.com/photo/1.jpg\n"),
-        format!("id,url\n{id},https://cdn.pixabay.com/photo/1.jpg\n"),
+        format!("{id},https://cdn.pixabay.com/photo/1.jpg{ATTR}\n"),
+        format!("id,url\n{id},https://cdn.pixabay.com/photo/1.jpg{ATTR}\n"),
         // The same product twice.
         format!(
-            "{HEADER}{id},https://cdn.pixabay.com/photo/1.jpg\n{id},https://cdn.pixabay.com/photo/2.jpg\n"
+            "{HEADER}{id},https://cdn.pixabay.com/photo/1.jpg{ATTR}\n{id},https://cdn.pixabay.com/photo/2.jpg{ATTR}\n"
         ),
         // No comma, bad UUID, no URL.
         format!("{HEADER}{id}\n"),
-        format!("{HEADER}not-a-uuid,https://cdn.pixabay.com/photo/1.jpg\n"),
+        format!("{HEADER}not-a-uuid,https://cdn.pixabay.com/photo/1.jpg{ATTR}\n"),
         format!("{HEADER}{id},\n"),
         // Port, userinfo, IP address, look-alike host.
-        format!("{HEADER}{id},https://cdn.pixabay.com:8443/photo/1.jpg\n"),
-        format!("{HEADER}{id},https://u:p@cdn.pixabay.com/photo/1.jpg\n"),
-        format!("{HEADER}{id},https://192.0.2.1/photo/1.jpg\n"),
-        format!("{HEADER}{id},https://pixabay.com.evil.example/1.jpg\n"),
+        format!("{HEADER}{id},https://cdn.pixabay.com:8443/photo/1.jpg{ATTR}\n"),
+        format!("{HEADER}{id},https://u:p@cdn.pixabay.com/photo/1.jpg{ATTR}\n"),
+        format!("{HEADER}{id},https://192.0.2.1/photo/1.jpg{ATTR}\n"),
+        format!("{HEADER}{id},https://pixabay.com.evil.example/1.jpg{ATTR}\n"),
+        // Missing licence, non-https or missing landing page, extra column.
+        format!("{HEADER}{id},https://cdn.pixabay.com/photo/1.jpg,,ann,https://pixabay.com/p/\n"),
+        format!("{HEADER}{id},https://cdn.pixabay.com/photo/1.jpg,CC0,ann,http://pixabay.com/p/\n"),
+        format!("{HEADER}{id},https://cdn.pixabay.com/photo/1.jpg,CC0,ann,\n"),
+        format!("{HEADER}{id},https://cdn.pixabay.com/photo/1.jpg,CC0\n"),
+        format!("{HEADER}{id},https://cdn.pixabay.com/photo/1.jpg{ATTR},x\n"),
         // One good row does not save a bad one after it.
         format!(
-            "{HEADER}{id},https://cdn.pixabay.com/photo/1.jpg\n{other},https://example.com/2.jpg\n"
+            "{HEADER}{id},https://cdn.pixabay.com/photo/1.jpg{ATTR}\n{other},https://example.com/2.jpg{ATTR}\n"
         ),
     ];
     for csv in files {
@@ -800,11 +810,20 @@ fn story_11_3_ac4_committed_override_file_is_valid_and_comments_are_ignored() {
     assert!(overrides::parse(COMMITTED_OVERRIDES, &ids, &domains()).is_ok());
     let id = seed.products[0].id;
     let csv = format!(
-        "# owner picks\n{HEADER}\n# a comment\n {id} , https://cdn.pixabay.com/photo/9.jpg \n"
+        "# owner picks\n{HEADER}\n# a comment\n {id} , https://cdn.pixabay.com/photo/9.jpg , CC0 , , https://openverse.org/image/9 \n"
     );
     let parsed = overrides::parse(&csv, &ids, &domains()).unwrap();
     assert_eq!(parsed[&id].url, "https://cdn.pixabay.com/photo/9.jpg");
     assert_eq!(parsed[&id].system, System::Pixabay);
+    assert_eq!(
+        parsed[&id].license, "CC0",
+        "the licence the owner wrote, never guessed"
+    );
+    assert_eq!(
+        parsed[&id].creator, None,
+        "an empty creator is null, not \"\" (C-7)"
+    );
+    assert_eq!(parsed[&id].source_url, "https://openverse.org/image/9");
 }
 
 #[tokio::test]
@@ -838,13 +857,14 @@ async fn story_11_3_ac4_override_replaces_only_the_primary_and_keeps_the_extras(
         &cache_dir("ov-b"),
         &seed,
         QUERIES_YAML,
-        &format!("{HEADER}{},{url}\n", p.id),
+        &format!("{HEADER}{},{url}{ATTR}\n", p.id),
     )
     .await
     .unwrap();
 
     let (a, b) = (store_a.0.lock().unwrap(), store_b.0.lock().unwrap());
-    assert_eq!(b[&p.id][0].source_url, url);
+    assert_eq!(b[&p.id][0].source_url, LANDING);
+    assert_eq!(b[&p.id][0].license, "Pixabay Content License");
     assert_eq!(b[&p.id][0].source, "pixabay");
     assert_eq!(b[&p.id][0].detail_path, format!("products/{}/0.webp", p.id));
     assert_eq!(a[&p.id][1..], b[&p.id][1..]);
@@ -909,13 +929,20 @@ async fn story_11_3_ac5_min_gap_pacer_spaces_calls_per_system() {
     assert_eq!(start.elapsed(), Duration::ZERO, "first call is not delayed");
     pacer.wait(System::Pixabay).await;
     pacer.wait(System::Pixabay).await;
-    assert!(start.elapsed() >= 2 * MIN_GAP);
+    assert_eq!(
+        start.elapsed(),
+        2 * MIN_GAP,
+        "each later call waits exactly the gap"
+    );
     // Another system has its own budget.
     let before = tokio::time::Instant::now();
     pacer.wait(System::Openverse).await;
     assert_eq!(before.elapsed(), Duration::ZERO);
-    // Not checked here: that a call after a long idle gap goes at once. `MinGapPacer`
-    // reads `std::time::Instant`, which paused tokio time does not move (T-5 gap, reported).
+    // After an idle gap longer than MIN_GAP the next call goes at once.
+    tokio::time::advance(MIN_GAP * 5).await;
+    let idle = tokio::time::Instant::now();
+    pacer.wait(System::Pixabay).await;
+    assert_eq!(idle.elapsed(), Duration::ZERO, "no wait after an idle gap");
 }
 
 #[tokio::test]
@@ -945,7 +972,7 @@ async fn story_11_3_ac5_adding_an_override_on_a_warm_cache_uploads_only_that_ima
         &cache,
         &seed,
         QUERIES_YAML,
-        &format!("{HEADER}{id},https://cdn.pixabay.com/photo/new.jpg\n"),
+        &format!("{HEADER}{id},https://cdn.pixabay.com/photo/new.jpg{ATTR}\n"),
     )
     .await
     .unwrap();

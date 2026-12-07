@@ -4,7 +4,9 @@
 use std::collections::HashMap;
 use std::future::Future;
 use std::sync::Mutex;
-use std::time::{Duration, Instant};
+use std::time::Duration;
+
+use tokio::time::Instant;
 
 use simian_domain::systems::System;
 
@@ -15,7 +17,8 @@ pub trait Pacer {
     fn wait(&self, system: System) -> impl Future<Output = ()>;
 }
 
-/// The production pacer: sleeps until `gap` has passed since the previous call.
+/// The production pacer: sleeps until `gap` has passed since the previous call. It reads
+/// `tokio::time::Instant`, so a test with a paused tokio clock controls its time (T-5).
 pub struct MinGapPacer {
     gap: Duration,
     next: Mutex<HashMap<System, Instant>>,

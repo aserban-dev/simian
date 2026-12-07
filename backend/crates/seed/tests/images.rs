@@ -17,7 +17,10 @@ use simian_store::StoreError;
 use simian_store::catalogue::{AttributedImage, CatalogueSeed};
 use uuid::Uuid;
 
-const OVERRIDES_HEADER: &str = "product_id,url\n";
+const OVERRIDES_HEADER: &str = "product_id,url,license,creator,source_url\n";
+/// The attribution columns of a valid override row (licence, creator, landing page).
+const ATTR: &str = ",Pixabay Content License,ann,https://pixabay.com/photos/x-777/";
+const LANDING: &str = "https://pixabay.com/photos/x-777/";
 
 fn exif_jpeg() -> Vec<u8> {
     let img = image::RgbImage::from_fn(1300, 120, |x, y| {
@@ -344,9 +347,9 @@ async fn story_11_3_ac4_bad_overrides_fail_before_any_call() {
     let known = seed.products[0].id;
     for row in [
         format!("{},https://cdn.pixabay.com/photo/1.jpg", Uuid::nil()),
-        format!("{known},http://cdn.pixabay.com/photo/1.jpg"),
-        format!("{known},https://images.unsplash.com/1.jpg"),
-        format!("{known},https://live.staticflickr.com/1.jpg"),
+        format!("{known},http://cdn.pixabay.com/photo/1.jpg{ATTR}"),
+        format!("{known},https://images.unsplash.com/1.jpg{ATTR}"),
+        format!("{known},https://live.staticflickr.com/1.jpg{ATTR}"),
     ] {
         let fake = Fake::default();
         let e = go(
@@ -376,12 +379,17 @@ async fn story_11_3_ac4_good_override_becomes_the_primary_image() {
         &store,
         &cache_dir("goodov"),
         &seed,
-        &format!("{OVERRIDES_HEADER}{id},{url}\n"),
+        &format!("{OVERRIDES_HEADER}{id},{url}{ATTR}\n"),
     )
     .await
     .unwrap();
     let rows = store.0.lock().unwrap();
-    assert_eq!(rows[&id][0].source_url, url);
+    assert_eq!(
+        rows[&id][0].source_url, LANDING,
+        "landing page, not the file URL"
+    );
+    assert_eq!(rows[&id][0].license, "Pixabay Content License");
+    assert_eq!(rows[&id][0].creator_name.as_deref(), Some("ann"));
     assert!(
         fake.calls
             .lock()

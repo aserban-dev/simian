@@ -12,7 +12,7 @@ use url::Url;
 use crate::http::register;
 
 /// The image-source systems whose files the seed may download, in order.
-pub const SOURCE_SYSTEMS: [System; 3] = [System::Pixabay, System::Openverse, System::Burst];
+pub const SOURCE_SYSTEMS: [System; 2] = [System::Pixabay, System::Openverse];
 
 /// One usable image found by a search.
 #[derive(Debug, Clone, PartialEq, Eq)]

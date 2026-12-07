@@ -2,26 +2,27 @@
 
 use serde::Deserialize;
 use simian_domain::systems::System;
-use url::Url;
 
 use super::{Candidate, ParseError, Parsed, domains_from_slice, is_https};
 use crate::http::OutboundRequest;
 
+/// The search endpoint.
+pub const API: &str = "https://pixabay.com/api/";
 pub const LICENSE: &str = "Pixabay Content License";
 /// Hits requested per call; the free tier allows up to 200.
 pub const PER_PAGE: u32 = 60;
 
 /// The search request. `key` is a secret: the URL is never logged (C-9).
 pub fn search_request(key: &str, query: &str, page: u32) -> OutboundRequest {
-    let mut url = Url::parse("https://pixabay.com/api/").expect("static url");
-    url.query_pairs_mut()
+    let query_string = url::form_urlencoded::Serializer::new(String::new())
         .append_pair("key", key)
         .append_pair("q", query)
         .append_pair("image_type", "photo")
         .append_pair("safesearch", "true")
         .append_pair("per_page", &PER_PAGE.to_string())
-        .append_pair("page", &page.to_string());
-    OutboundRequest::get(System::Pixabay, url.as_str())
+        .append_pair("page", &page.to_string())
+        .finish();
+    OutboundRequest::get(System::Pixabay, format!("{API}?{query_string}"))
 }
 
 /// The cache key of a search: never contains the API key.

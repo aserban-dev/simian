@@ -162,14 +162,6 @@ fn outbound(system: System, error: OutboundError) -> ImagesError {
     }
 }
 
-fn license_of(system: System) -> &'static str {
-    match system {
-        System::Pixabay => pixabay::LICENSE,
-        System::Burst => "Burst License",
-        _ => "CC0",
-    }
-}
-
 impl<H: HttpPort, P: Pacer, S: ImageStore> Pipeline<'_, H, P, S> {
     /// A search body from the cache, else from the source (paced).
     async fn search(
@@ -291,7 +283,8 @@ impl<H: HttpPort, P: Pacer, S: ImageStore> Pipeline<'_, H, P, S> {
             "image/webp",
             body,
             (self.params.clock)(),
-        );
+        )
+        .map_err(|_| ImagesError::Upload)?;
         let resp = self
             .http
             .send(req)
@@ -387,9 +380,9 @@ pub async fn run<H: HttpPort, P: Pacer, S: ImageStore>(
                 picks[0] = Candidate {
                     source_id: format!("override:{}", digest(&o.url)),
                     source: o.system.name(),
-                    license: license_of(o.system).to_owned(),
-                    creator: None,
-                    source_url: o.url.clone(),
+                    license: o.license.clone(),
+                    creator: o.creator.clone(),
+                    source_url: o.source_url.clone(),
                     download_url: o.url.clone(),
                     download_system: o.system,
                     alt: p.title_en.clone(),
@@ -427,8 +420,7 @@ impl ImagesConfig {
                 .ok_or(ConfigError::Missing(k))
         };
         let host = need("SIMIAN_R2_ENDPOINT_HOST")?;
-        if host.contains('/') || host.contains(':') || !host.ends_with(".r2.cloudflarestorage.com")
-        {
+        if !r2::is_endpoint_host(&host) {
             return Err(ConfigError::Invalid("SIMIAN_R2_ENDPOINT_HOST"));
         }
         Ok(ImagesConfig {

@@ -4,22 +4,23 @@
 
 use serde::Deserialize;
 use simian_domain::systems::System;
-use url::Url;
 
 use super::{Candidate, ParseError, Parsed, is_https, system_for_url};
 use crate::http::{HeaderName, HeaderValue, OutboundRequest};
 
+/// The search endpoint.
+pub const API: &str = "https://api.openverse.org/v1/images/";
 pub const PAGE_SIZE: u32 = 20;
 
 /// The search request; `token` is an optional OAuth bearer token (S-2).
 pub fn search_request(token: Option<&str>, query: &str, page: u32) -> OutboundRequest {
-    let mut url = Url::parse("https://api.openverse.org/v1/images/").expect("static url");
-    url.query_pairs_mut()
+    let query_string = url::form_urlencoded::Serializer::new(String::new())
         .append_pair("q", query)
         .append_pair("license", "cc0,pdm")
         .append_pair("page_size", &PAGE_SIZE.to_string())
-        .append_pair("page", &page.to_string());
-    let mut req = OutboundRequest::get(System::Openverse, url.as_str());
+        .append_pair("page", &page.to_string())
+        .finish();
+    let mut req = OutboundRequest::get(System::Openverse, format!("{API}?{query_string}"));
     if let Some(value) = token.and_then(|t| HeaderValue::from_str(&format!("Bearer {t}")).ok()) {
         req = req.header(HeaderName::from_static("authorization"), value);
     }
