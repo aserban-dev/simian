@@ -160,6 +160,60 @@ void main() {
     expect(h.runs, 1);
   });
 
+  testWidgets('AC-4 a drag down while signing in still runs the action '
+      'once after success', (tester) async {
+    final h = _Harness(tester);
+    h.google.gate = Completer<void>();
+    await h.pump(GatedAction.addToBasket);
+    await h.tapGated();
+    await tester.tap(find.text(_google));
+    await tester.pump();
+    await tester.fling(find.text(_footer), const Offset(0, 600), 2000);
+    await tester.pumpAndSettle();
+    expect(h.runs, 0, reason: 'sign-in still running');
+    h.google.gate!.complete();
+    await tester.pumpAndSettle();
+    expect(find.text(_footer), findsNothing);
+    expect(h.container.read(userSessionProvider), SessionStatus.signedIn);
+    expect(h.runs, 1);
+    expect(h.location, '/screen');
+  });
+
+  testWidgets('AC-2 a drag down while signing in, then a cancel, runs '
+      'nothing', (tester) async {
+    final h = _Harness(tester);
+    h.google
+      ..gate = Completer<void>()
+      ..outcome = SignInOutcome.cancelled;
+    await h.pump(GatedAction.addToBasket);
+    await h.tapGated();
+    await tester.tap(find.text(_google));
+    await tester.pump();
+    await tester.fling(find.text(_footer), const Offset(0, 600), 2000);
+    await tester.pumpAndSettle();
+    h.google.gate!.complete();
+    await tester.pumpAndSettle();
+    expect(h.container.read(userSessionProvider), SessionStatus.guest);
+    expect(h.runs, 0);
+    expect(h.location, '/screen');
+  });
+
+  testWidgets('AC-2 a dismiss after a failed attempt runs nothing', (
+    tester,
+  ) async {
+    final h = _Harness(tester);
+    h.google.outcome = SignInOutcome.failed;
+    await h.pump(GatedAction.addToBasket);
+    await h.tapGated();
+    await tester.tap(find.text(_google));
+    await tester.pumpAndSettle();
+    expect(find.text(_failure), findsOneWidget);
+    await tester.tap(find.byTooltip('Close'));
+    await tester.pumpAndSettle();
+    expect(find.text(_footer), findsNothing);
+    expect(h.runs, 0);
+  });
+
   testWidgets('AC-3 AC-4 success closes the sheet and runs the action once '
       'on the same route', (tester) async {
     final h = _Harness(tester);

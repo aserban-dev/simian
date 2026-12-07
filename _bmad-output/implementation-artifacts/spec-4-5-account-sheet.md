@@ -38,13 +38,6 @@ deferred:
     location: >-
       mobile/lib/core/integrations/auth/firebase_auth_backend.dart:40
     severity: medium (unverified)
-  - summary: >-
-      The Google adapter has no tests beyond googleOutcomeOf.
-    evidence: |-
-      Nothing covers idToken null, a failed initialize() retried on the next tap, or the credential exchange; it needs FirebaseAuth and GoogleSignIn fakes (they are injectable).
-    location: >-
-      mobile/lib/core/integrations/auth_google/google_sign_in_adapter.dart
-    severity: low
 ---
 
 <intent-contract>
@@ -195,7 +188,9 @@ Status: done
 
 **Review findings.** 28 findings: 4 patch entries (3 medium, 1 low: no dismiss while signing in; backend-sign-out clear test; `auth.enabled` gate made testable and tested; router wildcard), 5 deferred (Android Gradle plugin, iOS Google URL scheme, sheet on the branch navigator, start-up token window (unverified), Google adapter tests), the rest rejected with reasons in the triage log.
 
-**Follow-up review: recommended** (3 medium patched). Unverified risk: `PopScope(canPop: false)` is tested against the close button and a barrier tap, but not against a drag-down of the modal bottom sheet during sign-in.
+**Follow-up review: recommended** (3 medium patched).
+
+**QA (round 3, Eufrosina).** The drag-down risk was real: a fling of the sheet during sign-in closes it through `Navigator.pop`, which skips `PopScope`, and the pending action was dropped (AC-4). Fix: `AccountSheet.onSignInStarted` hands each sign-in to `showAccountSheet`, which, when the sheet closes without `true`, waits for the last sign-in and reports its success, so a success after any dismiss still runs the action once; a cancel or failure still runs nothing. Tests added: `account_sheet_test.dart` "AC-4 a drag down while signing in still runs the action once after success", "AC-2 a drag down while signing in, then a cancel, runs nothing", "AC-2 a dismiss after a failed attempt runs nothing"; `test/core/integrations/auth_google/google_sign_in_adapter_test.dart` (AC-3: credential exchange with the Google ID token, cancel and other Google errors, no ID token, failed Firebase exchange, failed `initialize()` retried on the next tap, one start per process), which closes the deferred "Google adapter untested" item.
 
 **Verification.** `dart format --set-exit-if-changed lib test tool`: 0 changed. `flutter analyze`: no issues. `flutter test`: 505 passed, 0 failed (full suite about 11.5 min on this host; the story's own tests are 71, about 2 min).
 

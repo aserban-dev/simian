@@ -13,15 +13,24 @@ import '../domain/gated_action.dart';
 /// `UserSession.signIn` succeeded; a dismiss or close gives `false`.
 /// Only `requireAccount` calls it (a lint test checks).
 Future<bool> showAccountSheet(BuildContext context, GatedAction action) async {
+  Future<SignInOutcome>? lastSignIn;
   final signedIn = await showModalBottomSheet<bool>(
     context: context,
     isScrollControlled: true,
     useSafeArea: true,
     showDragHandle: true,
     constraints: const BoxConstraints(maxWidth: 560),
-    builder: (_) => AccountSheet(action: action),
+    builder: (_) => AccountSheet(
+      action: action,
+      onSignInStarted: (signIn) => lastSignIn = signIn,
+    ),
   );
-  return signedIn ?? false;
+  if (signedIn == true) return true;
+  // A drag down closes the sheet without asking its PopScope, so a sign-in
+  // may still be running: its outcome decides, and a success still runs the
+  // pending action (FR-6). After a cancel or failure this is `false`.
+  final pending = lastSignIn;
+  return pending != null && await pending == SignInOutcome.success;
 }
 
 /// The action's reason line for the account sheet (UX microcopy).
@@ -47,9 +56,13 @@ String signInProviderName(AppLocalizations l10n, SignInMethod method) =>
 /// The reason line, the enabled providers (or the unavailable line), an
 /// inline failure message and the footer (FR-2, FR-3, FR-4).
 class AccountSheet extends ConsumerStatefulWidget {
-  const AccountSheet({super.key, required this.action});
+  const AccountSheet({super.key, required this.action, this.onSignInStarted});
 
   final GatedAction action;
+
+  /// Called with each sign-in as it starts, so the opener can still use its
+  /// outcome when the sheet is closed while it runs.
+  final void Function(Future<SignInOutcome> signIn)? onSignInStarted;
 
   @override
   ConsumerState<AccountSheet> createState() => _AccountSheetState();
@@ -65,7 +78,9 @@ class _AccountSheetState extends ConsumerState<AccountSheet> {
       _busy = method;
       _failed = null;
     });
-    final outcome = await ref.read(userSessionProvider.notifier).signIn(method);
+    final signIn = ref.read(userSessionProvider.notifier).signIn(method);
+    widget.onSignInStarted?.call(signIn);
+    final outcome = await signIn;
     if (!mounted) return;
     if (outcome == SignInOutcome.success) {
       context.pop(true);
