@@ -127,7 +127,7 @@ pub struct Params {
     pub pixabay_key: String,
     pub openverse_token: Option<String>,
     pub r2: R2Config,
-    pub now: SystemTime,
+    pub clock: fn() -> SystemTime,
     /// Approved image-source rows (`image_sources::approved_domains()`).
     pub domains: Vec<(System, String)>,
 }
@@ -285,7 +285,13 @@ impl<H: HttpPort, P: Pacer, S: ImageStore> Pipeline<'_, H, P, S> {
         if self.manifest.get(&key).map(String::as_str) == Some(source_id) {
             return Ok(());
         }
-        let req = r2::put_request(&self.params.r2, &key, "image/webp", body, self.params.now);
+        let req = r2::put_request(
+            &self.params.r2,
+            &key,
+            "image/webp",
+            body,
+            (self.params.clock)(),
+        );
         let resp = self
             .http
             .send(req)
@@ -464,7 +470,7 @@ pub async fn run_production(
         pixabay_key: cfg.pixabay_key,
         openverse_token: cfg.openverse_token,
         r2: cfg.r2,
-        now: SystemTime::now(),
+        clock: SystemTime::now,
         domains: image_sources::approved_domains(),
     };
     let overrides = include_str!("../../../../data/image-overrides.csv");

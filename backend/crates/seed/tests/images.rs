@@ -174,7 +174,7 @@ fn params() -> Params {
             access_key_id: "AKID".into(),
             secret_access_key: "SECRET".into(),
         },
-        now: UNIX_EPOCH + Duration::from_secs(1_800_000_000),
+        clock: || UNIX_EPOCH + Duration::from_secs(1_800_000_000),
         domains: vec![
             (System::Pixabay, "pixabay.com".into()),
             (System::Openverse, "openverse.org".into()),

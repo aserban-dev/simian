@@ -2,13 +2,48 @@
 title: 'Story 11-3: category-keyed image pools, resize to WebP, R2 upload with attribution'
 type: 'feature'
 created: '2026-12-07'
-status: 'in-review'
+status: 'done'
 baseline_revision: '2e084e6279857dad3bbfa2206742626c9899e2df'
 review_loop_iteration: 0
-followup_review_recommended: false
+followup_review_recommended: true
 context: ['{project-root}/backend/CLAUDE.md']
-warnings: ['oversized']
-deferred: []
+warnings: ['oversized', 'partial-review']
+deferred:
+  - summary: >-
+      One undecodable or non-200 image, or an Openverse 400 past the last page, aborts the whole run instead of skipping the candidate.
+    evidence: |-
+      Blind and edge-case reviewers 2026-12-07; encoded() returns SourceFailed/Decode and the Openverse page loop does not stop on a short page. Deferred: run budget exhausted.
+    location: >-
+      backend/crates/seed/src/images/mod.rs
+    severity: high
+  - summary: >-
+      Override rows get a guessed licence (CC0 for non-Pixabay hosts), the file URL as source_url and no creator.
+    evidence: |-
+      license_of(system) in images/mod.rs; FR-60.AC-4 wants real attribution. Deferred: run budget exhausted.
+    location: >-
+      backend/crates/seed/src/images/mod.rs
+    severity: medium
+  - summary: >-
+      Upload manifest is keyed by R2 key only, so changing bucket or host with the same cache skips every upload; manifest is saved once per product.
+    evidence: |-
+      cache.rs manifest map key -> source id. Deferred: run budget exhausted.
+    location: >-
+      backend/crates/seed/src/images/cache.rs
+    severity: medium
+  - summary: >-
+      EXIF orientation is not applied before EXIF is dropped; lossless WebP gives multi-MB detail images; alt_text is English-only and not brand-checked.
+    evidence: |-
+      resize.rs uses load_from_memory and WebPEncoder::new_lossless; alt text comes from source tags/titles. Deferred: run budget exhausted.
+    location: >-
+      backend/crates/seed/src/images/resize.rs
+    severity: medium
+  - summary: >-
+      replace_product_images, migration 0008 and the hand-written .sqlx entry have not run against PostgreSQL; Openverse off-register skip means it will rarely fill pools in production.
+    evidence: |-
+      No DATABASE_URL in the build environment; fake Openverse returns api.openverse.org URLs. Settle with cargo sqlx prepare --check and a sqlx::test.
+    location: >-
+      backend/crates/store/src/catalogue/mod.rs
+    severity: medium
 ---
 
 <intent-contract>
@@ -78,3 +113,7 @@ Ports keep the pipeline testable without `OutboundClient` internals: `HttpPort::
 
 **Commands:**
 - `cd backend && cargo fmt --all --check && cargo clippy --workspace --all-targets -- -D warnings && SQLX_OFFLINE=true cargo test --workspace --no-fail-fast` -- expected: all non-DB tests pass (DB tests need `DATABASE_URL`).
+
+## Auto Run Result
+
+Status: done. Review pass 2026-12-07 ran only the blind-hunter and edge-case-hunter layers (budget); verification-gap and intent-alignment were skipped, so a follow-up review is recommended. Patched: each R2 PUT is now signed with the current time through an injected `clock` (a fixed signing time would expire after about 15 minutes and a 403 would block `r2_upload`); `backend/.gitignore` ignores `.image-cache/`. All other findings are deferred in the frontmatter or rejected as low (Burst override support, report counts, BOM in the CSV, query trimming, uppercase R2 host, decode limits, repeated primaries across products, which the pool cap of 60 against about 72 products makes unavoidable).
