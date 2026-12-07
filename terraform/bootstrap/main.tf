@@ -1,6 +1,7 @@
-# Bootstrap, applied once by the owner with local state (I-4, ADR 0041). Creates:
-# - the Terraform state storage account (blob lease locking, Entra ID only, versioning);
-# - the GitHub Actions OIDC identities (I-5): plan (PRs), build (push images on main), deploy-<env>.
+# Bootstrap, applied once by the owner with local state (I-4, ADR 0048). Creates:
+# - the blob container `simian-tfstate` in Creative Sounds' state account (looked up by id, never owned);
+# - the GitHub Actions OIDC identities (I-5): plan (PRs), build (push images on main), deploy-prod;
+# - the build identity's AcrPush on the shared registry (ACR Basic cannot scope it to `simian/*`; accepted in ADR 0048).
 # No secrets are created. After apply, the owner sets the GitHub variables listed in terraform/CLAUDE.md.
 
 terraform {
@@ -24,76 +25,75 @@ variable "subscription_id" {
   default = "70368780-188c-47cf-b9f8-5263c0cfa9dd" # CREATIVE-SOUNDS (spec §2.3)
 }
 
-variable "location" {
-  type    = string
-  default = "westeurope"
-}
-
-variable "state_storage_account_name" {
-  type        = string
-  description = "Globally unique, 3-24 lowercase alphanumerics (for example stsimiantfstate<suffix>)."
-}
-
 variable "github_repository" {
   type    = string
   default = "aserban-dev/simian"
 }
 
 locals {
-  tags         = { project = "simian", env = "shared" }
-  environments = toset(["dev", "staging", "prod"])
-  issuer       = "https://token.actions.githubusercontent.com"
-  audience     = ["api://AzureADTokenExchange"]
+  tags     = { project = "simian", env = "prod" }
+  issuer   = "https://token.actions.githubusercontent.com"
+  audience = ["api://AzureADTokenExchange"]
 }
 
-resource "azurerm_resource_group" "tfstate" {
-  name     = "rg-simian-tfstate"
-  location = var.location
-  tags     = local.tags
+# --- Shared Creative Sounds resources: read only ---
+
+data "azurerm_resource_group" "shared" {
+  name = "cs-dev-rg"
 }
 
-resource "azurerm_storage_account" "tfstate" {
-  name                            = var.state_storage_account_name
-  resource_group_name             = azurerm_resource_group.tfstate.name
-  location                        = var.location
-  account_tier                    = "Standard"
-  account_replication_type        = "LRS"
-  min_tls_version                 = "TLS1_2"
-  https_traffic_only_enabled      = true
-  allow_nested_items_to_be_public = false
-  shared_access_key_enabled       = false
-  tags                            = local.tags
+# Generic lookups, not `azurerm_storage_account` / `azurerm_container_registry`: those call ListKeys /
+# listCredentials and would write the account keys or registry admin password into this state (I-5).
+# These return only ids, and Reader is enough.
+data "azurerm_resources" "tfstate" {
+  name                = "creativesoundstfstate"
+  resource_group_name = "cs-tfstate-rg"
+  type                = "Microsoft.Storage/storageAccounts"
 
-  blob_properties {
-    versioning_enabled = true
-    delete_retention_policy {
-      days = 30
+  lifecycle {
+    postcondition {
+      condition     = length(self.resources) == 1
+      error_message = "Storage account creativesoundstfstate not found in cs-tfstate-rg."
     }
   }
 }
 
+data "azurerm_resources" "acr" {
+  name                = "creativesoundsacr"
+  resource_group_name = "cs-acr-rg"
+  type                = "Microsoft.ContainerRegistry/registries"
+
+  lifecycle {
+    postcondition {
+      condition     = length(self.resources) == 1
+      error_message = "Container registry creativesoundsacr not found in cs-acr-rg."
+    }
+  }
+}
+
+# --- Simian's state container ---
+
 resource "azurerm_storage_container" "tfstate" {
-  name                  = "tfstate"
-  storage_account_id    = azurerm_storage_account.tfstate.id
+  name                  = "simian-tfstate"
+  storage_account_id    = one(data.azurerm_resources.tfstate.resources).id
   container_access_type = "private"
 }
 
-# --- GitHub Actions identities (OIDC, no stored credentials) ---
+# --- GitHub Actions identities (OIDC, no stored credentials), in cs-dev-rg ---
 
 resource "azurerm_user_assigned_identity" "plan" {
   name                = "id-simian-gha-plan"
-  resource_group_name = azurerm_resource_group.tfstate.name
-  location            = var.location
+  resource_group_name = data.azurerm_resource_group.shared.name
+  location            = data.azurerm_resource_group.shared.location
   tags                = local.tags
 }
 
 resource "azurerm_federated_identity_credential" "plan_pr" {
-  name                = "github-pull-request"
-  resource_group_name = azurerm_resource_group.tfstate.name
-  parent_id           = azurerm_user_assigned_identity.plan.id
-  issuer              = local.issuer
-  audience            = local.audience
-  subject             = "repo:${var.github_repository}:pull_request"
+  name      = "github-pull-request"
+  parent_id = azurerm_user_assigned_identity.plan.id
+  issuer    = local.issuer
+  audience  = local.audience
+  subject   = "repo:${var.github_repository}:pull_request"
 }
 
 # Plan reads everything and takes the state lease; it changes no resource.
@@ -113,41 +113,47 @@ resource "azurerm_role_assignment" "plan_state" {
 
 resource "azurerm_user_assigned_identity" "build" {
   name                = "id-simian-gha-build"
-  resource_group_name = azurerm_resource_group.tfstate.name
-  location            = var.location
+  resource_group_name = data.azurerm_resource_group.shared.name
+  location            = data.azurerm_resource_group.shared.location
   tags                = local.tags
 }
 
 resource "azurerm_federated_identity_credential" "build_main" {
-  name                = "github-main"
-  resource_group_name = azurerm_resource_group.tfstate.name
-  parent_id           = azurerm_user_assigned_identity.build.id
-  issuer              = local.issuer
-  audience            = local.audience
-  subject             = "repo:${var.github_repository}:ref:refs/heads/main"
+  name      = "github-main"
+  parent_id = azurerm_user_assigned_identity.build.id
+  issuer    = local.issuer
+  audience  = local.audience
+  subject   = "repo:${var.github_repository}:ref:refs/heads/main"
 }
 
-resource "azurerm_user_assigned_identity" "deploy" {
-  for_each            = local.environments
-  name                = "id-simian-gha-deploy-${each.key}"
-  resource_group_name = azurerm_resource_group.tfstate.name
-  location            = var.location
-  tags                = merge(local.tags, { env = each.key })
+resource "azurerm_role_assignment" "build_acr_push" {
+  scope                = one(data.azurerm_resources.acr.resources).id
+  role_definition_name = "AcrPush"
+  principal_id         = azurerm_user_assigned_identity.build.principal_id
+  principal_type       = "ServicePrincipal"
 }
 
-# Only a job running in the matching GitHub environment (approval-gated for staging and prod) gets this token.
-resource "azurerm_federated_identity_credential" "deploy_env" {
-  for_each            = local.environments
-  name                = "github-env-${each.key}"
-  resource_group_name = azurerm_resource_group.tfstate.name
-  parent_id           = azurerm_user_assigned_identity.deploy[each.key].id
-  issuer              = local.issuer
-  audience            = local.audience
-  subject             = "repo:${var.github_repository}:environment:${each.key}"
+resource "azurerm_user_assigned_identity" "deploy_prod" {
+  name                = "id-simian-gha-deploy-prod"
+  resource_group_name = data.azurerm_resource_group.shared.name
+  location            = data.azurerm_resource_group.shared.location
+  tags                = local.tags
 }
 
-output "state_storage_account_name" {
-  value = azurerm_storage_account.tfstate.name
+# Only a job running in the approval-gated GitHub environment `prod` gets this token (I-7).
+resource "azurerm_federated_identity_credential" "deploy_prod" {
+  name      = "github-env-prod"
+  parent_id = azurerm_user_assigned_identity.deploy_prod.id
+  issuer    = local.issuer
+  audience  = local.audience
+  subject   = "repo:${var.github_repository}:environment:prod"
+}
+
+# The deploy identity gets Contributor on the `simian-api` app only, assigned in envs/prod once the app
+# exists (register row azure_arm: "deploy-prod = its container app only"). It never runs Terraform.
+
+output "state_container_name" {
+  value = azurerm_storage_container.tfstate.name
 }
 
 output "plan_client_id" {
@@ -158,6 +164,6 @@ output "build_client_id" {
   value = azurerm_user_assigned_identity.build.client_id
 }
 
-output "deploy_client_ids" {
-  value = { for k, v in azurerm_user_assigned_identity.deploy : k => v.client_id }
+output "deploy_prod_client_id" {
+  value = azurerm_user_assigned_identity.deploy_prod.client_id
 }

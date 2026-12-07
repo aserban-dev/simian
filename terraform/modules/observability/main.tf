@@ -1,16 +1,13 @@
-# Log Analytics (30 days), owner mail action group, the closed list of alert rules and the cost budget
-# (ADR 0041, I-8, I-10). The alert events are listed in alert-events.json; the backend's `alerts` module
-# test compares its event enum with that file, so the two cannot drift (ADR 0041, SEC-10).
+# Log Analytics (30 days), owner mail action group and the closed list of alert rules (ADR 0048, I-10).
+# The root creates this module only when enable_log_analytics = true (default false); the cost budget
+# lives in the root. The alert events are listed in alert-events.json; the backend's `alerts` module test
+# compares its event enum with that file, so the two cannot drift (ADR 0048, SEC-10).
 
 variable "name_prefix" {
   type = string
 }
 
 variable "resource_group_name" {
-  type = string
-}
-
-variable "resource_group_id" {
   type = string
 }
 
@@ -24,12 +21,18 @@ variable "tags" {
 
 variable "owner_email" {
   type        = string
-  description = "Where alerts and the budget warning go."
+  description = "Where alerts go."
+}
+
+variable "app_alerts_enabled" {
+  type        = bool
+  description = "True when the API container app is deployed; only then are the event and app alert rules created."
+  default     = false
 }
 
 variable "container_app_id" {
   type        = string
-  description = "The API container app; null while the app is not deployed (no app alerts then)."
+  description = "The API container app id; read only when app_alerts_enabled."
   default     = null
 }
 
@@ -38,19 +41,8 @@ variable "container_app_name" {
   default = "simian-api"
 }
 
-variable "monthly_budget_eur" {
-  type        = number
-  description = "The owner's monthly cost ceiling for this environment (I-8)."
-}
-
-variable "budget_start_date" {
-  type        = string
-  description = "First day of a month, RFC 3339. Azure rejects a start in the past on create, so the owner sets it at first apply."
-  default     = "2027-01-01T00:00:00Z"
-}
-
 locals {
-  # Closed list (ADR 0041), read from alert-events.json so Terraform and the backend test share one source.
+  # Closed list (ADR 0048), read from alert-events.json so Terraform and the backend test share one source.
   alert_events = toset(jsondecode(file("${path.module}/alert-events.json")).events)
 
   event_queries = {
@@ -62,7 +54,7 @@ locals {
     KQL
   }
 
-  app_alerts = var.container_app_id == null ? {} : { api = var.container_app_id }
+  app_alerts = var.app_alerts_enabled ? { api = var.container_app_id } : {}
 }
 
 resource "azurerm_log_analytics_workspace" "this" {
@@ -89,7 +81,7 @@ resource "azurerm_monitor_action_group" "owner" {
 
 # One rule per alert event logged by the backend `alerts` module.
 resource "azurerm_monitor_scheduled_query_rules_alert_v2" "event" {
-  for_each             = var.container_app_id == null ? toset([]) : local.alert_events
+  for_each             = var.app_alerts_enabled ? local.alert_events : toset([])
   name                 = "alert-${var.name_prefix}-${replace(each.key, "_", "-")}"
   resource_group_name  = var.resource_group_name
   location             = var.location
@@ -97,7 +89,7 @@ resource "azurerm_monitor_scheduled_query_rules_alert_v2" "event" {
   severity             = 1
   evaluation_frequency = "PT15M"
   window_duration      = "PT15M"
-  description          = "simian-api logged ${each.key} (ADR 0041)."
+  description          = "simian-api logged ${each.key} (ADR 0048)."
   tags                 = var.tags
 
   criteria {
@@ -201,41 +193,10 @@ resource "azurerm_monitor_metric_alert" "restarts" {
   }
 }
 
-resource "azurerm_consumption_budget_resource_group" "this" {
-  name              = "budget-${var.name_prefix}"
-  resource_group_id = var.resource_group_id
-  amount            = var.monthly_budget_eur
-  time_grain        = "Monthly"
-
-  time_period {
-    start_date = var.budget_start_date
-  }
-
-  notification {
-    enabled        = true
-    threshold      = 80
-    operator       = "GreaterThanOrEqualTo"
-    threshold_type = "Actual"
-    contact_emails = [var.owner_email]
-  }
-
-  notification {
-    enabled        = true
-    threshold      = 100
-    operator       = "GreaterThanOrEqualTo"
-    threshold_type = "Forecasted"
-    contact_emails = [var.owner_email]
-  }
-
-  lifecycle {
-    ignore_changes = [time_period]
-  }
-}
-
-output "workspace_id" {
-  value = azurerm_log_analytics_workspace.this.id
-}
-
 output "alert_events" {
   value = sort(tolist(local.alert_events))
+}
+
+output "event_rule_names" {
+  value = sort([for r in azurerm_monitor_scheduled_query_rules_alert_v2.event : r.name])
 }

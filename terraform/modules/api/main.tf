@@ -1,13 +1,11 @@
-# Container Apps environment (consumption) and the `simian-api` app (ADR 0041, AD-17, I-3, I-6).
+# The `simian-api` app in the shared Container Apps environment `cs-dev-cae` (ADR 0048, AD-17, I-3, I-6).
+# The environment, registry and Key Vault belong to Creative Sounds and are only passed in by id.
 # - Replicas: min = max = var.api_replicas (FR-66.AC-2).
 # - Image: always pinned by digest (never a tag, never `latest`). Deploys from GitHub Actions change the
 #   image, so Terraform ignores it after creation.
 # - Ingress: HTTPS only (allow_insecure_connections = false), port 8080, allowed only from Cloudflare ranges (ADR 0039).
-# - Secrets: Key Vault references read by the app's user-assigned identity; no value passes through Terraform.
-
-variable "name_prefix" {
-  type = string
-}
+# - Secrets: Key Vault references read by the app's user-assigned identity `simian-api-id`, which holds
+#   `Key Vault Secrets User` on each `simian-*` secret only, never on the vault; no value passes through Terraform.
 
 variable "resource_group_name" {
   type = string
@@ -21,24 +19,25 @@ variable "tags" {
   type = map(string)
 }
 
-variable "log_analytics_workspace_id" {
-  type = string
+variable "container_app_environment_id" {
+  type        = string
+  description = "The shared Container Apps environment (read as a data source by the root)."
 }
 
 variable "deploy_app" {
   type        = bool
-  description = "Create the container app. False until Key Vault holds the app's secrets and an image is in ACR (see terraform/CLAUDE.md, bootstrap order)."
+  description = "Create the container app and the per-secret role assignments. False until Key Vault holds the app's secrets (written by Ansible) and an image is in ACR (see terraform/CLAUDE.md, bootstrap order)."
   default     = false
 }
 
 variable "image" {
   type        = string
-  description = "Image reference pinned by digest: <registry>/simian-api@sha256:<64 hex>."
+  description = "Image reference pinned by digest: <registry>/simian/api@sha256:<64 hex>."
   default     = null
 
   validation {
-    condition     = var.image == null || can(regex("^[a-z0-9.-]+/simian-api@sha256:[0-9a-f]{64}$", var.image))
-    error_message = "image must be pinned by digest (<registry>/simian-api@sha256:<digest>), never by tag."
+    condition     = var.image == null || can(regex("^[a-z0-9.-]+/simian/api@sha256:[0-9a-f]{64}$", var.image))
+    error_message = "image must be pinned by digest (<registry>/simian/api@sha256:<digest>), never by tag."
   }
 }
 
@@ -51,7 +50,8 @@ variable "registry_id" {
 }
 
 variable "key_vault_id" {
-  type = string
+  type        = string
+  description = "Id of the shared vault; used only to build per-secret scopes."
 }
 
 variable "key_vault_uri" {
@@ -76,8 +76,13 @@ variable "env" {
 
 variable "key_vault_secrets" {
   type        = map(string)
-  description = "Environment variable => Key Vault secret name. Values are read by the managed identity at revision start."
+  description = "Environment variable => Key Vault secret name (simian-*). Values are read by the managed identity at revision start."
   default     = {}
+
+  validation {
+    condition     = alltrue([for v in values(var.key_vault_secrets) : can(regex("^simian-[a-z0-9-]+$", v))])
+    error_message = "Every Key Vault secret name must match simian-* (lowercase letters, digits, hyphens)."
+  }
 }
 
 variable "ingress_allowed_cidrs" {
@@ -92,7 +97,7 @@ variable "custom_hostname" {
 }
 
 resource "azurerm_user_assigned_identity" "api" {
-  name                = "id-${var.name_prefix}-api"
+  name                = "simian-api-id"
   resource_group_name = var.resource_group_name
   location            = var.location
   tags                = var.tags
@@ -105,19 +110,21 @@ resource "azurerm_role_assignment" "acr_pull" {
   principal_type       = "ServicePrincipal"
 }
 
-resource "azurerm_container_app_environment" "this" {
-  name                       = "cae-${var.name_prefix}"
-  resource_group_name        = var.resource_group_name
-  location                   = var.location
-  log_analytics_workspace_id = var.log_analytics_workspace_id
-  tags                       = var.tags
+# Scoped to each secret, not the vault (ADR 0048 decision 3). Created with the app because a secret-scoped
+# assignment needs the secret to exist, and Ansible writes the values first.
+resource "azurerm_role_assignment" "secret_reader" {
+  for_each             = var.deploy_app ? toset(values(var.key_vault_secrets)) : toset([])
+  scope                = "${var.key_vault_id}/secrets/${each.value}"
+  role_definition_name = "Key Vault Secrets User"
+  principal_id         = azurerm_user_assigned_identity.api.principal_id
+  principal_type       = "ServicePrincipal"
 }
 
 resource "azurerm_container_app" "api" {
   count                        = var.deploy_app ? 1 : 0
   name                         = "simian-api"
   resource_group_name          = var.resource_group_name
-  container_app_environment_id = azurerm_container_app_environment.this.id
+  container_app_environment_id = var.container_app_environment_id
   revision_mode                = "Single"
   tags                         = var.tags
 
@@ -221,7 +228,7 @@ resource "azurerm_container_app" "api" {
     }
   }
 
-  depends_on = [azurerm_role_assignment.acr_pull]
+  depends_on = [azurerm_role_assignment.acr_pull, azurerm_role_assignment.secret_reader]
 }
 
 resource "azurerm_container_app_custom_domain" "api" {
@@ -239,22 +246,19 @@ output "identity_principal_id" {
   value = azurerm_user_assigned_identity.api.principal_id
 }
 
-output "identity_id" {
-  value = azurerm_user_assigned_identity.api.id
-}
-
-output "environment_id" {
-  value = azurerm_container_app_environment.this.id
-}
-
-output "environment_static_ip" {
-  value = azurerm_container_app_environment.this.static_ip_address
-}
-
 output "app_id" {
   value = var.deploy_app ? azurerm_container_app.api[0].id : null
 }
 
 output "app_fqdn" {
   value = var.deploy_app ? azurerm_container_app.api[0].ingress[0].fqdn : null
+}
+
+output "secret_reader_secrets" {
+  description = "Secrets for which the identity holds Key Vault Secrets User."
+  value       = sort(keys(azurerm_role_assignment.secret_reader))
+}
+
+output "app_created" {
+  value = length(azurerm_container_app.api) == 1
 }
