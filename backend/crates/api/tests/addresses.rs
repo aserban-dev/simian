@@ -442,3 +442,51 @@ async fn story_5_3_list_with_store_down_is_503() {
     assert_contract(LIST, "get", &r);
     assert_eq!(r.body["code"], "unavailable");
 }
+
+/// AC-1 under contention: two first creates at once both succeed and leave one default
+/// (the `FOR UPDATE` lock on the user row serialises the default rule).
+#[sqlx::test(migrator = "simian_store::MIGRATOR")]
+async fn story_5_3_ac1_concurrent_first_creates_keep_one_default(pool: PgPool) {
+    let (state, geo) = setup(&pool);
+    // Provision the user first so both writes contend on the same user row.
+    assert_eq!(list(&state, "uid-c").await.len(), 0);
+    let (body_a, body_b) = (named("A"), named("B"));
+    let (a, b) = tokio::join!(
+        create(&state, "uid-c", &body_a),
+        create(&state, "uid-c", &body_b)
+    );
+    assert_eq!(a.status, StatusCode::CREATED);
+    assert_eq!(b.status, StatusCode::CREATED);
+    assert_eq!(geo.calls(), 2);
+    let items = list(&state, "uid-c").await;
+    assert_eq!(items.len(), 2);
+    assert_eq!(defaults(&items).len(), 1);
+    assert_one_default(&pool).await;
+}
+
+fn startup_config(url: &str, key: Option<&str>) -> simian_api::config::Config {
+    simian_api::config::Config::from_lookup(|k| match k {
+        "SIMIAN_DATABASE_URL" => Some(url.to_owned()),
+        "SIMIAN_GEOCODING_API_KEY" => key.map(str::to_owned),
+        _ => None,
+    })
+    .expect("config")
+}
+
+/// Startup wires the Google geocoder only when `SIMIAN_GEOCODING_API_KEY` is set.
+#[sqlx::test(migrations = false)]
+async fn story_5_3_ac2_startup_wires_geocoder_from_simian_variable(
+    _opts: sqlx::postgres::PgPoolOptions,
+    connect: sqlx::postgres::PgConnectOptions,
+) {
+    use sqlx::ConnectOptions;
+    let url = connect.to_url_lossy().to_string();
+    let on = simian_api::prepare_with(&startup_config(&url, Some("test-key")), None)
+        .await
+        .expect("startup");
+    assert!(on.geocoder.is_some(), "key set: geocoder wired");
+    let off = simian_api::prepare_with(&startup_config(&url, None), None)
+        .await
+        .expect("startup");
+    assert!(off.geocoder.is_none(), "no key: no geocoder");
+}
