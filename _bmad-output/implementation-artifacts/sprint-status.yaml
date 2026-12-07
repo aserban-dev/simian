@@ -1,4 +1,4 @@
-# Rendered by Zamolxe (Orchestrator); run 20261207-083521-story merged into main's file.
+# Rendered by Zamolxe (Orchestrator); run 20261207-090633-story merged into main's file.
 generated: '2026-12-05T19:08:41Z'
 project: simian
 tracking_system: file-system
@@ -106,3 +106,4 @@ development_status:
   0-116-sdlc-refresh-a-blocked-unit-s-reason: done
   epic-0: done
   epic-0-retrospective: optional
+  0-115-sdlc-ui-a-read-only-local-page-to: done
