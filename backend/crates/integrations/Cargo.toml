@@ -6,10 +6,15 @@ rust-version.workspace = true
 publish.workspace = true
 
 [features]
+# Test-only RSA key generation and token signing, shared with the api tests.
+testkit = ["dep:rsa", "dep:rand_core"]
 # Dev-only sources (dummyjson, fakestoreapi, lorem_picsum); public builds never enable it.
 dev-sources = ["simian-domain/dev-sources"]
 
 [dependencies]
+base64.workspace = true
+ring.workspace = true
+serde_json.workspace = true
 simian-domain.workspace = true
 httpdate.workspace = true
 reqwest.workspace = true
@@ -22,8 +27,17 @@ webpki-roots.workspace = true
 hmac.workspace = true
 sha2.workspace = true
 serde.workspace = true
-serde_json.workspace = true
 
 [dev-dependencies]
 tokio = { workspace = true, features = ["test-util"] }
+simian-integrations = { path = ".", features = ["testkit"] }
 tracing-subscriber.workspace = true
+
+[dependencies.rsa]
+version = "0.9"
+optional = true
+
+[dependencies.rand_core]
+version = "0.6"
+features = ["getrandom"]
+optional = true

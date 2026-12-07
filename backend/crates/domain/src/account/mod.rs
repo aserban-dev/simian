@@ -45,6 +45,8 @@ pub enum TokenError {
     IssuedInFuture,
     #[error("account deleted")]
     Deleted,
+    #[error("signing keys unavailable")]
+    KeysUnavailable,
 }
 
 impl TokenError {
@@ -60,6 +62,7 @@ impl TokenError {
             TokenError::Expired => "token_expired",
             TokenError::IssuedInFuture => "token_issued_in_future",
             TokenError::Deleted => "account_deleted",
+            TokenError::KeysUnavailable => "token_keys_unavailable",
         }
     }
 }

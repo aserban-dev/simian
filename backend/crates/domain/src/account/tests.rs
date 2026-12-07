@@ -112,6 +112,7 @@ fn story_4_2_ac5_error_codes_are_stable_and_distinct() {
         TokenError::Expired,
         TokenError::IssuedInFuture,
         TokenError::Deleted,
+        TokenError::KeysUnavailable,
     ];
     let mut codes: Vec<_> = all.iter().map(|e| e.code()).collect();
     codes.sort_unstable();
