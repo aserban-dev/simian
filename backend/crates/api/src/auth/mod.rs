@@ -14,7 +14,7 @@ use axum::http::StatusCode;
 use axum::http::header::AUTHORIZATION;
 use axum::http::request::Parts;
 use axum::response::{IntoResponse, Response};
-use hmac::{Hmac, KeyInit, Mac};
+use hmac::{Hmac, Mac};
 use sha2::Sha256;
 use simian_domain::account::{AccountError, AccountStore, TokenError, User};
 use simian_integrations::firebase::FirebaseVerifier;
