@@ -347,6 +347,30 @@ void main() {
       });
     });
 
+    test('AC-6 a forced refresh that hangs gives no token after '
+        'idTokenTimeout (C-8)', () async {
+      await c.read(userSessionProvider.notifier).signIn(SignInMethod.google);
+      fakeAsync((async) {
+        backend.tokenHangs = true;
+        var done = false;
+        String? token = 'unset';
+        unawaited(
+          c.read(userSessionProvider.notifier).idToken(forceRefresh: true).then(
+            (t) {
+              token = t;
+              done = true;
+            },
+          ),
+        );
+        async.elapse(idTokenTimeout - const Duration(milliseconds: 1));
+        expect(done, isFalse);
+        async.elapse(const Duration(milliseconds: 1));
+        expect(done, isTrue);
+        expect(token, isNull);
+        expect(c.read(userSessionProvider), SessionStatus.signedIn);
+      });
+    });
+
     test('AC-6 expire signs out, clears only the user scope', () async {
       await c.read(userSessionProvider.notifier).signIn(SignInMethod.google);
       await db
