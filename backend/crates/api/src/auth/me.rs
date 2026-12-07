@@ -6,7 +6,7 @@ use axum::extract::State;
 use axum::http::StatusCode;
 use axum::response::{IntoResponse, Response};
 use serde_json::{Value, json};
-use simian_domain::account::{AccountError, PreferencesPatch, User};
+use simian_domain::account::{AccountError, PreferencesPatch, TokenError, User};
 use tracing::warn;
 
 use super::AuthUser;
@@ -83,7 +83,10 @@ pub async fn patch_me(State(state): State<AppState>, auth: AuthUser, body: Bytes
     match accounts.update_preferences(auth.user.id, &patch).await {
         Ok(user) => Json(me(&user)).into_response(),
         Err(AccountError::Deleted) => {
-            warn!(event = "me_update_failed", error_code = "account_deleted");
+            warn!(
+                event = "me_update_failed",
+                error_code = TokenError::Deleted.code()
+            );
             problem(StatusCode::UNAUTHORIZED, "unauthenticated", "Unauthorized")
         }
         Err(AccountError::Unavailable) => {

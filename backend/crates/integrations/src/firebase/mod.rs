@@ -261,8 +261,11 @@ impl FirebaseVerifier {
             Ok(set) if !set.keys.is_empty() => set,
             _ => {
                 // Bounded upstream calls: retry no sooner than the refetch floor, and
-                // never replace good keys with an empty or failed set.
-                cache.expires_at = Some(now.saturating_add(UNKNOWN_KID_REFETCH_SECS));
+                // never replace good keys with an empty or failed set. A failed
+                // unknown-kid refetch leaves an unexpired cache lifetime alone.
+                if cache.expires_at.is_none_or(|t| now >= t) {
+                    cache.expires_at = Some(now.saturating_add(UNKNOWN_KID_REFETCH_SECS));
+                }
                 return Err(TokenError::KeysUnavailable);
             }
         };

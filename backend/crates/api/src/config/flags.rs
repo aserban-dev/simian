@@ -69,3 +69,25 @@ impl simian_integrations::http::Switches for FlagsCache {
         self.snapshot().switch(&system.switch_key())
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use serde_json::json;
+    use simian_domain::systems::System;
+    use simian_integrations::http::Switches;
+
+    #[test]
+    fn story_4_2_ac1_jwks_kill_switch_reads_the_live_snapshot() {
+        let cache = FlagsCache::default();
+        let switches: &dyn Switches = &cache;
+        assert!(switches.enabled(System::FirebaseJwks));
+        let off = (System::FirebaseJwks.switch_key(), json!(false));
+        let (flags, dropped) = Flags::from_rows([off]);
+        assert_eq!(dropped, 0);
+        cache.replace(flags);
+        assert!(!switches.enabled(System::FirebaseJwks));
+        cache.replace(Flags::default());
+        assert!(switches.enabled(System::FirebaseJwks));
+    }
+}

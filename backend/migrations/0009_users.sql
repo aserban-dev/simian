@@ -25,3 +25,5 @@ CREATE TABLE deletion_markers (
 -- Promised by 0002_jobs.sql: a user's jobs go with the user.
 ALTER TABLE jobs
     ADD CONSTRAINT jobs_user_id_fkey FOREIGN KEY (user_id) REFERENCES users (id) ON DELETE CASCADE;
+-- The cascade from a user deletion (story 9-1) finds the user's jobs by this index.
+CREATE INDEX jobs_user_id_idx ON jobs (user_id) WHERE user_id IS NOT NULL;

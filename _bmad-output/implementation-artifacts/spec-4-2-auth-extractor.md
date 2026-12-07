@@ -191,6 +191,57 @@ deferred:
     - `false` `reject` edits outside `touches` — wiring in lib.rs, config.rs, ROUTES and the contract is required to serve `/me`.
     - `low` `reject` no enforcement of user_id predicates for future queries — a review rule (AD-5), not this story's code.
 
+### 2026-12-07 — Review pass (follow-up, round 5)
+- verdicts: 43 findings — high 1, medium 5, low 29, false 8, maybe-false 0
+- findings:
+  - Blind Hunter
+    - `medium` `patch` lock-wait test counts ungranted advisory locks across the whole cluster — `qa_auth_db.rs` now filters `pg_locks` on the current database.
+    - `low` `patch` `jobs.user_id` FK has no index for the story 9-1 cascade — `CREATE INDEX jobs_user_id_idx` added (partial, non-null). The "FK fails on existing rows" half is refuted: no job writer sets `user_id` before this story.
+    - `false` `reject` carried: write transaction on every authenticated call — AD-5 prescribes it.
+    - `medium` `defer` carried: cache mutex held across the JWKS fetch.
+    - `low` `reject` stale keys kept without a ceiling while fetches fail — needs an outage longer than max-age plus Google retiring a key; the cap adds state and branches.
+    - `low` `defer` carried: auth_time / email_verified (and now `sign_in_provider`) not checked — needs Loredan (Architect).
+    - `low` `reject` provider name/email/picture stored without length or https checks — signed by Google; validation adds branches; noted for Veronel (Security & Compliance).
+    - `low` `reject` carried: no token length cap.
+    - `low` `reject` half-set auth config starts with auth off — the intent says either missing fails closed (`auth_not_configured`); noted for Pacala (DevOps).
+    - `low` `patch` `MemoryAccounts` answers `Unavailable` for a missing row, unlike `PgAccountStore` — now `Deleted`; the unread `order` field removed.
+    - `low` `reject` carried: duplicated crypto crates / rsa advisory.
+    - `low` `reject` carried: PATCH ignores Content-Type.
+    - `false` `reject` App Check not enforced — story 4-3 per the intent's Never list.
+    - `low` `reject` no `WWW-Authenticate` on 401 — the contract does not declare it.
+    - `low` `reject` `AuthRejection(StatusCode)` maps any non-401 to 503; `user_id` duplicates `user.id` — cosmetic.
+    - `low` `reject` log capture misses `me_update_failed`, `auth_store_failed` and startup lines — they log only fixed `event`/`error_code` literals.
+  - Edge Case Hunter
+    - `medium` `defer` carried: mutex held during fetch (same root cause as above).
+    - `low` `patch` a failed unknown-kid refetch cut an unexpired cache to 60 s — `refresh` now sets the back-off only when the cache has expired.
+    - `low` `reject` injected clock going backwards skips the throttle — only test clocks can go back; guard adds a branch.
+    - `low` `reject` JWK with `use=enc` or another alg accepted — Google's set holds only RS256 signing keys and the token header must say RS256.
+    - `low` `defer` carried: PATCH rejects unknown members.
+    - `low` `reject` unknown PATCH key reflected in `fields` — bounded by the body limit and JSON-encoded.
+    - `low` `reject` half-set config — same as Blind Hunter row.
+    - `low` `reject` FK on existing job rows — same as Blind Hunter row (refuted half).
+    - `low` `reject` profile values unbounded — same as Blind Hunter row.
+    - `low` `reject` carried: spec lists `get(user_id)`; fix would edit the spec.
+    - `low` `reject` `verify` returns `Verified`, not `Claims` as the spec says — fix would edit the spec.
+  - Verification Gap
+    - `medium` `patch` `PgAccountStore::update_preferences` on a deleted row tested only through a mock — `auth_me.rs` `story_4_2_ac2_update_of_a_deleted_row_is_deleted` (PostgreSQL).
+    - `medium` `patch` `FlagsCache` as `Switches` (JWKS kill switch) untested — `config::flags::tests::story_4_2_ac1_jwks_kill_switch_reads_the_live_snapshot`.
+    - `low` `patch` no known-answer test for the marker HMAC — `story_4_2_ac2_marker_is_rfc_4231_hmac_sha_256` (RFC 4231 case 6); it also proves the round-5 `MarkerKey` refactor keeps marker values.
+    - `low` `patch` `MemoryAccounts` mismatch — same patch as the Blind Hunter row.
+    - `low` `defer` carried: register row names the X.509 endpoint.
+  - Intent Alignment (descriptive)
+    - `false` `reject` store outage is 503, not 401 — not an auth failure; AD-12 `unavailable`, tested on purpose.
+    - `false` `reject` advisory-lock key derived from the marker — a bigint key is the only possible form.
+    - `false` `reject` migration and `jobs` FK outside scope — `backend/migrations/` is in `touches`; 0002 promised the FK.
+    - `false` `reject` `.sqlx` files absent from the diff — the staged diff excluded them; they are committed.
+    - `false` `reject` DB tests not run — round 5 ran all 421 workspace tests against postgres:16, green.
+    - `low` `defer` carried: `.sqlx` files not checked by `cargo sqlx prepare --check`.
+    - `high` `patch` `0008_users.sql` collides with `origin/main`'s `0008_image_alt_text.sql` — renamed to `0009_users.sql` (two version-8 migrations would stop startup after the rebase).
+    - `low` `reject` JWK format checked only on fixtures — the intent forbids network in tests.
+    - `low` `reject` rotation inside the 60 s unknown-kid window can 401 — the intent's own bound.
+    - `low` `reject` log capture gaps — same as Blind Hunter row.
+    - `false` `reject` fmt/clippy not shown — both clean this round.
+
 ## Design Notes
 
 - JWK endpoint instead of the X.509 one named in the register row: same host (`www.googleapis.com`), same keys, same anonymous GET; it gives `n`/`e` directly so no certificate parsing is needed. Recorded as an assumption for Veronel (Security & Compliance).
@@ -207,12 +258,12 @@ deferred:
 
 ## Auto Run Result
 
-Status: done (round 4)
+Status: done (round 5; round-4 result kept below)
 
 **Summary.** `AuthUser` (Bearer Firebase ID token → RS256 against cached Google JWKS → claim rules → `HMAC-SHA-256(SIMIAN_MARKER_KEY, uid)` → one transaction with `pg_advisory_xact_lock`, deletion-marker check, `INSERT … ON CONFLICT (firebase_uid) DO NOTHING`, load) and `GET|PATCH /me`, now served (pending markers removed). Auth fails closed (401 `auth_not_configured`) unless `SIMIAN_FIREBASE_PROJECT_ID` and `SIMIAN_MARKER_KEY` are set; a store outage is 503.
 
 **Files.**
-- `backend/migrations/0008_users.sql` — `users` (NFR-P1 columns), `deletion_markers`, `jobs.user_id` FK.
+- `backend/migrations/0009_users.sql` (renumbered from 0008 in round 5) — `users` (NFR-P1 columns), `deletion_markers`, `jobs.user_id` FK.
 - `backend/crates/domain/src/account/` — claims rules, `TokenError`, `AccountStore` port.
 - `backend/crates/store/src/users/mod.rs` + 5 hand-written `backend/.sqlx/*.json` — `PgAccountStore`.
 - `backend/crates/integrations/src/firebase/` — `KeySource`, `GoogleKeySource` (via `OutboundClient`, `System::FirebaseJwks`), `FirebaseVerifier` (ring RS256, max-age cache, one refetch per unknown kid, 60 s back-off), `testkit` (keys generated at test time; no key committed).
@@ -228,3 +279,20 @@ Status: done (round 4)
 **Verification.** `cargo fmt --all --check` clean; `SQLX_OFFLINE=true cargo clippy --workspace --all-targets -- -D warnings` clean; `SQLX_OFFLINE=true cargo test --workspace --no-fail-fast`: 309 passed, 90 failed, all 90 with `DATABASE_URL must be set` (no PostgreSQL server or Docker daemon reachable).
 
 **Residual risks / docs for Aglaia (Knowledge Keeper).** `backend/CLAUDE.md` still lists `/me` GET/PATCH as pending; add the auth section (`SIMIAN_FIREBASE_PROJECT_ID`, `SIMIAN_MARKER_KEY`, fail-closed behaviour) and the hand-written `.sqlx` pitfall. Pacala (DevOps) must set both variables per environment (the marker key as a secret). Veronel (Security & Compliance): JWK vs X.509 endpoint on the `firebase_jwks` row.
+
+### Round 5
+
+**Review blockers fixed (r4 verdicts).**
+- CR-1 / CL-1 (C-B6): `MarkerKey` now holds the keyed `Hmac<Sha256>` built once in `from_hex` (startup); `marker()` clones it, so the request path has no `expect`. The RFC 4231 known-answer test shows marker values are unchanged.
+- CL-2 (C-10): the extractor and `PATCH /me` use `TokenError::Missing.code()` and `TokenError::Deleted.code()` instead of the literals `"token_missing"` and `"account_deleted"`.
+
+**Follow-up review patches.** `0008_users.sql` → `0009_users.sql` (high: `origin/main` has `0008_image_alt_text.sql`); `jobs_user_id_idx`; lock-wait test scoped to its database; `MemoryAccounts` returns `Deleted` for a missing row; failed unknown-kid refetch no longer shortens a valid cache; new tests for the deleted-row update on PostgreSQL, the `FlagsCache` JWKS kill switch and the marker HMAC vector. Patched by verdict: high 1, medium 3, low 4. Nothing new deferred; rejected rows and reasons are in the triage log.
+
+**Files (round 5).** `crates/api/src/auth/mod.rs`, `auth/me.rs`, `config/flags.rs` (test), `crates/integrations/src/firebase/mod.rs`, `migrations/0009_users.sql` (renamed), tests `auth_me.rs`, `qa_auth_db.rs`, `jobs.rs` (comment), `support/auth.rs`.
+
+**Verification (round 5).** `cargo fmt --all --check` clean; `SQLX_OFFLINE=true cargo clippy --workspace --all-targets -- -D warnings` clean; `DATABASE_URL=<local postgres:16> SQLX_OFFLINE=true cargo test --workspace --no-fail-fast`: 421 passed, 0 failed; `cargo test -p simian-integrations --features dev-sources`: 62 passed.
+
+**Follow-up review recommended: true.** This pass patched a high: the migration renumbering is checked only on this branch. The named risk is the rebased tree (`0008_image_alt_text.sql` then `0009_users.sql`), which the `tests_rebased`/CI `backend` run must confirm.
+
+**For Aglaia (Knowledge Keeper).** `backend/CLAUDE.md` should name `0009_users.sql` and the `jobs_user_id_idx` index.
+

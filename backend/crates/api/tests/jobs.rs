@@ -326,7 +326,7 @@ async fn ac1_jobs_table_has_the_spec_columns(pool: PgPool) {
 #[sqlx::test(migrations = "../../migrations")]
 async fn ac1_claim_returns_payload_and_user_id(pool: PgPool) {
     let user = uuid::Uuid::from_u128(42);
-    // `jobs.user_id` references `users` since story 4-2 (0008_users.sql).
+    // `jobs.user_id` references `users` since story 4-2 (0009_users.sql).
     sqlx::query("INSERT INTO users (id, firebase_uid) VALUES ($1, 'uid-jobs')")
         .bind(user)
         .execute(&pool)

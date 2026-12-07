@@ -163,3 +163,29 @@ async fn story_4_2_ac4_update_preferences_is_scoped_to_the_user_id(pool: PgPool)
     assert_eq!(other.language, "en");
     assert!(!other.notifications_enabled);
 }
+
+#[sqlx::test(migrator = "simian_store::MIGRATOR")]
+async fn story_4_2_ac2_update_of_a_deleted_row_is_deleted(pool: PgPool) {
+    let store = PgAccountStore::new(pool.clone(), T);
+    let user = store
+        .provision(
+            "uid-gone",
+            &marker_key().marker("uid-gone"),
+            &ProviderProfile::default(),
+        )
+        .await
+        .unwrap();
+    sqlx::query("DELETE FROM users WHERE firebase_uid = 'uid-gone'")
+        .execute(&pool)
+        .await
+        .unwrap();
+    let patch = PreferencesPatch {
+        currency: Some("USD".into()),
+        ..Default::default()
+    };
+    assert_eq!(
+        store.update_preferences(user.id, &patch).await.unwrap_err(),
+        AccountError::Deleted
+    );
+    assert_eq!(count(&pool).await, 0);
+}

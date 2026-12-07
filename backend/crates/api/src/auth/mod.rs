@@ -16,7 +16,7 @@ use axum::http::request::Parts;
 use axum::response::{IntoResponse, Response};
 use hmac::{Hmac, KeyInit, Mac};
 use sha2::Sha256;
-use simian_domain::account::{AccountError, AccountStore, User};
+use simian_domain::account::{AccountError, AccountStore, TokenError, User};
 use simian_integrations::firebase::FirebaseVerifier;
 use tracing::warn;
 use uuid::Uuid;
@@ -28,7 +28,7 @@ pub const MIN_MARKER_KEY_LEN: usize = 32;
 
 /// The secret that keys deletion markers. Never printed.
 #[derive(Clone)]
-pub struct MarkerKey(Vec<u8>);
+pub struct MarkerKey(Hmac<Sha256>);
 
 impl MarkerKey {
     /// Parses hex of at least [`MIN_MARKER_KEY_LEN`] decoded bytes.
@@ -45,12 +45,14 @@ impl MarkerKey {
             .chunks(2)
             .map(|p| u8::from_str_radix(std::str::from_utf8(p).ok()?, 16).ok())
             .collect::<Option<Vec<u8>>>()?;
-        Some(MarkerKey(bytes))
+        // HMAC accepts any key length; the keyed state is built once here, at
+        // startup, so the request path has no fallible step (C-B6).
+        Hmac::<Sha256>::new_from_slice(&bytes).ok().map(MarkerKey)
     }
 
     /// `HMAC-SHA-256(marker_key, uid)` (AD-5).
     pub fn marker(&self, uid: &str) -> [u8; 32] {
-        let mut mac = Hmac::<Sha256>::new_from_slice(&self.0).expect("HMAC takes any key length");
+        let mut mac = self.0.clone();
         mac.update(uid.as_bytes());
         let mut out = [0u8; 32];
         out.copy_from_slice(&mac.finalize().into_bytes());
@@ -142,7 +144,7 @@ impl FromRequestParts<AppState> for AuthUser {
         else {
             return Err(reject("auth_not_configured"));
         };
-        let token = bearer(parts).ok_or_else(|| reject("token_missing"))?;
+        let token = bearer(parts).ok_or_else(|| reject(TokenError::Missing.code()))?;
         let verified = verifier
             .verify(token, (auth.clock)())
             .await
@@ -154,7 +156,7 @@ impl FromRequestParts<AppState> for AuthUser {
                 user_id: Uuid::from_bytes(user.id),
                 user,
             }),
-            Err(AccountError::Deleted) => Err(reject("account_deleted")),
+            Err(AccountError::Deleted) => Err(reject(TokenError::Deleted.code())),
             Err(AccountError::Unavailable) => {
                 warn!(event = "auth_store_failed", error_code = "db_unavailable");
                 Err(AuthRejection(StatusCode::SERVICE_UNAVAILABLE))
@@ -178,5 +180,20 @@ mod tests {
         assert_ne!(key.marker("u"), key.marker("v"));
         let other = MarkerKey::from_hex(&"cd".repeat(32)).unwrap();
         assert_ne!(key.marker("u"), other.marker("u"));
+    }
+
+    #[test]
+    fn story_4_2_ac2_marker_is_rfc_4231_hmac_sha_256() {
+        // RFC 4231 test case 6: a 131-byte key of 0xaa.
+        let key = MarkerKey::from_hex(&"aa".repeat(131)).unwrap();
+        let hex: String = key
+            .marker("Test Using Larger Than Block-Size Key - Hash Key First")
+            .iter()
+            .map(|b| format!("{b:02x}"))
+            .collect();
+        assert_eq!(
+            hex,
+            "60e431591ee0b67f0d8a26aacbf5b77f8e0bc6213728c5140546040f0ee37f54"
+        );
     }
 }

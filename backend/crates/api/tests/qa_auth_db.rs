@@ -50,7 +50,8 @@ async fn story_4_2_ac3_provision_waits_for_the_marker_lock_and_sees_a_deletion(p
     let mut waiting = 0i64;
     for _ in 0..10_000 {
         waiting = sqlx::query_scalar(
-            "SELECT count(*) FROM pg_locks WHERE locktype = 'advisory' AND NOT granted",
+            "SELECT count(*) FROM pg_locks WHERE locktype = 'advisory' AND NOT granted \
+             AND database = (SELECT oid FROM pg_database WHERE datname = current_database())",
         )
         .fetch_one(&pool)
         .await

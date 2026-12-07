@@ -176,7 +176,6 @@ pub struct MemoryAccounts {
 #[derive(Default)]
 struct Memory {
     users: HashMap<String, User>,
-    order: Vec<String>,
     deleted: HashSet<[u8; 32]>,
     next: u128,
 }
@@ -213,7 +212,6 @@ impl AccountStore for MemoryAccounts {
                     notifications_enabled: false,
                 };
                 m.users.insert(uid.to_owned(), user);
-                m.order.push(uid.to_owned());
             }
             Ok(m.users[uid].clone())
         })
@@ -230,7 +228,7 @@ impl AccountStore for MemoryAccounts {
                 .users
                 .values_mut()
                 .find(|u| u.id == user_id)
-                .ok_or(AccountError::Unavailable)?;
+                .ok_or(AccountError::Deleted)?;
             if let Some(l) = &patch.language {
                 user.language.clone_from(l);
             }
