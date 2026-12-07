@@ -177,7 +177,7 @@ The sheet returns `true` only after `UserSession.signIn` succeeds; `requireAccou
 
 Status: done
 
-**Summary.** `UserSession` (guest | signedIn) over an `AuthBackend` port, with gated sign-in adapters (Google through Firebase Auth, built only when `auth.enabled` and `auth.providers.google` are on for approved rows and Firebase started); the account sheet in `features/onboarding_prompt`, opened only by `requireAccount(...)` for the six FR-2 actions and the guest Basket/Orders tabs, which runs the pending action once after a successful sign-in; and `AuthInterceptor`, which sends the ID token only on `bearerAuth` operations and expires the session (backend sign-out + `user` scope clear) on a 401 `unauthenticated` that persists after one forced refresh. Round 2 re-applied round 1's discarded work (it timed out in review), verified it and ran the review.
+**Summary.** `UserSession` (guest | signedIn) over an `AuthBackend` port, with gated sign-in adapters (Google through Firebase Auth, built only when `auth.enabled` and `auth.providers.google` are on for approved rows and Firebase started); the account sheet in `features/onboarding_prompt`, opened only by `requireAccount(...)` for the six FR-2 actions and the guest Basket/Orders tabs, which runs the pending action once after a successful sign-in; and `AuthInterceptor`, which sends the ID token only on `bearerAuth` operations and expires the session (backend sign-out + `user` scope clear) on a 401 `unauthenticated` that persists after one forced refresh. Round 2 re-applied round 1's discarded work (it timed out in review), verified it and ran the review. Round 2 also timed out (3600 s) before committing; round 3 re-applied its discarded patch unchanged, re-verified and committed it first.
 
 **Files changed.**
 - `mobile/pubspec.yaml`, `pubspec.lock` — `firebase_core`, `firebase_auth`, `google_sign_in`.
@@ -197,6 +197,6 @@ Status: done
 
 **Follow-up review: recommended** (3 medium patched). Unverified risk: `PopScope(canPop: false)` is tested against the close button and a barrier tap, but not against a drag-down of the modal bottom sheet during sign-in.
 
-**Verification.** `dart format --set-exit-if-changed lib test tool`: 0 changed. `flutter analyze`: no issues. `flutter test`: see below.
+**Verification.** `dart format --set-exit-if-changed lib test tool`: 0 changed. `flutter analyze`: no issues. `flutter test`: 505 passed, 0 failed (full suite about 11.5 min on this host; the story's own tests are 71, about 2 min).
 
 **Residual risks.** Nothing has run on a device; auth stays off in every build until the owner approves the `firebase`, `firebase_auth` and `google_sign_in` rows and adds the native Firebase setup (see deferred). Docs for the learn step: `mobile/CLAUDE.md` should describe `core/auth/`, `features/onboarding_prompt/`, the auth integrations and that Basket/Orders are now guest gates.
