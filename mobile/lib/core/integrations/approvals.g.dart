@@ -3,7 +3,25 @@
 // Do not edit; run `dart run tool/gen_approvals.dart`.
 
 /// Register rows whose Status is `Approved`.
-const Set<String> approvedRows = <String>{};
+const Set<String> approvedRows = <String>{
+  'appcheck_jwks',
+  'azure_arm',
+  'dummyjson',
+  'facebook_login',
+  'fakestoreapi',
+  'fcm',
+  'firebase_app_check',
+  'firebase_auth',
+  'firebase_jwks',
+  'geocoding',
+  'google_maps_sdk',
+  'google_oauth_token',
+  'identity_toolkit',
+  'lorem_picsum',
+  'openverse',
+  'pixabay',
+  'r2_upload',
+};
 
 /// Register rows each adapter contacts.
 const Map<String, List<String>> adapterRows = {
