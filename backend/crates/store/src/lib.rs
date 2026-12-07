@@ -10,6 +10,7 @@ pub mod catalogue;
 pub mod flags;
 pub mod jobs;
 pub mod systems;
+pub mod users;
 
 pub use sqlx::PgPool;
 
