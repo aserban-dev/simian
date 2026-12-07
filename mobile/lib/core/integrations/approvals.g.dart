@@ -16,11 +16,13 @@ const Set<String> approvedRows = <String>{
   'geocoding',
   'google_maps_sdk',
   'google_oauth_token',
+  'google_sign_in',
   'identity_toolkit',
   'lorem_picsum',
   'openverse',
   'pixabay',
   'r2_upload',
+  'sign_in_with_apple',
 };
 
 /// Register rows each adapter contacts.
