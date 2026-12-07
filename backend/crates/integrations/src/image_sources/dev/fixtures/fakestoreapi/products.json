@@ -1,0 +1,18 @@
+[
+  {
+    "id": 1,
+    "title": "Canvas Day Backpack",
+    "price": 29.95,
+    "description": "A plain canvas backpack for everyday use.",
+    "category": "bags",
+    "image": "https://fakestoreapi.com/img/backpack-1.jpg"
+  },
+  {
+    "id": 2,
+    "title": "Cotton Crew T-Shirt",
+    "price": 10,
+    "description": "A plain cotton t-shirt.",
+    "category": "",
+    "image": "https://fakestoreapi.com/img/tshirt-2.jpg"
+  }
+]

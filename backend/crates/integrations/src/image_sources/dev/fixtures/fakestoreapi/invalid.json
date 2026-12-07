@@ -1,0 +1,7 @@
+[
+  { "id": 10, "title": "Wool Scarf", "price": 15.5, "image": "https://fakestoreapi.com/img/scarf-10.jpg" },
+  { "id": 11, "title": "", "price": 15.5, "image": "https://fakestoreapi.com/img/x-11.jpg" },
+  { "id": 12, "title": "Leather Belt", "price": -1, "image": "https://fakestoreapi.com/img/belt-12.jpg" },
+  { "id": 13, "title": "Rain Jacket", "price": 49.999, "image": "https://fakestoreapi.com/img/jacket-13.jpg" },
+  { "id": 14, "title": "Knit Beanie", "price": 8.99, "image": "http://fakestoreapi.com/img/beanie-14.jpg" }
+]

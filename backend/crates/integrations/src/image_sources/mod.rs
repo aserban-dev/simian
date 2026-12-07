@@ -3,6 +3,8 @@
 //! [`crate::http::OutboundClient`]. Hosts come only from the source register; Unsplash and any
 //! other host without an `Approved` row is refused.
 
+#[cfg(feature = "dev-sources")]
+pub mod dev;
 pub mod openverse;
 pub mod pixabay;
 
@@ -116,5 +118,18 @@ mod tests {
         assert_eq!(system_for_url("https://live.staticflickr.com/a", &d), None);
         assert_eq!(system_for_url("http://cdn.pixabay.com/a.jpg", &d), None);
         assert_eq!(system_for_url("https://evilpixabay.com/a.jpg", &d), None);
+    }
+
+    /// Story 11-5 AC-1: the dev adapters exist only under `dev-sources`.
+    #[test]
+    fn story_11_5_ac1_dev_module_is_cfg_gated() {
+        let src = include_str!("mod.rs");
+        let decl = src
+            .lines()
+            .position(|l| l.trim() == "pub mod dev;")
+            .expect("the dev module is declared");
+        let lines: Vec<&str> = src.lines().collect();
+        assert!(decl > 0, "the dev module declaration has no attribute");
+        assert_eq!(lines[decl - 1].trim(), r#"#[cfg(feature = "dev-sources")]"#);
     }
 }
