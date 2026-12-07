@@ -24,3 +24,11 @@ All of them pass offline, with no Azure credentials.
 
 - No gate or CI job runs these tests yet. Adding them to the `sdlc-commands` `tests` block and to the CI `terraform` job is an owner PR.
 - The AC-5 documentation (the `cs-dev-cae` log destination step and the VPN requirement) and the AC-1 `AGENTS.md` commands are owner and bookkeeping changes, so they are left untested.
+
+## Round 3 (review r2 findings)
+
+- CR-1 (I-5): the prod root no longer reads `azurerm_storage_account` (fixed in 5095fa3). `test_ac4_no_credential_listing_data_sources` fails on any `data "azurerm_storage_account"` or `data "azurerm_container_registry"` in `terraform/`, so the ListKeys read cannot come back.
+- CR-3 (AC-2): `blocks()` now parses every top-level block and ends it at its own closing `}`. `test_ac2_check_fails_when_shared_resource_is_managed` also checks that a shared name in a `module` or `output` after a data block is flagged. The new `test_ac3_tags_check_fails_for_untagged_resource_before_tagged_block` checks that `tags =` in a later block does not count for an untagged resource. The `terraform` block is exempt because its backend must name `creativesoundstfstate` (AC-4).
+- CR-7 (T-1): role scopes are now checked against literal ids: per-secret Secrets User, AcrPull, `plan_state` (the container's ARM id, as azurerm 4.x returns it with `storage_account_id`) and `build_acr_push`.
+- Counts: unittest 14, prod tftest 7, bootstrap tftest 3. All pass offline.
+- Not covered by tests: CR-2, CR-4, CR-5, CR-6, CR-8 and CR-9 are code, owner or bookkeeping items for Marghioala (Developer) and the owner.

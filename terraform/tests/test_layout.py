@@ -22,7 +22,11 @@ SHARED = {
     "creativesoundstfstate": "azurerm_resources",
 }
 
-BLOCK = re.compile(r'^(resource|data|import)\s+("[^"]+"\s+"[^"]+"|\{)', re.M)
+# Every top-level block: a block ends at the first column-0 "}" after its header (CR-3), so a trailing
+# module/variable/output/locals block is never folded into the block before it.
+BLOCK = re.compile(r'^(resource|data|import|module|variable|output|locals|provider|terraform|moved|removed|check)\b'
+                   r'\s*((?:"[^"]+"\s*)*)\{', re.M)
+BLOCK_END = re.compile(r"^\}", re.M)
 
 
 def tf_files():
@@ -30,11 +34,11 @@ def tf_files():
 
 
 def blocks(text):
-    """Yield (kind, header, body) for each top-level resource/data/import block."""
-    matches = list(BLOCK.finditer(text))
-    for i, m in enumerate(matches):
-        end = matches[i + 1].start() if i + 1 < len(matches) else len(text)
-        yield m.group(1), m.group(2), text[m.start():end]
+    """Yield (kind, header, body) for each top-level block; header is the quoted labels, or "{" if none."""
+    for m in BLOCK.finditer(text):
+        close = BLOCK_END.search(text, m.end())
+        end = close.end() if close else len(text)
+        yield m.group(1), (m.group(2).strip() or "{"), text[m.start():end]
 
 
 def name_in(body, name):
@@ -42,11 +46,12 @@ def name_in(body, name):
 
 
 def shared_violations(text):
-    """(kind, header, shared name) for each non-data block that names a shared resource."""
+    """(kind, header, shared name) for each block that names a shared resource, other than a data source
+    or the terraform block (whose backend must name the state account, AC-4)."""
     return [
         (kind, header, name)
         for kind, header, body in blocks(text)
-        if kind != "data"
+        if kind not in ("data", "terraform")
         for name in SHARED
         if name_in(body, name)
     ]
@@ -101,6 +106,17 @@ class Layout(unittest.TestCase):
             self.assertEqual(len(shared_violations(imported)), 1, name)
             read = f'data "{dtype}" "x" {{\n  name = "{name}"\n}}\n'
             self.assertEqual(shared_violations(read), [], name)
+            # CR-3: a module or output after a data block is its own block, not part of the data block.
+            for tail in (f'module "m" {{\n  source = "./m"\n  name   = "{name}"\n}}\n',
+                         f'output "o" {{\n  value = "{name}"\n}}\n'):
+                self.assertEqual(len(shared_violations(read + tail)), 1, f"{name}: {tail.split()[0]}")
+
+    def test_ac3_tags_check_fails_for_untagged_resource_before_tagged_block(self):
+        # CR-3: tags in a following output/module must not satisfy an untagged resource.
+        text = ('resource "azurerm_user_assigned_identity" "x" {\n  name = "x"\n}\n'
+                'output "o" {\n  value = {\n    tags = 1\n  }\n}\n')
+        body = next(b for k, h, b in blocks(text) if k == "resource")
+        self.assertNotRegex(body, r"\n\s*tags\s*=")
 
     def test_ac2_each_shared_resource_is_a_data_source(self):
         found = set()

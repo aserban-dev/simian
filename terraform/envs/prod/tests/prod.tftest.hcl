@@ -199,13 +199,15 @@ run "ac3_api_module_owned_resources" {
     error_message = "AC-3: identity simian-api-id"
   }
   assert {
-    condition     = azurerm_role_assignment.acr_pull.role_definition_name == "AcrPull" && azurerm_role_assignment.acr_pull.scope == var.registry_id
+    condition     = azurerm_role_assignment.acr_pull.role_definition_name == "AcrPull" && azurerm_role_assignment.acr_pull.scope == "/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/cs-acr-rg/providers/Microsoft.ContainerRegistry/registries/creativesoundsacr"
     error_message = "AC-3: AcrPull on creativesoundsacr"
   }
   assert {
     condition = (
       length(azurerm_role_assignment.secret_reader) == 2 &&
-      alltrue([for k, r in azurerm_role_assignment.secret_reader : r.role_definition_name == "Key Vault Secrets User" && r.scope == "${var.key_vault_id}/secrets/${k}" && startswith(k, "simian-")])
+      alltrue([for k, r in azurerm_role_assignment.secret_reader : r.role_definition_name == "Key Vault Secrets User" && startswith(k, "simian-")]) &&
+      azurerm_role_assignment.secret_reader["simian-marker-key"].scope == "/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/cs-dev-rg/providers/Microsoft.KeyVault/vaults/creativesounds-dev-kv/secrets/simian-marker-key" &&
+      azurerm_role_assignment.secret_reader["simian-reviewer-key"].scope == "/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/cs-dev-rg/providers/Microsoft.KeyVault/vaults/creativesounds-dev-kv/secrets/simian-reviewer-key"
     )
     error_message = "AC-3: Key Vault Secrets User per simian-* secret, scoped to the secret, never the vault"
   }

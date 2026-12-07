@@ -79,16 +79,16 @@ run "ac4_role_assignments" {
     target          = azurerm_storage_container.tfstate
     override_during = plan
     values = {
-      id = "https://creativesoundstfstate.blob.core.windows.net/simian-tfstate"
+      id = "/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/cs-tfstate-rg/providers/Microsoft.Storage/storageAccounts/creativesoundstfstate/blobServices/default/containers/simian-tfstate"
     }
   }
 
   assert {
-    condition     = azurerm_role_assignment.plan_state.role_definition_name == "Storage Blob Data Contributor" && azurerm_role_assignment.plan_state.scope == azurerm_storage_container.tfstate.id
+    condition     = azurerm_role_assignment.plan_state.role_definition_name == "Storage Blob Data Contributor" && azurerm_role_assignment.plan_state.scope == "/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/cs-tfstate-rg/providers/Microsoft.Storage/storageAccounts/creativesoundstfstate/blobServices/default/containers/simian-tfstate"
     error_message = "I-5: plan identity writes blobs only in the simian-tfstate container"
   }
   assert {
-    condition     = azurerm_role_assignment.build_acr_push.role_definition_name == "AcrPush" && endswith(azurerm_role_assignment.build_acr_push.scope, "/registries/creativesoundsacr")
+    condition     = azurerm_role_assignment.build_acr_push.role_definition_name == "AcrPush" && azurerm_role_assignment.build_acr_push.scope == "/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/cs-acr-rg/providers/Microsoft.ContainerRegistry/registries/creativesoundsacr"
     error_message = "I-5: build identity gets AcrPush on the shared registry"
   }
   assert {
