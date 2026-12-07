@@ -147,9 +147,19 @@ data "azurerm_key_vault" "shared" {
   resource_group_name = data.azurerm_resource_group.shared.name
 }
 
-data "azurerm_container_registry" "shared" {
+# Generic lookup, not `azurerm_container_registry`: that data source calls listCredentials when the admin
+# user is on and would write the registry's admin password into this state (I-5). Reader is enough here.
+data "azurerm_resources" "acr" {
   name                = "creativesoundsacr"
   resource_group_name = "cs-acr-rg"
+  type                = "Microsoft.ContainerRegistry/registries"
+
+  lifecycle {
+    postcondition {
+      condition     = length(self.resources) == 1
+      error_message = "Container registry creativesoundsacr not found in cs-acr-rg."
+    }
+  }
 }
 
 data "azurerm_virtual_network" "shared" {
@@ -180,8 +190,8 @@ module "api" {
   container_app_environment_id = data.azurerm_container_app_environment.shared.id
   deploy_app                   = var.deploy_api
   image                        = var.api_image
-  registry_server              = data.azurerm_container_registry.shared.login_server
-  registry_id                  = data.azurerm_container_registry.shared.id
+  registry_server              = "${one(data.azurerm_resources.acr.resources).name}.azurecr.io"
+  registry_id                  = one(data.azurerm_resources.acr.resources).id
   key_vault_id                 = data.azurerm_key_vault.shared.id
   key_vault_uri                = data.azurerm_key_vault.shared.vault_uri
   api_replicas                 = var.api_replicas

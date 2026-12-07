@@ -23,10 +23,15 @@ mock_provider "azurerm" {
       vault_uri = "https://creativesounds-dev-kv.vault.azure.net/"
     }
   }
-  mock_data "azurerm_container_registry" {
+  mock_data "azurerm_resources" {
     defaults = {
-      id           = "/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/cs-acr-rg/providers/Microsoft.ContainerRegistry/registries/creativesoundsacr"
-      login_server = "creativesoundsacr.azurecr.io"
+      resources = [{
+        id       = "/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/cs-acr-rg/providers/Microsoft.ContainerRegistry/registries/creativesoundsacr"
+        name     = "creativesoundsacr"
+        type     = "Microsoft.ContainerRegistry/registries"
+        location = "westeurope"
+        tags     = {}
+      }]
     }
   }
   mock_data "azurerm_virtual_network" {
@@ -84,6 +89,14 @@ run "ac3_ac5_default_plan" {
 run "ac3_deploy" {
   command = plan
 
+  override_resource {
+    target          = module.api.azurerm_container_app.api
+    override_during = plan
+    values = {
+      id = "/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/cs-dev-rg/providers/Microsoft.App/containerApps/simian-api"
+    }
+  }
+
   variables {
     deploy_api = true
     api_image  = "creativesoundsacr.azurecr.io/simian/api@sha256:0000000000000000000000000000000000000000000000000000000000000000"
@@ -100,6 +113,10 @@ run "ac3_deploy" {
   assert {
     condition     = length(azurerm_role_assignment.deploy) == 1
     error_message = "deploy identity gets Contributor on the app only when deployed"
+  }
+  assert {
+    condition     = azurerm_role_assignment.deploy[0].role_definition_name == "Contributor" && azurerm_role_assignment.deploy[0].scope == module.api.app_id
+    error_message = "I-5: deploy identity's Contributor is scoped to the simian-api app only"
   }
 }
 

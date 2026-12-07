@@ -42,17 +42,33 @@ data "azurerm_resource_group" "shared" {
   name = "cs-dev-rg"
 }
 
-# Generic lookup, not `azurerm_storage_account`: that data source calls ListKeys and would write the
-# account's access keys into this state (I-5). This one returns only the id, and Reader is enough.
+# Generic lookups, not `azurerm_storage_account` / `azurerm_container_registry`: those call ListKeys /
+# listCredentials and would write the account keys or registry admin password into this state (I-5).
+# These return only ids, and Reader is enough.
 data "azurerm_resources" "tfstate" {
   name                = "creativesoundstfstate"
   resource_group_name = "cs-tfstate-rg"
   type                = "Microsoft.Storage/storageAccounts"
+
+  lifecycle {
+    postcondition {
+      condition     = length(self.resources) == 1
+      error_message = "Storage account creativesoundstfstate not found in cs-tfstate-rg."
+    }
+  }
 }
 
-data "azurerm_container_registry" "shared" {
+data "azurerm_resources" "acr" {
   name                = "creativesoundsacr"
   resource_group_name = "cs-acr-rg"
+  type                = "Microsoft.ContainerRegistry/registries"
+
+  lifecycle {
+    postcondition {
+      condition     = length(self.resources) == 1
+      error_message = "Container registry creativesoundsacr not found in cs-acr-rg."
+    }
+  }
 }
 
 # --- Simian's state container ---
@@ -61,13 +77,6 @@ resource "azurerm_storage_container" "tfstate" {
   name                  = "simian-tfstate"
   storage_account_id    = one(data.azurerm_resources.tfstate.resources).id
   container_access_type = "private"
-
-  lifecycle {
-    precondition {
-      condition     = length(data.azurerm_resources.tfstate.resources) == 1
-      error_message = "Storage account creativesoundstfstate not found in cs-tfstate-rg."
-    }
-  }
 }
 
 # --- GitHub Actions identities (OIDC, no stored credentials), in cs-dev-rg ---
@@ -80,12 +89,11 @@ resource "azurerm_user_assigned_identity" "plan" {
 }
 
 resource "azurerm_federated_identity_credential" "plan_pr" {
-  name                = "github-pull-request"
-  resource_group_name = data.azurerm_resource_group.shared.name
-  parent_id           = azurerm_user_assigned_identity.plan.id
-  issuer              = local.issuer
-  audience            = local.audience
-  subject             = "repo:${var.github_repository}:pull_request"
+  name      = "github-pull-request"
+  parent_id = azurerm_user_assigned_identity.plan.id
+  issuer    = local.issuer
+  audience  = local.audience
+  subject   = "repo:${var.github_repository}:pull_request"
 }
 
 # Plan reads everything and takes the state lease; it changes no resource.
@@ -111,16 +119,15 @@ resource "azurerm_user_assigned_identity" "build" {
 }
 
 resource "azurerm_federated_identity_credential" "build_main" {
-  name                = "github-main"
-  resource_group_name = data.azurerm_resource_group.shared.name
-  parent_id           = azurerm_user_assigned_identity.build.id
-  issuer              = local.issuer
-  audience            = local.audience
-  subject             = "repo:${var.github_repository}:ref:refs/heads/main"
+  name      = "github-main"
+  parent_id = azurerm_user_assigned_identity.build.id
+  issuer    = local.issuer
+  audience  = local.audience
+  subject   = "repo:${var.github_repository}:ref:refs/heads/main"
 }
 
 resource "azurerm_role_assignment" "build_acr_push" {
-  scope                = data.azurerm_container_registry.shared.id
+  scope                = one(data.azurerm_resources.acr.resources).id
   role_definition_name = "AcrPush"
   principal_id         = azurerm_user_assigned_identity.build.principal_id
   principal_type       = "ServicePrincipal"
@@ -135,12 +142,11 @@ resource "azurerm_user_assigned_identity" "deploy_prod" {
 
 # Only a job running in the approval-gated GitHub environment `prod` gets this token (I-7).
 resource "azurerm_federated_identity_credential" "deploy_prod" {
-  name                = "github-env-prod"
-  resource_group_name = data.azurerm_resource_group.shared.name
-  parent_id           = azurerm_user_assigned_identity.deploy_prod.id
-  issuer              = local.issuer
-  audience            = local.audience
-  subject             = "repo:${var.github_repository}:environment:prod"
+  name      = "github-env-prod"
+  parent_id = azurerm_user_assigned_identity.deploy_prod.id
+  issuer    = local.issuer
+  audience  = local.audience
+  subject   = "repo:${var.github_repository}:environment:prod"
 }
 
 # The deploy identity gets Contributor on the `simian-api` app only, assigned in envs/prod once the app

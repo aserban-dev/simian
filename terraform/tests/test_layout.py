@@ -10,15 +10,15 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 
-# Shared resource name -> data source type that reads it.
+# Shared resource name -> data source type that reads it. The state account and the registry use the generic
+# azurerm_resources lookup: their typed data sources list keys / admin credentials into state (I-5).
 SHARED = {
     "cs-dev-rg": "azurerm_resource_group",
     "csdevpg": "azurerm_postgresql_flexible_server",
     "cs-dev-cae": "azurerm_container_app_environment",
     "creativesounds-dev-kv": "azurerm_key_vault",
-    "creativesoundsacr": "azurerm_container_registry",
+    "creativesoundsacr": "azurerm_resources",
     "cs-dev-vnet": "azurerm_virtual_network",
-    # Generic lookup: the azurerm_storage_account data source lists the account keys into state (I-5).
     "creativesoundstfstate": "azurerm_resources",
 }
 
@@ -114,10 +114,11 @@ class Layout(unittest.TestCase):
                         found.add(name)
         self.assertEqual(found, set(SHARED))
 
-    def test_ac4_no_key_listing_storage_account_data_source(self):
-        # I-5: data "azurerm_storage_account" calls ListKeys and stores the shared account's keys in state.
+    def test_ac4_no_credential_listing_data_sources(self):
+        # I-5: these data sources call ListKeys / listCredentials and store the shared secrets in state.
         for f in tf_files():
-            self.assertNotRegex(f.read_text(), r'data\s+"azurerm_storage_account"', str(f.relative_to(ROOT)))
+            self.assertNotRegex(f.read_text(), r'data\s+"azurerm_(storage_account|container_registry)"',
+                                str(f.relative_to(ROOT)))
 
     def test_ac3_no_firewall_rule(self):
         for f in tf_files():
@@ -140,7 +141,9 @@ class Layout(unittest.TestCase):
         self.assertRegex(container, r'name\s*=\s*"simian-tfstate"')
         self.assertIn("one(data.azurerm_resources.tfstate.resources).id", container)
         creds = [b for k, h, b in blocks(text) if h.startswith('"azurerm_federated_identity_credential"')]
-        subjects = {re.search(r':(pull_request|ref:refs/heads/main|environment:prod)"', b).group(1) for b in creds}
+        found = [re.search(r':(pull_request|ref:refs/heads/main|environment:prod)"', b) for b in creds]
+        self.assertTrue(all(found), "a federated credential has an unexpected subject")
+        subjects = {m.group(1) for m in found}
         self.assertEqual(subjects, {"pull_request", "ref:refs/heads/main", "environment:prod"})
         self.assertRegex(text, r'issuer\s*=\s*"https://token\.actions\.githubusercontent\.com"')
 
@@ -167,10 +170,12 @@ class Layout(unittest.TestCase):
         self.assertIsNotNone(m)
         body = m.group(1)
         for key, val in (
+            ("resource_group_name", '"cs-tfstate-rg"'),
             ("storage_account_name", '"creativesoundstfstate"'),
             ("container_name", '"simian-tfstate"'),
             ("key", '"prod.tfstate"'),
             ("use_azuread_auth", "true"),
+            ("use_oidc", "true"),
         ):
             self.assertRegex(body, rf"{key}\s*=\s*{re.escape(val)}")
 
