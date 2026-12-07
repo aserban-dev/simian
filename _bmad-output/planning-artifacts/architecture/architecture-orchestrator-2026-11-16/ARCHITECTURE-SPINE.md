@@ -100,6 +100,7 @@ flowchart LR
   - Status is a `StrEnum` with the values `pending | running | passed | failed | blocked | escalated | skipped | superseded | awaiting_owner | paused`. `superseded` applies only to step records: a step attempt that a plan usage limit cut short (AD-18). Gates and round counters ignore it. `awaiting_owner` applies only to the run: only owner-review waits remain (AD-27). `paused` applies only to the run: the owner paused or stopped it (issue #72); it consumes no round, and `sdlc resume` continues it.
   - Only the transitions in the diagram below are legal. Anything else is a core error.
   - `blocked` means waiting on a human input from plan §6, on a dependency that is escalated, or on the owner's review of the unit's PR (AD-27). It consumes no round.
+  - A blocked unit's stored reason always matches the scheduler's current `block_reason`. On each tick where the two differ, the scheduler emits `ReblockUnit`. The app then echoes `   reblocked <scope>/<stage>: <reason>` and records a `UnitReblocked` event, which replaces only the reason. The unit stays `blocked` and its round does not change. An unchanged reason writes nothing (issue #116).
   - `on_fail` may point only to the same stage or an earlier one in the same chain. Rewinding moves the target and every later stage of that chain from `passed` to `pending`, with the reason `invalidated_by`.
 
 ```mermaid
