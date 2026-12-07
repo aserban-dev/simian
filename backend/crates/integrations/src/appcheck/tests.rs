@@ -280,3 +280,108 @@ fn story_4_3_error_codes_are_stable_and_distinct() {
     assert_eq!(codes.len(), all.len());
     assert!(codes.iter().all(|c| c.starts_with("appcheck_")));
 }
+
+// QA (Eufrosina): exact-match and per-environment claim rules (AC-1, AD-13).
+
+#[tokio::test]
+async fn story_4_3_ac1_every_listed_app_and_a_single_audience_are_accepted() {
+    let k = &keys().signer;
+    let ios = with("sub", json!("1:123456789012:ios:def456"));
+    assert_eq!(check(&k.sign(&header(KID), &ios)).await, Ok(()));
+    let single = with("aud", json!([format!("projects/{NUMBER}")]));
+    assert_eq!(check(&k.sign(&header(KID), &single)).await, Ok(()));
+    let reordered = with(
+        "aud",
+        json!(["projects/my-project-id", format!("projects/{NUMBER}")]),
+    );
+    assert_eq!(check(&k.sign(&header(KID), &reordered)).await, Ok(()));
+}
+
+#[tokio::test]
+async fn story_4_3_ac1_claims_match_exactly_not_by_prefix_or_case() {
+    let k = &keys().signer;
+    let cases = [
+        (
+            with(
+                "iss",
+                json!(format!("https://firebaseappcheck.googleapis.com/{NUMBER}/")),
+            ),
+            AppCheckError::BadIssuer,
+        ),
+        (
+            with(
+                "iss",
+                json!(format!("http://firebaseappcheck.googleapis.com/{NUMBER}")),
+            ),
+            AppCheckError::BadIssuer,
+        ),
+        (
+            with(
+                "iss",
+                json!(format!("https://FirebaseAppCheck.googleapis.com/{NUMBER}")),
+            ),
+            AppCheckError::BadIssuer,
+        ),
+        (
+            with("iss", json!([format!("{ISSUER_PREFIX}{NUMBER}")])),
+            AppCheckError::BadIssuer,
+        ),
+        (
+            with("aud", json!([format!("projects/{NUMBER}0")])),
+            AppCheckError::BadAudience,
+        ),
+        (
+            with("aud", json!([format!("Projects/{NUMBER}")])),
+            AppCheckError::BadAudience,
+        ),
+        (with("aud", json!([NUMBER])), AppCheckError::BadAudience),
+        (
+            with("sub", json!(format!("{APP}x"))),
+            AppCheckError::BadSubject,
+        ),
+        (
+            with("sub", json!("1:123456789012:android:abc")),
+            AppCheckError::BadSubject,
+        ),
+        (with("sub", json!("")), AppCheckError::BadSubject),
+        (with("sub", json!([APP])), AppCheckError::BadSubject),
+    ];
+    for (claims, expected) in cases {
+        let token = k.sign(&header(KID), &claims);
+        assert_eq!(check(&token).await, Err(expected), "{claims}");
+    }
+}
+
+#[tokio::test]
+async fn story_4_3_ac1_token_of_another_environment_is_refused() {
+    // Same signing keys (Google's), different project number and app list per env.
+    const PROD: &str = "999999999999";
+    const PROD_APP: &str = "1:999999999999:android:prod01";
+    let src = source();
+    let prod = AppCheckVerifier::new(PROD, vec![PROD_APP.to_owned()], src.clone());
+    let dev_token = keys().signer.sign(&header(KID), &claims());
+    assert_eq!(
+        prod.verify(&dev_token, NOW).await,
+        Err(AppCheckError::BadIssuer)
+    );
+    let prod_claims = json!({
+        "iss": format!("{ISSUER_PREFIX}{PROD}"),
+        "aud": [format!("projects/{PROD}")],
+        "sub": PROD_APP,
+        "exp": NOW + 3600,
+    });
+    let prod_token = keys().signer.sign(&header(KID), &prod_claims);
+    assert_eq!(prod.verify(&prod_token, NOW).await, Ok(()));
+    assert_eq!(
+        verifier(&src).verify(&prod_token, NOW).await,
+        Err(AppCheckError::BadIssuer)
+    );
+    // Right project but an app listed only in the other environment.
+    let mut cross = claims();
+    cross["sub"] = json!(PROD_APP);
+    let cross = keys().signer.sign(&header(KID), &cross);
+    assert_eq!(
+        verifier(&src).verify(&cross, NOW).await,
+        Err(AppCheckError::BadSubject)
+    );
+}
