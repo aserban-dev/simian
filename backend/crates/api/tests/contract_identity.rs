@@ -48,13 +48,10 @@ fn ac1_me_has_get_patch_delete_secured_by_both_schemes() {
         let req = security[0].as_object().expect("requirement");
         assert!(req.contains_key("bearerAuth") && req.contains_key("appCheck"));
         assert_eq!(req.len(), 2);
-        assert!(op["x-simian-pending"].is_string(), "{method} pending");
     }
-    assert_eq!(me_op(&doc, "get")["x-simian-pending"], "4-2-auth-extractor");
-    assert_eq!(
-        me_op(&doc, "patch")["x-simian-pending"],
-        "4-2-auth-extractor"
-    );
+    // Story 4-2 serves get and patch; delete stays pending until story 9-1.
+    assert!(me_op(&doc, "get").get("x-simian-pending").is_none());
+    assert!(me_op(&doc, "patch").get("x-simian-pending").is_none());
     assert_eq!(
         me_op(&doc, "delete")["x-simian-pending"],
         "9-1-delete-account-api"

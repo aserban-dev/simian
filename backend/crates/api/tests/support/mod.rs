@@ -108,6 +108,7 @@ pub async fn get(pool: &PgPool, operation: &str, uri: &str, status: StatusCode) 
         pool: pool.clone(),
         db_timeout: Duration::from_secs(5),
         flags: Default::default(),
+        auth: Default::default(),
     };
     let response = app(state)
         .oneshot(Request::get(uri).body(Body::empty()).unwrap())
@@ -134,3 +135,5 @@ pub async fn get(pool: &PgPool, operation: &str, uri: &str, status: StatusCode) 
     assert!(errors.is_empty(), "{uri}: {errors:?}");
     body
 }
+
+pub mod auth;

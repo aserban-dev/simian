@@ -206,7 +206,6 @@ paths:
       security:
         - bearerAuth: []
           appCheck: []
-      x-simian-pending: 4-2-auth-extractor
       responses:
         '200':
           description: The profile.
@@ -228,7 +227,6 @@ paths:
       security:
         - bearerAuth: []
           appCheck: []
-      x-simian-pending: 4-2-auth-extractor
       requestBody:
         required: true
         content:

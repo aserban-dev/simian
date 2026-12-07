@@ -116,6 +116,7 @@ async fn ac4_request_log_uses_route_template_and_c9_keys() {
         pool: simian_store::connect(UNREACHABLE_DB, Duration::from_millis(200)).unwrap(),
         db_timeout: Duration::from_millis(200),
         flags: Default::default(),
+        auth: Default::default(),
     };
     for path in ["/healthz?token=abc", "/readyz"] {
         app(state.clone())
@@ -189,6 +190,7 @@ async fn ac4_readiness_timeout_logs_db_timeout_code() {
         pool: simian_store::connect(&url, Duration::from_millis(100)).unwrap(),
         db_timeout: Duration::from_millis(100),
         flags: Default::default(),
+        auth: Default::default(),
     };
     app(state)
         .oneshot(Request::get("/readyz").body(Body::empty()).unwrap())

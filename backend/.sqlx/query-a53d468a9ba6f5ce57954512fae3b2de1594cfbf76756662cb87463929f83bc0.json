@@ -1,0 +1,17 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "INSERT INTO users (firebase_uid, display_name, email, avatar_url) VALUES ($1, $2, $3, $4) ON CONFLICT (firebase_uid) DO NOTHING",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Text",
+        "Text",
+        "Text",
+        "Text"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "a53d468a9ba6f5ce57954512fae3b2de1594cfbf76756662cb87463929f83bc0"
+}

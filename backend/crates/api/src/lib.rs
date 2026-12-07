@@ -1,5 +1,6 @@
 //! HTTP API: router, probes, request logging and startup.
 
+pub mod auth;
 pub mod catalogue;
 pub mod config;
 pub mod credits;
@@ -7,6 +8,7 @@ pub mod currencies;
 pub mod jobs;
 pub mod telemetry;
 
+use std::sync::Arc;
 use std::time::{Duration, Instant};
 
 use axum::Router;
@@ -14,7 +16,7 @@ use axum::extract::{MatchedPath, Request, State};
 use axum::http::{StatusCode, header};
 use axum::middleware::{self, Next};
 use axum::response::{IntoResponse, Response};
-use axum::routing::{MethodRouter, get};
+use axum::routing::{MethodRouter, get, patch};
 use simian_store::PgPool;
 use tracing::{error, info, warn};
 use uuid::Uuid;
@@ -31,6 +33,8 @@ pub struct AppState {
     pub db_timeout: Duration,
     /// The `flags` table, reloaded every 60 s (AD-15).
     pub flags: config::flags::FlagsCache,
+    /// Token verification and the user store behind `AuthUser` (AD-5, story 4-2).
+    pub auth: auth::Auth,
 }
 
 /// One served route: method, path template and the handler `app()` registers for it.
@@ -83,6 +87,16 @@ pub const ROUTES: &[Route] = &[
         path: "/currencies",
         handler: || get(currencies::list_currencies),
     },
+    Route {
+        method: "GET",
+        path: "/me",
+        handler: || get(auth::me::get_me),
+    },
+    Route {
+        method: "PATCH",
+        path: "/me",
+        handler: || patch(auth::me::patch_me),
+    },
 ];
 
 /// Builds the router with the probes and the request-log middleware.
@@ -122,6 +136,16 @@ pub const MIGRATION_TIMEOUT: Duration = Duration::from_secs(300);
 
 /// Connects to the database and applies pending migrations under the advisory lock.
 pub async fn prepare(config: &Config) -> Result<AppState, StartupError> {
+    prepare_with(config, None).await
+}
+
+/// [`prepare`] with the key source of the Firebase verifier; `None` uses Google's
+/// through the outbound client. Auth stays unconfigured (fail closed) unless both
+/// `SIMIAN_FIREBASE_PROJECT_ID` and `SIMIAN_MARKER_KEY` are set.
+pub async fn prepare_with(
+    config: &Config,
+    key_source: Option<Arc<dyn simian_integrations::firebase::KeySource>>,
+) -> Result<AppState, StartupError> {
     let fail = |e: StartupError| {
         error!(event = "startup_failed", error_code = e.code());
         e
@@ -139,11 +163,59 @@ pub async fn prepare(config: &Config) -> Result<AppState, StartupError> {
     config::flags::reload_once(&pool, config.db_timeout, &flags)
         .await
         .map_err(|e| fail(StartupError::Flags(e)))?;
+    let auth = build_auth(config, &pool, &flags, key_source);
     Ok(AppState {
         pool,
         db_timeout: config.db_timeout,
         flags,
+        auth,
     })
+}
+
+fn build_auth(
+    config: &Config,
+    pool: &PgPool,
+    flags: &config::flags::FlagsCache,
+    key_source: Option<Arc<dyn simian_integrations::firebase::KeySource>>,
+) -> auth::Auth {
+    use simian_domain::systems::SystemState;
+    let mut built = auth::Auth {
+        accounts: Some(Arc::new(simian_store::users::PgAccountStore::new(
+            pool.clone(),
+            config.db_timeout,
+        ))),
+        ..Default::default()
+    };
+    let (Some(project), Some(key)) = (&config.firebase_project_id, &config.marker_key) else {
+        warn!(
+            event = "auth_not_configured",
+            error_code = "auth_not_configured"
+        );
+        return built;
+    };
+    let source = match key_source {
+        Some(s) => s,
+        None => {
+            let state: Arc<dyn SystemState> = Arc::new(simian_store::systems::PgSystemState::new(
+                pool.clone(),
+                config.db_timeout,
+            ));
+            match simian_integrations::http::OutboundClient::new(Arc::new(flags.clone()), state) {
+                Ok(client) => Arc::new(simian_integrations::firebase::GoogleKeySource::new(
+                    Arc::new(client),
+                )),
+                Err(e) => {
+                    warn!(event = "auth_not_configured", error_code = e.code());
+                    return built;
+                }
+            }
+        }
+    };
+    built.verifier = Some(Arc::new(
+        simian_integrations::firebase::FirebaseVerifier::new(project.clone(), source),
+    ));
+    built.marker_key = Some(Arc::new(key.clone()));
+    built
 }
 
 async fn healthz() -> StatusCode {

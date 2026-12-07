@@ -10,6 +10,8 @@ simian-domain.workspace = true
 simian-store.workspace = true
 simian-integrations.workspace = true
 axum.workspace = true
+hmac.workspace = true
+sha2.workspace = true
 serde_json.workspace = true
 serde_yaml_ng.workspace = true
 time.workspace = true
@@ -20,6 +22,7 @@ tracing-subscriber.workspace = true
 uuid.workspace = true
 
 [dev-dependencies]
+simian-integrations = { workspace = true, features = ["testkit"] }
 http-body-util.workspace = true
 sqlx.workspace = true
 tower.workspace = true

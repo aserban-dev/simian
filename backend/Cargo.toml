@@ -36,9 +36,12 @@ url = "2.5.9"
 httpdate = "1.0.3"
 # Image pipeline (story 11-3): decode JPEG/PNG/WebP, resize, encode WebP (lossless, pure Rust).
 image = { version = "0.25.6", default-features = false, features = ["jpeg", "png", "webp"] }
-# R2 SigV4 request signing (story 11-3).
+# R2 SigV4 request signing (story 11-3) and the deletion-marker HMAC (story 4-2).
 hmac = "0.12.1"
 sha2 = "0.10.9"
+# Firebase ID-token verification (story 4-2, AD-5): ring (already the TLS provider) checks RS256.
+ring = "0.17.14"
+base64 = "0.22.1"
 
 # Image decode/resize/encode is far too slow unoptimised for the image pipeline tests (story 11-3).
 [profile.dev.package.image]
@@ -50,4 +53,8 @@ opt-level = 3
 [profile.dev.package.png]
 opt-level = 3
 [profile.dev.package.fdeflate]
+opt-level = 3
+
+# RSA test-key generation is slow unoptimised (story 4-2 test kit).
+[profile.dev.package.num-bigint-dig]
 opt-level = 3
