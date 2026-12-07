@@ -2,18 +2,24 @@
 
 from __future__ import annotations
 
+import pytest
+
 from sdlc.core.models import (
     BlockUnit,
     BudgetExhausted,
+    CoreError,
     EvaluateGate,
     ExhaustBudget,
     Finish,
     GateEvaluated,
     Merged,
     OpenEscalation,
+    OwnerReviewAwaited,
+    ReblockUnit,
     ResetScope,
     RunKind,
     RunStarted,
+    RunState,
     StartStep,
     StartUnit,
     StepStarted,
@@ -21,7 +27,10 @@ from sdlc.core.models import (
     Story,
     TickInputs,
     UnblockUnit,
+    UnitBlocked,
+    UnitReblocked,
     UnitStarted,
+    UnitUnblocked,
     WorktreeReady,
 )
 from sdlc.core.scheduler import decide
@@ -67,18 +76,23 @@ def at_stories(pipeline, stories):
 
 
 def settle(pipeline, s, inputs=NONE):
-    """Apply block and unblock decisions until none are left; they cascade one tick at a time."""
-    from sdlc.core.models import UnitBlocked, UnitUnblocked
-
+    """Apply block, reblock and unblock decisions until none are left; they cascade one tick at
+    a time."""
     while True:
         actions = decide(pipeline, s, inputs)
-        moves = [a for a in actions if isinstance(a, BlockUnit | UnblockUnit)]
+        moves = [a for a in actions if isinstance(a, BlockUnit | UnblockUnit | ReblockUnit)]
         if not moves:
             return s, actions
         for a in moves:
             if isinstance(a, BlockUnit):
                 s = apply(
                     pipeline, s, UnitBlocked(at=T, scope=a.scope, stage=a.stage, reason=a.reason)
+                )
+            elif isinstance(a, ReblockUnit):
+                s = apply(
+                    pipeline,
+                    s,
+                    UnitReblocked(at=T, scope=a.scope, stage=a.stage, reason=a.reason),
                 )
             else:
                 s = apply(pipeline, s, UnitUnblocked(at=T, scope=a.scope, stage=a.stage))
@@ -163,6 +177,82 @@ def test_unapproved_source_blocks_and_unblocks(pipeline):
     s, actions = settle(pipeline, s, approved)
     assert s.unit("story:1-1-a", "build").status == "pending"
     assert any(isinstance(a, StartUnit) for a in actions)
+
+
+SOURCES_A = "sources not Approved in the register: x.example"
+SOURCES_B = "sources not Approved in the register: y.example"
+DEPENDS_B = "depends on story 1-1-a, which is blocked"
+
+
+def blocked_pair(pipeline):
+    """Story A blocked on source x, story B (depends on A) blocked on its own source y."""
+    stories = (
+        Story(key="1-1-a", title="A", sources=("x.example",)),
+        Story(key="1-2-b", title="B", depends_on=("1-1-a",), sources=("y.example",)),
+    )
+    s = at_stories(pipeline, stories)
+    s = apply(pipeline, s, UnitBlocked(at=T, scope="story:1-1-a", stage="build", reason=SOURCES_A))
+    s = apply(pipeline, s, UnitBlocked(at=T, scope="story:1-2-b", stage="build", reason=SOURCES_B))
+    # Let the later stages block behind the builds, without touching the builds' reasons.
+    while blocks := [a for a in decide(pipeline, s, NONE) if isinstance(a, BlockUnit)]:
+        for a in blocks:
+            s = apply(pipeline, s, UnitBlocked(at=T, scope=a.scope, stage=a.stage, reason=a.reason))
+    return s
+
+
+def test_ac1_ac5_changed_reason_reblocks_the_unit(pipeline):
+    """Issue #116, AC-1: y is approved but A is still blocked, so B's reason is refreshed."""
+    s = blocked_pair(pipeline)
+    approved = TickInputs(approved_domains=frozenset({"y.example"}))
+    reblocks = [a for a in decide(pipeline, s, approved) if isinstance(a, ReblockUnit)]
+    assert reblocks == [ReblockUnit(scope="story:1-2-b", stage="build", reason=DEPENDS_B)]
+    s, actions = settle(pipeline, s, approved)
+    b = s.unit("story:1-2-b", "build")
+    assert (b.status, b.reason, b.round) == ("blocked", DEPENDS_B, 0)
+    assert actions == (Finish(exit_code=2),)
+
+
+def test_ac2_ac5_unchanged_reason_is_not_reblocked(pipeline):
+    """AC-2: nothing changed, so no reblock and the idle run finishes."""
+    s = blocked_pair(pipeline)
+    approved = TickInputs(approved_domains=frozenset({"y.example"}))
+    s, _ = settle(pipeline, s, approved)  # B now holds the dependency reason
+    actions = decide(pipeline, s, approved)
+    assert not any(isinstance(a, ReblockUnit) for a in actions)
+    assert actions == (Finish(exit_code=2),)
+    assert s.unit("story:1-1-a", "build").reason == SOURCES_A
+
+
+def test_ac1_reblocked_on_a_non_blocked_unit_is_rejected(pipeline):
+    s = at_stories(pipeline, (Story(key="1-1-a", title="A", sources=()),))
+    with pytest.raises(CoreError):
+        apply(pipeline, s, UnitReblocked(at=T, scope="story:1-1-a", stage="build", reason="r"))
+
+
+def test_ac2_owner_review_block_is_not_reblocked(pipeline):
+    """AC-2: the reducer's `awaiting owner review` text is the reason the scheduler gives, so a
+    unit waiting for the owner gets no reblock (AD-27)."""
+    s = at_stories(pipeline, (Story(key="1-1-a", title="A", sources=()),))
+    s = apply(pipeline, s, WorktreeReady(at=T, scope="story:1-1-a", branch="b", worktree="/w",
+                                         head_sha="h"))  # fmt: skip
+    s = apply(pipeline, s, UnitStarted(at=T, scope="story:1-1-a", stage="build"))
+    s = apply(pipeline, s, OwnerReviewAwaited(at=T, scope="story:1-1-a", stage="build", pr=5,
+                                              head="h"))  # fmt: skip
+    assert s.unit("story:1-1-a", "build").status == "blocked"
+    assert not any(isinstance(a, ReblockUnit) for a in decide(pipeline, s, NONE))
+
+
+def test_ac4_state_without_reblocks_loads_and_decides_as_before(pipeline):
+    """AC-4: a state.json written before `unit_reblocked` existed loads unchanged; an unchanged
+    reason still finishes, and an unblock still unblocks."""
+    s, _ = settle(pipeline, blocked_pair(pipeline))
+    old = RunState.model_validate_json(s.model_dump_json())
+    assert old == s
+    assert decide(pipeline, old, NONE) == (Finish(exit_code=2),)
+    both = TickInputs(approved_domains=frozenset({"x.example", "y.example"}))
+    assert UnblockUnit(scope="story:1-1-a", stage="build") in decide(pipeline, old, both)
+    old = apply(pipeline, old, UnitUnblocked(at=T, scope="story:1-1-a", stage="build"))
+    assert old.unit("story:1-1-a", "build").status == "pending"
 
 
 def test_max_parallel_and_serial_paths(pipeline):
