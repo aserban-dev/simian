@@ -6,6 +6,7 @@ pub mod catalogue;
 pub mod config;
 pub mod credits;
 pub mod currencies;
+pub mod integrity;
 pub mod jobs;
 pub mod ratelimit;
 pub mod telemetry;
@@ -40,12 +41,17 @@ pub struct AppState {
     /// Geocodes an address once per save (story 5-3); `None` when
     /// `SIMIAN_GEOCODING_API_KEY` is unset, so saves answer 503.
     pub geocoder: Option<Arc<dyn simian_domain::address::Geocoder>>,
+    /// App Check on `secured` routes (AD-13, story 4-3).
+    pub integrity: integrity::Integrity,
 }
 
-/// One served route: method, path template and the handler `app()` registers for it.
+/// One served route: method, path template, whether the contract secures it with
+/// `bearerAuth` + `appCheck` (then the App Check layer runs first) and the handler
+/// `app()` registers for it.
 pub struct Route {
     pub method: &'static str,
     pub path: &'static str,
+    pub secured: bool,
     handler: fn() -> MethodRouter<AppState>,
 }
 
@@ -55,81 +61,105 @@ pub const ROUTES: &[Route] = &[
     Route {
         method: "GET",
         path: "/healthz",
+        secured: false,
         handler: || get(healthz),
     },
     Route {
         method: "GET",
         path: "/readyz",
+        secured: false,
         handler: || get(readyz),
     },
     Route {
         method: "GET",
         path: "/config",
+        secured: false,
         handler: || get(config::client::get_config),
     },
     Route {
         method: "GET",
         path: "/categories",
+        secured: false,
         handler: || get(catalogue::list_categories),
     },
     Route {
         method: "GET",
         path: "/products",
+        secured: false,
         handler: || get(catalogue::list_products),
     },
     Route {
         method: "GET",
         path: "/products/{id}",
+        secured: false,
         handler: || get(catalogue::get_product),
     },
     Route {
         method: "GET",
         path: "/credits",
+        secured: false,
         handler: || get(credits::list_credits),
     },
     Route {
         method: "GET",
         path: "/currencies",
+        secured: false,
         handler: || get(currencies::list_currencies),
     },
     Route {
         method: "GET",
         path: "/me",
+        secured: true,
         handler: || get(auth::me::get_me),
     },
     Route {
         method: "PATCH",
         path: "/me",
+        secured: true,
         handler: || patch(auth::me::patch_me),
     },
     Route {
         method: "GET",
         path: "/me/addresses",
+        secured: true,
         handler: || get(addresses::list_addresses),
     },
     Route {
         method: "POST",
         path: "/me/addresses",
+        secured: true,
         handler: || post(addresses::create_address),
     },
     Route {
         method: "PATCH",
         path: "/me/addresses/{id}",
+        secured: true,
         handler: || patch(addresses::update_address),
     },
     Route {
         method: "DELETE",
         path: "/me/addresses/{id}",
+        secured: true,
         handler: || delete(addresses::delete_address),
     },
 ];
 
-/// Builds the router with the probes and the request-log middleware.
+/// Builds the router with the probes, the App Check layer on `secured` routes and the
+/// request-log middleware.
 pub fn app(state: AppState) -> Router {
     ROUTES
         .iter()
         .fold(Router::new(), |router, route| {
-            router.route(route.path, (route.handler)())
+            let handler = (route.handler)();
+            let handler = if route.secured {
+                handler.route_layer(middleware::from_fn_with_state(
+                    state.clone(),
+                    integrity::require,
+                ))
+            } else {
+                handler
+            };
+            router.route(route.path, handler)
         })
         .route_layer(middleware::from_fn(log_request))
         .with_state(state)
@@ -161,7 +191,7 @@ pub const MIGRATION_TIMEOUT: Duration = Duration::from_secs(300);
 
 /// Connects to the database and applies pending migrations under the advisory lock.
 pub async fn prepare(config: &Config) -> Result<AppState, StartupError> {
-    prepare_with(config, None).await
+    prepare_with_sources(config, None, None).await
 }
 
 /// [`prepare`] with the key source of the Firebase verifier; `None` uses Google's
@@ -170,6 +200,18 @@ pub async fn prepare(config: &Config) -> Result<AppState, StartupError> {
 pub async fn prepare_with(
     config: &Config,
     key_source: Option<Arc<dyn simian_integrations::firebase::KeySource>>,
+) -> Result<AppState, StartupError> {
+    prepare_with_sources(config, key_source, None).await
+}
+
+/// [`prepare_with`] plus the key source of the App Check verifier; `None` uses the App
+/// Check JWKS through the outbound client. App Check stays unconfigured (enforced
+/// requests fail closed) unless both `SIMIAN_FIREBASE_PROJECT_NUMBER` and
+/// `SIMIAN_APPCHECK_APP_IDS` are set.
+pub async fn prepare_with_sources(
+    config: &Config,
+    key_source: Option<Arc<dyn simian_integrations::firebase::KeySource>>,
+    appcheck_source: Option<Arc<dyn simian_integrations::firebase::KeySource>>,
 ) -> Result<AppState, StartupError> {
     let fail = |e: StartupError| {
         error!(event = "startup_failed", error_code = e.code());
@@ -190,6 +232,7 @@ pub async fn prepare_with(
         .map_err(|e| fail(StartupError::Flags(e)))?;
     let outbound = outbound_client(config, &pool, &flags);
     let auth = build_auth(config, &pool, outbound.clone(), key_source);
+    let integrity = build_integrity(config, outbound.clone(), appcheck_source);
     let geocoder = build_geocoder(config, outbound);
     Ok(AppState {
         pool,
@@ -197,6 +240,7 @@ pub async fn prepare_with(
         flags,
         auth,
         geocoder,
+        integrity,
     })
 }
 
@@ -237,6 +281,47 @@ fn build_geocoder(
             None
         }
     }
+}
+
+/// The App Check verifier when both App Check variables are set (story 4-3), else
+/// unconfigured, so enforced requests fail closed.
+fn build_integrity(
+    config: &Config,
+    outbound: Outbound,
+    key_source: Option<Arc<dyn simian_integrations::firebase::KeySource>>,
+) -> integrity::Integrity {
+    let mut built = integrity::Integrity::default();
+    let unconfigured = |code: &'static str| {
+        warn!(event = "appcheck_not_configured", error_code = code);
+    };
+    let Some(number) = &config.firebase_project_number else {
+        unconfigured("config_missing");
+        return built;
+    };
+    if config.appcheck_app_ids.is_empty() {
+        unconfigured("config_missing");
+        return built;
+    }
+    let source = match key_source {
+        Some(s) => s,
+        None => match outbound {
+            Ok(client) => Arc::new(simian_integrations::appcheck::AppCheckKeySource::new(
+                client,
+            )),
+            Err(e) => {
+                unconfigured(e.code());
+                return built;
+            }
+        },
+    };
+    built.verifier = Some(Arc::new(
+        simian_integrations::appcheck::AppCheckVerifier::new(
+            number,
+            config.appcheck_app_ids.clone(),
+            source,
+        ),
+    ));
+    built
 }
 
 fn build_auth(

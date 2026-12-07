@@ -15,6 +15,13 @@ pub const RELOAD_INTERVAL: Duration = Duration::from_secs(60);
 #[derive(Clone, Default)]
 pub struct FlagsCache(Arc<RwLock<Flags>>);
 
+/// A cache holding `flags`, for callers (and tests) without a database.
+impl From<Flags> for FlagsCache {
+    fn from(flags: Flags) -> Self {
+        FlagsCache(Arc::new(RwLock::new(flags)))
+    }
+}
+
 impl FlagsCache {
     /// A cache that starts from `flags` instead of the defaults.
     pub fn new(flags: Flags) -> FlagsCache {

@@ -55,6 +55,7 @@ fn state() -> AppState {
         flags: Default::default(),
         auth: Default::default(),
         geocoder: None,
+        integrity: Default::default(),
     }
 }
 

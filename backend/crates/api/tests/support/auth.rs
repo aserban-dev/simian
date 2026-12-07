@@ -89,6 +89,12 @@ pub fn state(pool: simian_store::PgPool, auth: Auth) -> AppState {
         flags: Default::default(),
         auth,
         geocoder: None,
+        // Not enforced whatever the register says, so approving the `firebase` row does
+        // not turn these story 4-2 tests red; App Check tests use `with_integrity`.
+        integrity: simian_api::integrity::Integrity {
+            rows_approved: false,
+            ..Default::default()
+        },
     }
 }
 
@@ -115,9 +121,24 @@ pub async fn call(
     authorization: Option<&str>,
     body: Option<&str>,
 ) -> Reply {
+    call_with(state, method, uri, authorization, None, body).await
+}
+
+/// [`call`] with an optional `X-Firebase-AppCheck` header value (story 4-3).
+pub async fn call_with(
+    state: &AppState,
+    method: &str,
+    uri: &str,
+    authorization: Option<&str>,
+    appcheck: Option<&str>,
+    body: Option<&str>,
+) -> Reply {
     let mut req = Request::builder().method(method).uri(uri);
     if let Some(a) = authorization {
         req = req.header("authorization", a);
+    }
+    if let Some(t) = appcheck {
+        req = req.header("x-firebase-appcheck", t);
     }
     if body.is_some() {
         req = req.header("content-type", "application/json");
