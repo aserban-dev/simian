@@ -16,6 +16,11 @@ pub const RELOAD_INTERVAL: Duration = Duration::from_secs(60);
 pub struct FlagsCache(Arc<RwLock<Flags>>);
 
 impl FlagsCache {
+    /// A cache that starts from `flags` instead of the defaults.
+    pub fn new(flags: Flags) -> FlagsCache {
+        FlagsCache(Arc::new(RwLock::new(flags)))
+    }
+
     /// A copy of the current snapshot.
     pub fn snapshot(&self) -> Flags {
         match self.0.read() {

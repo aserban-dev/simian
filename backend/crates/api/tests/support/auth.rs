@@ -78,6 +78,7 @@ pub fn auth(source: Arc<MemoryKeySource>, accounts: Arc<dyn AccountStore>) -> Au
         marker_key: Some(Arc::new(marker_key())),
         accounts: Some(accounts),
         clock: Arc::new(|| NOW),
+        limiter: Default::default(),
     }
 }
 

@@ -10,6 +10,7 @@ simian-domain.workspace = true
 simian-store.workspace = true
 simian-integrations.workspace = true
 axum.workspace = true
+governor.workspace = true
 hmac.workspace = true
 sha2.workspace = true
 serde_json.workspace = true

@@ -42,6 +42,9 @@ sha2 = "0.10.9"
 # Firebase ID-token verification (story 4-2, AD-5): ring (already the TLS provider) checks RS256.
 ring = "0.17.14"
 base64 = "0.22.1"
+# Per-user token buckets (story 4-4, AD-14, ADR 0039): keyed GCRA, std only (no dashmap,
+# quanta or jitter); the clock is injected (T-5).
+governor = { version = "0.10.4", default-features = false, features = ["std"] }
 
 # Image decode/resize/encode is far too slow unoptimised for the image pipeline tests (story 11-3).
 [profile.dev.package.image]

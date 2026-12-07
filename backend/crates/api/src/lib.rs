@@ -6,6 +6,7 @@ pub mod config;
 pub mod credits;
 pub mod currencies;
 pub mod jobs;
+pub mod ratelimit;
 pub mod telemetry;
 
 use std::sync::Arc;
