@@ -139,3 +139,6 @@ _bmad-output/sdlc/
 # IDE and personal BMAD settings
 *.iml
 _bmad/config.user.toml
+
+# Image pipeline cache (story 11-3) wherever simian-seed images runs
+.image-cache/

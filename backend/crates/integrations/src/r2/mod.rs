@@ -157,9 +157,9 @@ pub fn put_request(
         ("x-amz-date", stamp),
         ("authorization", authorization),
     ] {
-        if let Ok(v) = HeaderValue::from_str(&value) {
-            req = req.header(HeaderName::from_static(name), v);
-        }
+        // A header that cannot be sent would break the signature: refuse, never drop it.
+        let v = HeaderValue::from_str(&value).map_err(|_| SignError)?;
+        req = req.header(HeaderName::from_static(name), v);
     }
     Ok(req)
 }
@@ -228,6 +228,22 @@ mod tests {
             "AWS4-HMAC-SHA256 Credential=AKID/20150601/auto/s3/aws4_request, SignedHeaders=content-type;host;x-amz-content-sha256;x-amz-date, Signature="
         ));
         assert_eq!(a.headers, b.headers);
+        // Expected values computed independently (Python hashlib/hmac, SigV4 as documented).
+        assert_eq!(
+            a.headers.get("x-amz-content-sha256").unwrap(),
+            "a12871fee210fb8619291eaea194581cbd2531e4b23759d225f6806923f63222"
+        );
+        assert!(auth.ends_with(
+            "Signature=6dcb8c0fb1165075036843d5f2adc783c4e2eb4f77bebdfb4f1c19110834c359"
+        ));
+        let bad = R2Config {
+            access_key_id: "AK\nID".into(),
+            ..cfg.clone()
+        };
+        assert_eq!(
+            put_request(&bad, "k", "image/webp", vec![], now).err(),
+            Some(SignError)
+        );
         assert!(!format!("{cfg:?}").contains("sek"));
     }
 }

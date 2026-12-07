@@ -414,27 +414,26 @@ impl ImagesConfig {
         lookup: impl Fn(&str) -> Option<String>,
     ) -> Result<ImagesConfig, crate::config::ConfigError> {
         use crate::config::ConfigError;
-        let need = |k: &'static str| {
+        let get = |k: &str| {
             lookup(k)
-                .filter(|v| !v.trim().is_empty())
-                .ok_or(ConfigError::Missing(k))
+                .map(|v| v.trim().to_owned())
+                .filter(|v| !v.is_empty())
         };
+        let need = |k: &'static str| get(k).ok_or(ConfigError::Missing(k));
         let host = need("SIMIAN_R2_ENDPOINT_HOST")?;
         if !r2::is_endpoint_host(&host) {
             return Err(ConfigError::Invalid("SIMIAN_R2_ENDPOINT_HOST"));
         }
         Ok(ImagesConfig {
             pixabay_key: need("SIMIAN_PIXABAY_API_KEY")?,
-            openverse_token: lookup("SIMIAN_OPENVERSE_TOKEN").filter(|v| !v.trim().is_empty()),
+            openverse_token: get("SIMIAN_OPENVERSE_TOKEN"),
             r2: R2Config {
                 host,
                 bucket: need("SIMIAN_R2_BUCKET")?,
                 access_key_id: need("SIMIAN_R2_ACCESS_KEY_ID")?,
                 secret_access_key: need("SIMIAN_R2_SECRET_ACCESS_KEY")?,
             },
-            cache_dir: lookup("SIMIAN_IMAGE_CACHE_DIR")
-                .filter(|v| !v.trim().is_empty())
-                .unwrap_or_else(|| ".image-cache".to_owned()),
+            cache_dir: get("SIMIAN_IMAGE_CACHE_DIR").unwrap_or_else(|| ".image-cache".to_owned()),
         })
     }
 }
@@ -481,4 +480,62 @@ pub async fn run_production(
     )
     .await?;
     Ok(report)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::config::ConfigError;
+
+    const VARS: [(&str, &str); 5] = [
+        ("SIMIAN_R2_ENDPOINT_HOST", "acct.r2.cloudflarestorage.com"),
+        ("SIMIAN_PIXABAY_API_KEY", "pk"),
+        ("SIMIAN_R2_BUCKET", "media"),
+        ("SIMIAN_R2_ACCESS_KEY_ID", "akid"),
+        ("SIMIAN_R2_SECRET_ACCESS_KEY", "sek"),
+    ];
+
+    fn cfg(over: &[(&str, &str)]) -> Result<ImagesConfig, ConfigError> {
+        ImagesConfig::from_lookup(|k| {
+            over.iter()
+                .chain(VARS.iter())
+                .find(|(n, _)| *n == k)
+                .map(|(_, v)| (*v).to_owned())
+        })
+    }
+
+    #[test]
+    fn story_11_3_images_config_maps_trims_and_validates() {
+        let c = cfg(&[
+            ("SIMIAN_R2_SECRET_ACCESS_KEY", " sek\n"),
+            ("SIMIAN_OPENVERSE_TOKEN", "  "),
+        ])
+        .unwrap();
+        assert_eq!(c.pixabay_key, "pk");
+        assert_eq!(c.r2.bucket, "media");
+        assert_eq!(c.r2.access_key_id, "akid");
+        assert_eq!(c.r2.secret_access_key, "sek");
+        assert_eq!(c.openverse_token, None);
+        assert_eq!(c.cache_dir, ".image-cache");
+        assert!(!format!("{c:?}").contains("sek") && !format!("{c:?}").contains("pk"));
+        for (name, _) in VARS {
+            assert!(matches!(cfg(&[(name, " ")]), Err(ConfigError::Missing(n)) if n == name));
+        }
+        for bad in ["https://acct.r2.cloudflarestorage.com", "evil.com"] {
+            assert!(matches!(
+                cfg(&[("SIMIAN_R2_ENDPOINT_HOST", bad)]),
+                Err(ConfigError::Invalid("SIMIAN_R2_ENDPOINT_HOST"))
+            ));
+        }
+    }
+
+    #[test]
+    fn story_11_3_outbound_refusal_exits_3_and_names_the_system() {
+        let e = crate::SeedError::from(ImagesError::Outbound {
+            system: "pixabay",
+            error: OutboundError::Blocked,
+        });
+        assert_eq!(e.exit_code(), 3);
+        assert!(e.message().contains("pixabay"));
+    }
 }
