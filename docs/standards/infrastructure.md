@@ -2,7 +2,7 @@
 
 - **Followed by:** Pacala (DevOps)
 - **Verified by:** Veronel (Security & Compliance), plus `terraform plan` in CI
-- **Status:** seed. The deployment target is not decided yet. Loredan (Architect) decides it at stage 4 (ADR) and completes every rule marked **TBD**.
+- **Status:** complete. The deployment target is Azure: one `prod` environment on the shared Creative Sounds resources (ADR 0048). Loredan (Architect) wrote I-3, I-6 and I-10 at stage 4 (issue #8, PR #10); PR #31 set the single environment. No rule is TBD.
 
 - **I-1** Every cloud resource is defined as code (Terraform or OpenTofu) under `terraform/`. Nothing is created or changed by hand in a console.
 - **I-2** Every PR that touches `terraform/` runs `fmt -check`, `validate` and `plan`, and the plan is attached to the PR. **Only a human runs `apply`.** Agents never do.

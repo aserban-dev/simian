@@ -2,7 +2,7 @@
 
 - **Followed by:** Marghioala (Developer)
 - **Verified by:** Filofteia (Code Reviewer)
-- **Status:** seed. Loredan (Architect) completes every rule marked **TBD** at stage 4, once the architecture fixes the stack. A TBD rule is not enforced until it is written.
+- **Status:** complete. Loredan (Architect) wrote the stage-4 rules (C-6, C-7, the C-9 allowlist and the per-stack C-B, C-M, C-T and C-A rules) from the architecture (issue #8, PR #5, PR #10). No rule is TBD.
 
 ## General
 
