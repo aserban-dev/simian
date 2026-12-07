@@ -159,6 +159,7 @@ All commands run from `orchestrator/` (`uv run sdlc …`). The design is in the 
 | To continue after an escalation or a block | Fix the input (spec, story, config or register approval), then `sdlc resume <run-id>` | The paused scope continues; the rest of the run is unchanged |
 | To pause without losing work | `sdlc pause [<run-id>]` | The run starts no new step, lets running agent steps finish, then ends `paused` (issue #72). Continue with `sdlc resume <run-id>` |
 | To stop at once | `sdlc stop [<run-id>]` | Running steps are interrupted (worktree reset, cap charged) and the run ends `paused` (issue #72). Continue with `sdlc resume <run-id>` |
+| To follow a run in a browser | `sdlc ui [<run-id>] [--port N] [--runs-dir DIR]` | A read-only page on `http://127.0.0.1:8765/` built from the run's files: header and budget, story board, running steps, step log tails and costs (issue #115). It never writes state or takes the lock |
 
 Exit codes: 0 means everything passed, the run paused or the command was queued; 2 means something escalated, is blocked or awaits the owner; 1 means an internal error. A pause or stop does not start the next queued command.
 
