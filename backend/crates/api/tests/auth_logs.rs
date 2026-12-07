@@ -8,6 +8,7 @@ use std::io;
 use std::sync::{Arc, Mutex};
 
 use simian_api::telemetry::json_layer;
+use simian_domain::account::TokenError;
 use support::auth::*;
 use tracing_subscriber::layer::SubscriberExt;
 use tracing_subscriber::util::SubscriberInitExt;
@@ -50,8 +51,17 @@ async fn story_4_2_ac5_logs_never_carry_token_uid_marker_or_email() {
         text.contains("auth_rejected"),
         "rejections are logged: {text}"
     );
-    assert!(text.contains("token_bad_signature"));
-    assert!(text.contains("account_deleted"));
+    // Each rejection logs its TokenError code (C-10), the only failure detail.
+    for code in [
+        TokenError::BadSignature.code(),
+        TokenError::Deleted.code(),
+        TokenError::Missing.code(),
+    ] {
+        assert!(
+            text.contains(&format!("\"error_code\":\"{code}\"")),
+            "missing error_code {code}: {text}"
+        );
+    }
     let marker_hex: String = marker_key()
         .marker(uid)
         .iter()
