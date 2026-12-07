@@ -1,0 +1,25 @@
+body { font: 14px/1.4 system-ui, sans-serif; margin: 0 1.5rem 2rem; color: #1d1d1f; background: #fafafa; }
+h1 { font-size: 1.3rem; margin: 1rem 0 0.3rem; }
+h2 { font-size: 1.05rem; margin: 1.4rem 0 0.4rem; }
+table { border-collapse: collapse; width: 100%; background: #fff; }
+th, td { text-align: left; padding: 0.25rem 0.5rem; border-bottom: 1px solid #e3e3e3; vertical-align: top; }
+th { background: #f0f0f0; font-weight: 600; }
+tr.clickable { cursor: pointer; }
+tr.clickable:hover { background: #f3f7ff; }
+tr.selected { background: #e2ecff; }
+pre { background: #111; color: #eee; padding: 0.6rem; overflow: auto; max-height: 32rem; white-space: pre-wrap; word-break: break-word; }
+.notice { background: #fff4d6; border: 1px solid #e8c46a; padding: 0.4rem 0.6rem; }
+.filters { margin: 0.8rem 0; display: flex; gap: 1rem; }
+.budget { margin: 0.4rem 0; }
+.bar { height: 0.5rem; background: #e3e3e3; width: 20rem; max-width: 100%; }
+#budget-bar { height: 100%; background: #3a7bd5; width: 0; }
+#budget-bar.high { background: #d5813a; }
+.status-running { color: #0a6bd1; font-weight: 600; }
+.status-passed { color: #1a7f37; }
+.status-failed, .status-escalated, .status-blocked { color: #c2271b; font-weight: 600; }
+.status-pending, .status-skipped, .status-superseded { color: #777; }
+.muted { color: #777; }
+dl { display: grid; grid-template-columns: max-content 1fr; gap: 0.1rem 0.8rem; }
+dt { font-weight: 600; }
+dd { margin: 0; }
+tr.group td { font-weight: bold; padding-top: 0.6em; border-bottom: 1px solid #999; }
