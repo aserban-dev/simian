@@ -23,10 +23,8 @@ from pydantic import ValidationError
 from sdlc.adapters.clock import SystemClock
 from sdlc.core.models import Pipeline, RunState
 from sdlc.core.state import backfill_usage
-from sdlc.store import list_runs
+from sdlc.store import PipelineFor, list_runs
 from sdlc.ui.view import run_view, step_view, tail
-
-PipelineFor = Callable[[Path], Pipeline | None]
 
 STATIC = {
     "/": ("index.html", "text/html; charset=utf-8"),
@@ -81,11 +79,13 @@ class RunSource:
         run_id: str | None = None,
         pipeline_for: PipelineFor | None = None,
         lock_dirs: tuple[Path, ...] = (),
+        pause: Callable[[float], None] = time.sleep,
     ) -> None:
         self.runs_dir = Path(runs_dir)
         self.run_id = run_id
         self.pipeline_for = pipeline_for
         self.lock_dirs = lock_dirs or (self.runs_dir.resolve().parent,)
+        self.pause = pause  # injected so tests need no real wait (T-5)
         self._good: dict[str, RunState] = {}
         self._pipelines: dict[str, Pipeline | None] = {}
         self._mutex = threading.Lock()
@@ -126,7 +126,7 @@ class RunSource:
                 break
             except (OSError, ValueError, ValidationError):
                 if attempt + 1 < READ_TRIES:
-                    time.sleep(READ_PAUSE_S)
+                    self.pause(READ_PAUSE_S)
         else:
             with self._mutex:
                 good = self._good.get(run_id)
@@ -227,8 +227,8 @@ class Handler(BaseHTTPRequestHandler):
             self._json(404, {"error": str(exc)})
         except NotReady as exc:
             self._json(503, {"error": str(exc)})
-        except Exception as exc:  # never drop the request: the page shows the error
-            self._json(500, {"error": f"internal error: {exc!r}"})
+        except Exception as exc:  # never drop the request; no detail (paths) in the body
+            self._json(500, {"error": f"internal error ({type(exc).__name__})"})
 
     def _run(self) -> dict[str, Any]:
         src = self.server.source

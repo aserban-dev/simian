@@ -167,3 +167,12 @@ Status: done
 **Verification:** `uv run pytest -q` 513 passed, 1 skipped; `ruff check` and `ruff format --check` clean; `uv run sdlc run --dry-run` exit 0; manual curl against a dry-run: `/` 200, `/api/run` JSON, POST 405, `/static/../cli.py` 404.
 
 **Residual risks:** a running step has no log until it ends (the loop writes it then); the page itself is not browser-tested.
+
+### Round 2 (review feedback)
+
+- CR-1 (T-5): the UI tests no longer sleep or wait on the clock. `RunSource` takes an injected `pause` (default `time.sleep`) for its state.json retries; tests pass a recorder that never waits, and the torn-write tests complete or keep the file torn inside that pause. The `sdlc ui` CLI tests wait on an event set when the command reaches `serve_forever`, which runs after the URL is printed.
+- CL-1 / SEC-1 (S-11): a 500 answers `internal error (<ExceptionClass>)` only, never the message (paths); test `test_ac9_internal_error_body_names_no_path`.
+- CL-3 (C-10): `PipelineFor` is imported from `sdlc.store`.
+- CL-4: the second cost table is titled "Costs by story and scope".
+- CL-2 not changed: `pipeline_for` returns None both for a torn read and for a run with no loadable pipeline, so it cannot tell them apart; re-trying a None costs one small YAML parse per 5 s poll.
+- Verified: `uv run pytest -q` 543 passed, 1 skipped; ruff check and format clean; `sdlc run --dry-run` exit 0.

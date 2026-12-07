@@ -10,7 +10,6 @@ import os
 import re
 import shutil
 import threading
-import time
 from pathlib import Path
 
 import pytest
@@ -104,38 +103,63 @@ def _pipeline():
     return load_pipeline((REPO / "sdlc" / "pipeline.yaml").read_text(encoding="utf-8"))
 
 
-def _source(runs: Path, run_id: str | None = None, lock_dir: Path | None = None) -> RunSource:
-    return RunSource(runs, run_id, lambda _p: _pipeline(), (lock_dir or runs.parent,))
+def _source(
+    runs: Path, run_id: str | None = None, lock_dir: Path | None = None, pause=None
+) -> RunSource:
+    """A source whose retry pause never waits (T-5); `pause` replaces it."""
+    lock_dirs = (lock_dir or runs.parent,)
+    return RunSource(runs, run_id, lambda _p: _pipeline(), lock_dirs, pause or (lambda _s: None))
+
+
+class CliUi:
+    """One `sdlc ui` run by `cli.main` in a thread. `start` returns once the command reached
+    `serve_forever`, that is after it printed its URL: an event, not a sleep (T-5)."""
+
+    def __init__(self, monkeypatch: pytest.MonkeyPatch) -> None:
+        self.ports: list[int] = []
+        self.codes: list[int] = []
+        self.servers: list[ui_server.UiServer] = []
+        self._ready = threading.Event()
+        real_make, real_serve = ui_server.make_server, ui_server.UiServer.serve_forever
+
+        def make(source, port, github):
+            self.ports.append(port)
+            return real_make(source, 0, github)  # a free port; the asked one is recorded
+
+        def serve(srv, poll_interval=0.5):
+            self.servers.append(srv)
+            self._ready.set()
+            real_serve(srv, 0.05)
+
+        monkeypatch.setattr(ui_server, "make_server", make)
+        monkeypatch.setattr(ui_server.UiServer, "serve_forever", serve)
+
+    def start(self, argv: list[str]) -> ui_server.UiServer:
+        self._ready.clear()
+        self.thread = threading.Thread(target=lambda: self.codes.append(cli.main(argv)))
+        self.thread.daemon = True
+        self.thread.start()
+        assert self._ready.wait(30), "sdlc ui never reached serve_forever"
+        return self.servers[-1]
+
+    def stop(self) -> None:
+        self.servers[-1].shutdown()
+        self.thread.join(30)
+        assert not self.thread.is_alive()
+
+
+@pytest.fixture
+def cli_ui(monkeypatch):
+    return CliUi(monkeypatch)
 
 
 # --------------------------------------------------------------------------- cli, selection
 
 
-def test_ac1_cli_binds_localhost_prints_url_and_post_is_405(runs, monkeypatch, capsys):
-    made: list[ui_server.UiServer] = []
-    ports: list[int] = []
-    real = ui_server.make_server
-
-    def capture(source, port, github):
-        ports.append(port)
-        s = real(source, 0, github)
-        made.append(s)
-        return s
-
-    monkeypatch.setattr(ui_server, "make_server", capture)
-    codes: list[int] = []
-    t = threading.Thread(
-        target=lambda: codes.append(cli.main(["--runs-dir", str(runs), "ui"])), daemon=True
-    )
-    t.start()
-    for _ in range(200):
-        if made:
-            break
-        time.sleep(0.01)
-    srv = made[0]
+def test_ac1_cli_binds_localhost_prints_url_and_post_is_405(runs, cli_ui, capsys):
+    srv = cli_ui.start(["--runs-dir", str(runs), "ui"])
     host, port = srv.server_address
     assert host == "127.0.0.1"
-    time.sleep(0.1)
     assert f"at http://127.0.0.1:{port}/" in capsys.readouterr().out
     conn = http.client.HTTPConnection("127.0.0.1", port, timeout=10)
     for method in ("POST", "PUT", "DELETE", "PATCH"):
@@ -145,30 +169,19 @@ def test_ac1_cli_binds_localhost_prints_url_and_post_is_405(runs, monkeypatch, c
         assert r.status == 405
         assert r.getheader("Allow") == "GET, HEAD"
     conn.close()
-    srv.shutdown()
-    t.join(5)
-    assert codes == [0]
-    assert ports == [8765]  # the default port
-    made.clear()
+    cli_ui.stop()
+    assert cli_ui.codes == [0]
+    assert cli_ui.ports == [8765]  # the default port
     # `--runs-dir` on `ui` itself (the issue's synopsis); the lock beside it picks the run
     (runs.parent / "lock").write_text(json.dumps({"pid": os.getpid(), "run_id": OLD}))
-    t = threading.Thread(
-        target=lambda: codes.append(cli.main(["ui", "--runs-dir", str(runs), "--port", "9123"])),
-        daemon=True,
-    )
-    t.start()
-    for _ in range(200):
-        if made:
-            break
-        time.sleep(0.01)
-    conn = http.client.HTTPConnection("127.0.0.1", made[0].server_address[1], timeout=10)
+    srv = cli_ui.start(["ui", "--runs-dir", str(runs), "--port", "9123"])
+    conn = http.client.HTTPConnection("127.0.0.1", srv.server_address[1], timeout=10)
     conn.request("GET", "/api/run")
     r = conn.getresponse()
     assert r.status == 200 and json.loads(r.read())["header"]["run_id"] == OLD
     conn.close()
-    made[0].shutdown()
-    t.join(5)
-    assert ports == [8765, 9123] and codes == [0, 0]
+    cli_ui.stop()
+    assert cli_ui.ports == [8765, 9123] and cli_ui.codes == [0, 0]
 
 
 def test_ac1_run_choice(runs, serve):
@@ -327,30 +340,19 @@ def test_ac8_static_files_load_nothing_external():
 
 
 def test_ac10_torn_state_never_errors_after_a_good_read(runs, serve):
+    """The writer is mid-write (a third of the file) at every read: each request is retried
+    READ_TRIES times, then answered with the last good view, never an error."""
     newest = _ids(runs)[-1]
     path = runs / newest / "state.json"
     good = path.read_bytes()
-    s = serve(_source(runs, newest))
-    assert s.get_json("/api/run")[0] == 200
-    stop = threading.Event()
-
-    def writer():
-        while not stop.is_set():
-            with path.open("wb") as f:  # non-atomic: truncate, then write in pieces
-                f.write(good[: len(good) // 3])
-                f.flush()
-                time.sleep(0.002)
-                f.write(good[len(good) // 3 :])
-
-    t = threading.Thread(target=writer, daemon=True)
-    t.start()
-    try:
-        for _ in range(10):
-            status, body = s.get_json("/api/run")
-            assert status == 200, body
-    finally:
-        stop.set()
-        t.join(5)
+    pauses: list[float] = []
+    s = serve(_source(runs, newest, pause=pauses.append))
+    assert s.get_json("/api/run")[0] == 200 and pauses == []
+    path.write_bytes(good[: len(good) // 3])  # non-atomic write, truncated mid-way
+    for _ in range(3):
+        status, body = s.get_json("/api/run")
+        assert status == 200 and body["stale"] is True, body
+    assert pauses == [ui_server.READ_PAUSE_S] * (3 * (ui_server.READ_TRIES - 1))
 
 
 def test_ac10_no_good_read_is_503(runs, serve):
@@ -469,8 +471,7 @@ def test_ac7_polls_at_most_every_5s_and_keeps_selection_in_the_hash():
     assert "location.hash" in js and "history.replaceState" in js  # step and filters survive
 
 
-def test_ac10_torn_after_a_good_read_serves_the_last_good_view_as_stale(runs, serve, monkeypatch):
-    monkeypatch.setattr(ui_server, "READ_PAUSE_S", 0)
+def test_ac10_torn_after_a_good_read_serves_the_last_good_view_as_stale(runs, serve):
     newest = _ids(runs)[-1]
     s = serve(_source(runs, newest))
     assert s.get_json("/api/run")[1]["stale"] is False
@@ -537,30 +538,15 @@ def test_ac1_make_server_binds_127_0_0_1_only(runs):
         srv.server_close()
 
 
-def test_ac1_cli_positional_run_id_is_served(runs, monkeypatch, capsys):
-    made: list[ui_server.UiServer] = []
-    real = ui_server.make_server
-    monkeypatch.setattr(
-        ui_server, "make_server", lambda src, port, gh: made.append(real(src, 0, gh)) or made[-1]
-    )
-    codes: list[int] = []
-    t = threading.Thread(
-        target=lambda: codes.append(cli.main(["ui", OLD, "--runs-dir", str(runs)])), daemon=True
-    )
-    t.start()
-    for _ in range(200):
-        if made:
-            break
-        time.sleep(0.01)
-    port = made[0].server_address[1]
+def test_ac1_cli_positional_run_id_is_served(runs, cli_ui, capsys):
+    port = cli_ui.start(["ui", OLD, "--runs-dir", str(runs)]).server_address[1]
     conn = http.client.HTTPConnection("127.0.0.1", port, timeout=10)
     conn.request("GET", "/api/run")
     r = conn.getresponse()
     assert r.status == 200 and json.loads(r.read())["header"]["run_id"] == OLD
     conn.close()
-    made[0].shutdown()
-    t.join(5)
-    assert codes == [0]
+    cli_ui.stop()
+    assert cli_ui.codes == [0]
     assert f"serving run {OLD} at http://127.0.0.1:{port}/" in capsys.readouterr().out
 
 
@@ -796,21 +782,36 @@ def test_ac9_step_json_has_only_record_fields_and_log(runs, serve):
     }
 
 
-def test_ac10_partly_written_state_then_completed_is_served_fresh(runs, serve, monkeypatch):
-    """A first-ever read that meets a torn state.json retries until the writer finishes."""
-    monkeypatch.setattr(ui_server, "READ_PAUSE_S", 0.02)
+def test_ac10_partly_written_state_then_completed_is_served_fresh(runs, serve):
+    """A first-ever read that meets a torn state.json retries until the writer finishes: the
+    writer completes the file during the second pause (injected, so no real wait, T-5)."""
     newest = _ids(runs)[-1]
     path = runs / newest / "state.json"
     good = path.read_bytes()
     path.write_bytes(good[: len(good) // 2])
-    timer = threading.Timer(0.05, lambda: path.write_bytes(good))
-    timer.start()
-    try:
-        status, v = serve(_source(runs, newest)).get_json("/api/run")
-    finally:
-        timer.join()
+    pauses: list[float] = []
+
+    def pause(seconds: float) -> None:
+        pauses.append(seconds)
+        if len(pauses) == 2:
+            path.write_bytes(good)
+
+    status, v = serve(_source(runs, newest, pause=pause)).get_json("/api/run")
     assert status == 200 and v["stale"] is False and v["header"]["run_id"] == newest
+    assert pauses == [ui_server.READ_PAUSE_S] * 2
 
 
 def test_ac11_dry_run_still_exits_0(template):
     assert _ids(template)  # the module fixture ran `sdlc run --dry-run` to exit 0
+
+
+def test_ac9_internal_error_body_names_no_path(runs, serve, monkeypatch):
+    """An unexpected error answers 500 with the error class only, never its message (an
+    OSError message carries absolute paths outside the run dir)."""
+
+    def boom(*_a, **_k):
+        raise OSError(2, "No such file", "/Users/someone/.secret/outside")
+
+    monkeypatch.setattr(ui_server, "run_view", boom)
+    status, body = serve(_source(runs)).get_json("/api/run")
+    assert status == 500 and body == {"error": "internal error (FileNotFoundError)"}
