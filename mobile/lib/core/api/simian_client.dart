@@ -5,6 +5,8 @@ import 'package:flutter_cache_manager/flutter_cache_manager.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:simian_api/simian_api.dart';
 
+import '../auth/auth_interceptor.dart';
+import '../auth/user_session.dart';
 import '../config/app_config.dart';
 import '../connectivity/connectivity.dart';
 import '../ui/theme/simian_theme.dart';
@@ -25,12 +27,23 @@ final dioProvider = Provider<Dio>((ref) {
 });
 
 /// The generated contract client (story 1.3), pointed at [dioProvider].
-/// Installs the [ConnectivityInterceptor] on the dio once (FR-41).
+/// Installs the [ConnectivityInterceptor] (FR-41) and the [AuthInterceptor]
+/// (bearer token on `bearerAuth` operations, AD-13) on the dio once.
 final defaultApiProvider = Provider<DefaultApi>((ref) {
   final dio = ref.watch(dioProvider);
   if (!dio.interceptors.any((i) => i is ConnectivityInterceptor)) {
     dio.interceptors.add(
       ConnectivityInterceptor(ref.read(connectivityProvider.notifier)),
+    );
+  }
+  if (!dio.interceptors.any((i) => i is AuthInterceptor)) {
+    dio.interceptors.add(
+      AuthInterceptor(dio, (
+        idToken: ({bool forceRefresh = false}) => ref
+            .read(userSessionProvider.notifier)
+            .idToken(forceRefresh: forceRefresh),
+        expire: () => ref.read(userSessionProvider.notifier).expire(),
+      )),
     );
   }
   return SimianApi(dio: dio).getDefaultApi();

@@ -6,6 +6,8 @@ import 'package:simian/app.dart';
 import 'package:simian/core/ui/adaptive/adaptive_widgets.dart';
 import 'package:simian/core/ui/theme/simian_theme.dart';
 
+import '../../../features/browse_fakes.dart';
+
 Future<void> _pump(WidgetTester tester, TargetPlatform platform) =>
     tester.pumpWidget(
       MaterialApp(
@@ -63,7 +65,17 @@ void main() {
       tester.view.physicalSize = size;
       tester.view.devicePixelRatio = 1;
       addTearDown(tester.view.reset);
-      await tester.pumpWidget(const ProviderScope(child: SimianApp()));
+      // The Basket and Orders tabs read the session (story 4-5): wire the
+      // fake API and store so no platform or network is touched (T-3).
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: fakeOverrides(
+            FakeApiAdapter(defaultHandler),
+            FakeCacheManager(),
+          ),
+          child: const SimianApp(),
+        ),
+      );
       await tester.pumpAndSettle();
     }
 

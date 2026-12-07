@@ -537,5 +537,75 @@
         "type": "String"
       }
     }
+  },
+  "accountReasonBasket": "Create a free account to fill your basket",
+  "@accountReasonBasket": {
+    "description": "Account sheet reason line: add to basket (FR-2)."
+  },
+  "accountReasonWishlist": "Create a free account to save favourites",
+  "@accountReasonWishlist": {
+    "description": "Account sheet reason line: save to wishlist (FR-2)."
+  },
+  "accountReasonReview": "Create a free account to write a review",
+  "@accountReasonReview": {
+    "description": "Account sheet reason line: write or report a review (FR-2)."
+  },
+  "accountReasonAddress": "Create a free account to save an address",
+  "@accountReasonAddress": {
+    "description": "Account sheet reason line: save an address (FR-2)."
+  },
+  "accountReasonCheckout": "Create a free account to place a pretend order",
+  "@accountReasonCheckout": {
+    "description": "Account sheet reason line: checkout (FR-2)."
+  },
+  "accountReasonNotifications": "Create a free account to get delivery updates",
+  "@accountReasonNotifications": {
+    "description": "Account sheet reason line: delivery notifications (FR-2)."
+  },
+  "accountReasonOrders": "Create a free account to see your orders",
+  "@accountReasonOrders": {
+    "description": "Account sheet reason line: the guest Orders tab."
+  },
+  "accountSheetFooter": "New here or coming back? It's the same step.",
+  "@accountSheetFooter": {
+    "description": "Account sheet footer: sign-in and sign-up are one step."
+  },
+  "accountSheetUnavailable": "Sign-in isn't available right now.",
+  "@accountSheetUnavailable": {
+    "description": "Account sheet line when no sign-in method is available."
+  },
+  "accountSheetClose": "Close",
+  "@accountSheetClose": {
+    "description": "Label of the account sheet's close button."
+  },
+  "signInProviderApple": "Apple",
+  "@signInProviderApple": {
+    "description": "Brand name of Sign in with Apple."
+  },
+  "signInProviderGoogle": "Google",
+  "@signInProviderGoogle": {
+    "description": "Brand name of Google Sign-In."
+  },
+  "signInProviderFacebook": "Facebook",
+  "@signInProviderFacebook": {
+    "description": "Brand name of Facebook Login."
+  },
+  "signInContinueWith": "Continue with {provider}",
+  "@signInContinueWith": {
+    "description": "Account sheet provider button.",
+    "placeholders": {
+      "provider": {
+        "type": "String"
+      }
+    }
+  },
+  "signInFailed": "Couldn't sign in with {provider}. Try again or pick another option.",
+  "@signInFailed": {
+    "description": "Inline account sheet message after a provider failure (FR-4.AC-3).",
+    "placeholders": {
+      "provider": {
+        "type": "String"
+      }
+    }
   }
 }

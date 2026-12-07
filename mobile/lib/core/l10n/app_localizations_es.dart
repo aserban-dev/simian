@@ -421,4 +421,61 @@ class AppLocalizationsEs extends AppLocalizations {
   String searchResultsTitle(String query) {
     return 'Resultados de «$query»';
   }
+
+  @override
+  String get accountReasonBasket =>
+      'Crea una cuenta gratis para llenar tu cesta';
+
+  @override
+  String get accountReasonWishlist =>
+      'Crea una cuenta gratis para guardar favoritos';
+
+  @override
+  String get accountReasonReview =>
+      'Crea una cuenta gratis para escribir una reseña';
+
+  @override
+  String get accountReasonAddress =>
+      'Crea una cuenta gratis para guardar una dirección';
+
+  @override
+  String get accountReasonCheckout =>
+      'Crea una cuenta gratis para hacer un pedido de mentira';
+
+  @override
+  String get accountReasonNotifications =>
+      'Crea una cuenta gratis para recibir avisos de entrega';
+
+  @override
+  String get accountReasonOrders =>
+      'Crea una cuenta gratis para ver tus pedidos';
+
+  @override
+  String get accountSheetFooter => '¿Eres nuevo o vuelves? Es el mismo paso.';
+
+  @override
+  String get accountSheetUnavailable =>
+      'Ahora mismo no se puede iniciar sesión.';
+
+  @override
+  String get accountSheetClose => 'Cerrar';
+
+  @override
+  String get signInProviderApple => 'Apple';
+
+  @override
+  String get signInProviderGoogle => 'Google';
+
+  @override
+  String get signInProviderFacebook => 'Facebook';
+
+  @override
+  String signInContinueWith(String provider) {
+    return 'Continuar con $provider';
+  }
+
+  @override
+  String signInFailed(String provider) {
+    return 'No se pudo iniciar sesión con $provider. Inténtalo de nuevo o elige otra opción.';
+  }
 }
