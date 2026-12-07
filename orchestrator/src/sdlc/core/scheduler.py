@@ -19,6 +19,7 @@ from sdlc.core.models import (
     OpenEscalation,
     Pipeline,
     ProposalStatus,
+    ReblockUnit,
     ResetScope,
     RunKind,
     RunState,
@@ -144,8 +145,11 @@ def decide(pipeline: Pipeline, state: RunState, inputs: TickInputs) -> tuple[Act
         if u.status is Status.PENDING:
             _pending(t, u, learn_next)
         elif u.status is Status.BLOCKED:
-            if block_reason(pipeline, state, u, inputs.approved_domains) is None:
+            reason = block_reason(pipeline, state, u, inputs.approved_domains)
+            if reason is None:
                 t.actions.append(UnblockUnit(scope=u.scope, stage=u.stage))
+            elif reason != u.reason:  # issue #116: still blocked, for another reason
+                t.actions.append(ReblockUnit(scope=u.scope, stage=u.stage, reason=reason))
         elif u.status is Status.RUNNING:
             _running(t, u)
 

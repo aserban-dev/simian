@@ -48,6 +48,7 @@ from sdlc.core.models import (
     Story,
     Tagged,
     UnitBlocked,
+    UnitReblocked,
     UnitStarted,
     UnitUnblocked,
     UsageLimited,
@@ -310,6 +311,14 @@ def _unit_unblocked(p: Pipeline, d: dict[str, Any], e: UnitUnblocked) -> None:
     u = _unit(d, e.scope, e.stage)
     _move(u, S.PENDING, f"unit {e.scope}/{e.stage}")
     u["reason"] = None
+
+
+def _unit_reblocked(p: Pipeline, d: dict[str, Any], e: UnitReblocked) -> None:
+    """Issue #116: refresh the reason only; the unit stays blocked and its round is kept."""
+    u = _unit(d, e.scope, e.stage)
+    if u["status"] != S.BLOCKED:
+        raise CoreError(f"unit {e.scope}/{e.stage} is {u['status']}, not blocked")
+    u["reason"] = e.reason
 
 
 def _step_started(p: Pipeline, d: dict[str, Any], e: StepStarted) -> None:
@@ -819,6 +828,7 @@ _HANDLERS: dict[type, Any] = {
     UnitStarted: _unit_started,
     UnitBlocked: _unit_blocked,
     UnitUnblocked: _unit_unblocked,
+    UnitReblocked: _unit_reblocked,
     StepStarted: _step_started,
     StepFinished: _step_finished,
     StepInterrupted: _step_interrupted,

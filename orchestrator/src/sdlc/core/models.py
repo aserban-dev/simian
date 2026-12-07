@@ -697,6 +697,15 @@ class UnitUnblocked(_Event):
     stage: str
 
 
+class UnitReblocked(_Event):
+    """Issue #116: a blocked unit is still blocked, for a different reason."""
+
+    type: Literal["unit_reblocked"] = "unit_reblocked"
+    scope: str
+    stage: str
+    reason: str
+
+
 class StepStarted(_Event):
     type: Literal["step_started"] = "step_started"
     seq: int
@@ -900,6 +909,7 @@ Event = Annotated[
     | UnitStarted
     | UnitBlocked
     | UnitUnblocked
+    | UnitReblocked
     | StepStarted
     | StepFinished
     | StepInterrupted
@@ -972,6 +982,15 @@ class UnblockUnit(Frozen):
     stage: str
 
 
+class ReblockUnit(Frozen):
+    """Issue #116: refresh a blocked unit's reason; it stays blocked."""
+
+    type: Literal["reblock_unit"] = "reblock_unit"
+    scope: str
+    stage: str
+    reason: str
+
+
 class OpenEscalation(Frozen):
     type: Literal["open_escalation"] = "open_escalation"
     scope: str
@@ -1016,6 +1035,7 @@ Action = (
     | ResetScope
     | BlockUnit
     | UnblockUnit
+    | ReblockUnit
     | OpenEscalation
     | DeliverProposal
     | TagStage

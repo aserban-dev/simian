@@ -70,6 +70,7 @@ from sdlc.core.models import (
     ProposalDelivered,
     ProposalFailed,
     ProposalStatus,
+    ReblockUnit,
     ResetScope,
     RunFinished,
     RunKind,
@@ -97,6 +98,7 @@ from sdlc.core.models import (
     TickInputs,
     UnblockUnit,
     UnitBlocked,
+    UnitReblocked,
     UnitStarted,
     UnitUnblocked,
     UsageLimited,
@@ -754,6 +756,13 @@ class Orchestrator:
             case UnblockUnit():
                 self.echo(f"   unblocked {action.scope}/{action.stage}")
                 self._apply(UnitUnblocked(at=now(), scope=action.scope, stage=action.stage))
+            case ReblockUnit():
+                self.echo(f"   reblocked {action.scope}/{action.stage}: {action.reason}")
+                self._apply(
+                    UnitReblocked(
+                        at=now(), scope=action.scope, stage=action.stage, reason=action.reason
+                    )
+                )
             case OpenEscalation():
                 await self._escalate(action)
             case DeliverProposal():

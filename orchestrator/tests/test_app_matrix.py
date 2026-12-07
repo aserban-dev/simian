@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import json
 import re
 
 import pytest
@@ -132,6 +133,67 @@ async def test_matrix_unapproved_source(tmp_path):
     assert dr.unit("story:1-4-approved-adapter", "integrate").status is Status.PASSED
     assert dr.state.status is Status.BLOCKED
     assert dr.ports.gh.issues == []
+
+
+async def test_matrix_stale_block_reason_is_refreshed(tmp_path, capsys):
+    """Issue #116, AC-3: a blocked unit whose reason changed is reblocked on the next tick; the
+    log says so once and `sdlc status` shows the new reason."""
+    dr = make_dry_run(tmp_path, "unapproved-source")
+    assert await run_dry(dr) == 2
+    scope, stage = "story:1-3-compare-page", "build"
+    current = dr.unit(scope, stage).reason
+    assert current
+    run_id = dr.state.run_id
+    path = dr.runs_dir / run_id / "state.json"
+    raw = json.loads(path.read_text(encoding="utf-8"))
+    stale = "sources not Approved in the register: stale.example"
+    for u in raw["units"]:
+        if (u["scope"], u["stage"]) == (scope, stage):
+            u["reason"] = stale
+    path.write_text(json.dumps(raw), encoding="utf-8")
+    seen = len(_reblock_events(dr.runs_dir / run_id))
+
+    ports = fake_ports(FixtureBook.from_scenario(FIXTURES, "unapproved-source"), str(dr.runs_dir))
+    lines: list[str] = []
+    orch = Orchestrator(
+        load_pipeline(pipeline_text()), ports, dr.runs_dir, REPO, PROMPTS, echo=lines.append
+    )
+    assert await orch.resume(run_id) == 2
+    reblocked = [x for x in lines if x.startswith("   reblocked ")]
+    assert reblocked == [f"   reblocked {scope}/{stage}: {current}"]
+    new = _reblock_events(dr.runs_dir / run_id)[seen:]
+    assert [(e["scope"], e["stage"], e["reason"]) for e in new] == [(scope, stage, current)]
+    u = orch.state.unit(scope, stage)
+    assert (u.status, u.reason, u.round) == (Status.BLOCKED, current, 0)
+
+    capsys.readouterr()
+    assert cli.main(["--runs-dir", str(dr.runs_dir), "status", run_id]) == 0
+    out = capsys.readouterr().out
+    assert current in out and stale not in out
+
+
+def _reblock_events(run_dir) -> list[dict]:
+    lines = (run_dir / "events.jsonl").read_text(encoding="utf-8").splitlines()
+    return [e for e in map(json.loads, filter(None, lines)) if e.get("type") == "unit_reblocked"]
+
+
+async def test_matrix_unchanged_block_reason_resumes_as_before(tmp_path):
+    """Issue #116, AC-2 and AC-4: an older run (no `unit_reblocked` in its state) whose reasons
+    are unchanged resumes as before: no reblock line and no reblock event."""
+    dr = make_dry_run(tmp_path, "unapproved-source")
+    assert await run_dry(dr) == 2
+    run_id = dr.state.run_id
+    before = [u.reason for u in dr.state.units]
+    seen = _reblock_events(dr.runs_dir / run_id)
+    ports = fake_ports(FixtureBook.from_scenario(FIXTURES, "unapproved-source"), str(dr.runs_dir))
+    lines: list[str] = []
+    orch = Orchestrator(
+        load_pipeline(pipeline_text()), ports, dr.runs_dir, REPO, PROMPTS, echo=lines.append
+    )
+    assert await orch.resume(run_id) == 2
+    assert not [x for x in lines if x.startswith("   reblocked ")]
+    assert _reblock_events(dr.runs_dir / run_id) == seen
+    assert [u.reason for u in orch.state.units] == before
 
 
 async def test_matrix_agent_reports_blocked_is_a_failed_round(tmp_path):
