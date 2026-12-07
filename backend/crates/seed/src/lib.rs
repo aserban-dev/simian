@@ -11,6 +11,7 @@ pub mod flags;
 pub mod generate;
 pub mod images;
 pub mod systems;
+pub mod verify;
 
 /// Timeout of applying pending migrations, matching the API's startup bound.
 pub const MIGRATION_TIMEOUT: Duration = Duration::from_secs(300);
@@ -34,11 +35,13 @@ pub enum SeedError {
     Images(images::ImagesError),
     #[error(transparent)]
     Store(#[from] StoreError),
+    #[error(transparent)]
+    Verify(#[from] verify::VerifyError),
     /// `systems unblock` named a system that does not exist.
     #[error("unknown external system")]
     SystemUnknown,
-    /// An outbound call was refused or throttled (ADR 0043 item 10). The seed makes no
-    /// outbound call yet; story 11-1 returns this.
+    /// An outbound call was refused or throttled (ADR 0043 item 10): the image pipeline
+    /// (story 11-3) and `verify` (story 11-4) return this.
     #[error("outbound call to {system} failed: {error}")]
     Outbound {
         system: &'static str,
@@ -65,6 +68,7 @@ impl SeedError {
             SeedError::Generate(e) => e.code(),
             SeedError::Images(e) => e.code(),
             SeedError::Store(e) => e.code(),
+            SeedError::Verify(e) => e.code(),
             SeedError::SystemUnknown => "system_unknown",
             SeedError::Outbound { error, .. } => error.code(),
         }

@@ -235,6 +235,45 @@ pub async fn product_images(
         .collect())
 }
 
+/// One product and every stored image path of it (story 11-4): per image in `sort_order`,
+/// the thumbnail path then the detail path. Empty when the product has no image.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct ProductImagePaths {
+    pub product_id: Uuid,
+    pub paths: Vec<String>,
+}
+
+/// Every product with its image paths, ordered by product id then `sort_order`, in one
+/// read (story 11-4, `simian-seed verify`).
+pub async fn list_product_image_paths(
+    pool: &PgPool,
+    timeout: Duration,
+) -> Result<Vec<ProductImagePaths>, StoreError> {
+    let rows = bounded(
+        timeout,
+        sqlx::query!(
+            r#"SELECT p.id AS "product_id!", i.thumbnail_path AS "thumbnail_path?", i.detail_path AS "detail_path?" FROM products p LEFT JOIN product_images i ON i.product_id = p.id ORDER BY p.id, i.sort_order"#
+        )
+        .fetch_all(pool),
+    )
+    .await?;
+    let mut out: Vec<ProductImagePaths> = Vec::new();
+    for r in rows {
+        let paths = match (r.thumbnail_path, r.detail_path) {
+            (Some(thumb), Some(detail)) => vec![thumb, detail],
+            _ => Vec::new(),
+        };
+        match out.last_mut() {
+            Some(last) if last.product_id == r.product_id => last.paths.extend(paths),
+            _ => out.push(ProductImagePaths {
+                product_id: r.product_id,
+                paths,
+            }),
+        }
+    }
+    Ok(out)
+}
+
 /// One distinct (source, licence) pair of the attributed images (story 10-2).
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct CreditSourceRow {

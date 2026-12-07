@@ -1,0 +1,50 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT p.id AS \"product_id!\", i.thumbnail_path AS \"thumbnail_path?\", i.detail_path AS \"detail_path?\" FROM products p LEFT JOIN product_images i ON i.product_id = p.id ORDER BY p.id, i.sort_order",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "product_id!",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "products",
+            "name": "id"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "thumbnail_path?",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "product_images",
+            "name": "thumbnail_path"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "detail_path?",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "product_images",
+            "name": "detail_path"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": []
+    },
+    "nullable": [
+      false,
+      false,
+      false
+    ]
+  },
+  "hash": "643905b0d77607210e8e7bde06ade4bb491d514f81d58f5808ca6ff5aae9e985"
+}
