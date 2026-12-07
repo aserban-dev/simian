@@ -6,6 +6,10 @@ import '../integrations/auth/firebase_auth_backend.dart';
 import '../store/app_database.dart';
 import 'sign_in_method.dart';
 
+/// How long a token read or refresh may take before the call goes out as a
+/// guest's (C-8): a hung refresh must not stall every bearer request.
+const idTokenTimeout = Duration(seconds: 15);
+
 /// Whether the app runs as a guest or for a signed-in user.
 enum SessionStatus { guest, signedIn }
 
@@ -50,13 +54,16 @@ class UserSession extends Notifier<SessionStatus> {
   }
 
   /// The ID token for a bearer call, or `null` for a guest or when the
-  /// backend cannot give one. Never logged or stored (C-9).
+  /// backend cannot give one within [idTokenTimeout]. Never logged or stored
+  /// (C-9).
   Future<String?> idToken({bool forceRefresh = false}) async {
     if (state != SessionStatus.signedIn) return null;
     final backend = ref.read(authBackendProvider);
     if (backend == null) return null;
     try {
-      return await backend.idToken(forceRefresh: forceRefresh);
+      return await backend
+          .idToken(forceRefresh: forceRefresh)
+          .timeout(idTokenTimeout);
     } on Object {
       return null;
     }

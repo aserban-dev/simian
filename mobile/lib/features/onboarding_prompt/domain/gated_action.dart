@@ -13,13 +13,3 @@ enum GatedAction {
   /// Not an FR-2 action: the guest Orders tab's "Create an account".
   seeOrders,
 }
-
-/// The six FR-2 actions.
-const fr2GatedActions = [
-  GatedAction.addToBasket,
-  GatedAction.saveToWishlist,
-  GatedAction.writeReview,
-  GatedAction.saveAddress,
-  GatedAction.checkout,
-  GatedAction.enableNotifications,
-];

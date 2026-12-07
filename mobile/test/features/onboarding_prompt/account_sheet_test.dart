@@ -114,6 +114,14 @@ void main() {
   }
 
   test('AC-1 the six FR-2 actions each have their own reason', () {
+    const fr2GatedActions = [
+      GatedAction.addToBasket,
+      GatedAction.saveToWishlist,
+      GatedAction.writeReview,
+      GatedAction.saveAddress,
+      GatedAction.checkout,
+      GatedAction.enableNotifications,
+    ];
     expect(fr2GatedActions.toSet(), _reasons.keys.toSet());
   });
 
@@ -271,7 +279,7 @@ void main() {
     expect(find.text(_failure), findsOneWidget);
   });
 
-  testWidgets('a second tap while signing in is ignored', (tester) async {
+  testWidgets('AC-2 a second tap while signing in is ignored', (tester) async {
     final h = _Harness(tester);
     h.google.gate = Completer<void>();
     await h.pump(GatedAction.addToBasket);
@@ -378,7 +386,7 @@ void main() {
     });
   });
 
-  testWidgets('Spanish copy', (tester) async {
+  testWidgets('AC-2 Spanish copy', (tester) async {
     final h = _Harness(tester);
     await h.pump(GatedAction.addToBasket);
     await tester.pumpWidget(

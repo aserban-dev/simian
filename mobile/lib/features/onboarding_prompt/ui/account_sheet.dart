@@ -136,7 +136,12 @@ class _AccountSheetState extends ConsumerState<AccountSheet> {
                 liveRegion: true,
                 child: Row(
                   children: [
-                    Icon(Icons.error_outline, color: context.palette.danger),
+                    ExcludeSemantics(
+                      child: Icon(
+                        Icons.error_outline,
+                        color: context.palette.danger,
+                      ),
+                    ),
                     const SizedBox(width: SimianSpacing.s2),
                     Expanded(
                       child: Text(

@@ -87,7 +87,7 @@ void main() {
     expect(adapter.requests.last.headers.containsKey('Authorization'), false);
   });
 
-  test('a guest sends no Authorization on a bearer call', () async {
+  test('AC-6 a guest sends no Authorization on a bearer call', () async {
     await c.read(userSessionProvider.notifier).expire();
     await dio.get<Object?>('/me', options: Options(extra: _bearer));
     expect(adapter.requests.last.headers.containsKey('Authorization'), false);
@@ -119,7 +119,7 @@ void main() {
     },
   );
 
-  test('a transient 401 returns the retry response', () async {
+  test('AC-6 a transient 401 returns the retry response', () async {
     answers
       ..add(_problem('unauthenticated'))
       ..add((status: 200, body: {'ok': true}));
@@ -132,7 +132,7 @@ void main() {
     expect(await db.select(db.userEntries).get(), hasLength(1));
   });
 
-  test('a 401 integrity_required passes through untouched', () async {
+  test('AC-6 a 401 integrity_required passes through untouched', () async {
     answers.add(_problem('integrity_required'));
     await expectLater(
       dio.get<Object?>('/me', options: Options(extra: _bearer)),
@@ -144,10 +144,61 @@ void main() {
     expect(await db.select(db.userEntries).get(), hasLength(1));
   });
 
-  test('a 401 on a public operation is not retried', () async {
+  test('AC-6 a 401 on a public operation is not retried', () async {
     answers.add(_problem('unauthenticated'));
     await expectLater(dio.get<Object?>('/x'), throwsA(isA<DioException>()));
     expect(adapter.requests, hasLength(1));
     expect(c.read(userSessionProvider), SessionStatus.signedIn);
   });
+
+  Future<void> expectKept() async {
+    expect(backend.signOutCalls, 0);
+    expect(c.read(userSessionProvider), SessionStatus.signedIn);
+    expect(await db.select(db.userEntries).get(), hasLength(1));
+  }
+
+  for (final (name, second) in [
+    ('a 500', (status: 500, body: <String, Object?>{})),
+    ('a 401 integrity_required', _problem('integrity_required')),
+  ]) {
+    test('AC-6 a retry that fails with $name keeps the session', () async {
+      answers
+        ..add(_problem('unauthenticated'))
+        ..add(second);
+      await expectLater(
+        dio.get<Object?>('/me', options: Options(extra: _bearer)),
+        throwsA(isA<DioException>()),
+      );
+      expect(adapter.requests, hasLength(2));
+      await expectKept();
+    });
+  }
+
+  test(
+    'AC-6 a forced refresh with no token neither retries nor clears',
+    () async {
+      backend.refreshGivesNull = true;
+      answers.add(_problem('unauthenticated'));
+      await expectLater(
+        dio.get<Object?>('/me', options: Options(extra: _bearer)),
+        throwsA(isA<DioException>()),
+      );
+      expect(adapter.requests, hasLength(1));
+      await expectKept();
+    },
+  );
+
+  test(
+    'AC-6 a forced refresh that throws neither retries nor clears',
+    () async {
+      backend.refreshError = StateError('network');
+      answers.add(_problem('unauthenticated'));
+      await expectLater(
+        dio.get<Object?>('/me', options: Options(extra: _bearer)),
+        throwsA(isA<DioException>()),
+      );
+      expect(adapter.requests, hasLength(1));
+      await expectKept();
+    },
+  );
 }

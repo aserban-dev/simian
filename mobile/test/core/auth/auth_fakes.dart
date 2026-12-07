@@ -20,6 +20,15 @@ class FakeAuthBackend implements AuthBackend {
   var signOutCalls = 0;
   var refreshCalls = 0;
 
+  /// Set to make every token read never complete.
+  var tokenHangs = false;
+
+  /// Thrown by a forced refresh when set.
+  Object? refreshError;
+
+  /// Set to make a forced refresh give no token.
+  var refreshGivesNull = false;
+
   @override
   bool get isSignedIn => _on;
 
@@ -44,9 +53,12 @@ class FakeAuthBackend implements AuthBackend {
 
   @override
   Future<String?> idToken({bool forceRefresh = false}) async {
+    if (tokenHangs) return Completer<String?>().future;
     if (!_on) return null;
     if (forceRefresh) {
       refreshCalls++;
+      if (refreshError != null) throw refreshError!;
+      if (refreshGivesNull) return null;
       _token = (_token + 1).clamp(0, tokens.length - 1);
     }
     return tokens[_token];

@@ -1,7 +1,10 @@
 // QA (story 4-5, AC-3): the Google adapter end to end over fakes of the
 // Google Sign-In and Firebase Auth SDKs (T-3: no platform channel, no
-// network). `GoogleSignInAdapter` keeps its `initialize()` future in a
-// static, so the tests run in order: the failed start comes first.
+// network). Each test injects its own `GoogleSignIn` fake, and the adapter
+// starts each instance once, so the tests are independent of order (T-5).
+import 'dart:async';
+
+import 'package:fake_async/fake_async.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:google_sign_in/google_sign_in.dart';
@@ -23,6 +26,9 @@ class _FakeGoogle extends Fake implements GoogleSignIn {
   var authenticateCalls = 0;
   Object? initializeError;
   Object? authenticateError;
+
+  /// Set to make `initialize` never complete.
+  var initializeHangs = false;
   String? idToken = 'google-id-token';
 
   @override
@@ -33,6 +39,7 @@ class _FakeGoogle extends Fake implements GoogleSignIn {
     String? hostedDomain,
   }) async {
     initializeCalls++;
+    if (initializeHangs) return Completer<void>().future;
     if (initializeError != null) throw initializeError!;
   }
 
@@ -52,9 +59,13 @@ class _FakeFirebaseAuth extends Fake implements FirebaseAuth {
   final credentials = <AuthCredential>[];
   Object? error;
 
+  /// Set to make the credential exchange never complete.
+  var hangs = false;
+
   @override
   Future<UserCredential> signInWithCredential(AuthCredential credential) async {
     credentials.add(credential);
+    if (hangs) return Completer<UserCredential>().future;
     if (error != null) throw error!;
     return _FakeUserCredential();
   }
@@ -83,18 +94,51 @@ void main() {
       expect(google.authenticateCalls, 0);
       expect(auth.credentials, isEmpty);
 
-      final next = _FakeGoogle();
-      final retry = GoogleSignInAdapter(auth: auth, google: next);
-      expect(await retry.signInWithProvider(), SignInOutcome.success);
-      expect(next.initializeCalls, 1, reason: 'the failed start is retried');
+      google.initializeError = null;
+      expect(await adapter.signInWithProvider(), SignInOutcome.success);
+      expect(google.initializeCalls, 2, reason: 'the failed start is retried');
     },
   );
 
-  test('AC-3 Google starts once per process', () async {
+  test('AC-3 Google starts once for its GoogleSignIn instance', () async {
     expect(await adapter.signInWithProvider(), SignInOutcome.success);
-    expect(await adapter.signInWithProvider(), SignInOutcome.success);
-    expect(google.initializeCalls, 0, reason: 'already started above');
+    final again = GoogleSignInAdapter(auth: auth, google: google);
+    expect(await again.signInWithProvider(), SignInOutcome.success);
+    expect(google.initializeCalls, 1);
     expect(google.authenticateCalls, 2);
+  });
+
+  test('AC-3 a Google start that hangs fails after googleStartTimeout '
+      '(C-8)', () {
+    fakeAsync((async) {
+      google.initializeHangs = true;
+      SignInOutcome? outcome;
+      unawaited(adapter.signInWithProvider().then((o) => outcome = o));
+      async.elapse(googleStartTimeout - const Duration(milliseconds: 1));
+      expect(outcome, isNull);
+      async.elapse(const Duration(milliseconds: 1));
+      expect(outcome, SignInOutcome.failed);
+      expect(google.authenticateCalls, 0);
+
+      google.initializeHangs = false;
+      unawaited(adapter.signInWithProvider().then((o) => outcome = o));
+      async.flushMicrotasks();
+      expect(outcome, SignInOutcome.success);
+      expect(google.initializeCalls, 2, reason: 'the timed-out start retries');
+    });
+  });
+
+  test('AC-3 a Firebase exchange that hangs fails after '
+      'credentialExchangeTimeout (C-8)', () {
+    fakeAsync((async) {
+      auth.hangs = true;
+      SignInOutcome? outcome;
+      unawaited(adapter.signInWithProvider().then((o) => outcome = o));
+      async.elapse(credentialExchangeTimeout - const Duration(milliseconds: 1));
+      expect(outcome, isNull);
+      async.elapse(const Duration(milliseconds: 1));
+      expect(outcome, SignInOutcome.failed);
+    });
   });
 
   test('AC-3 success exchanges the Google ID token for a Firebase '

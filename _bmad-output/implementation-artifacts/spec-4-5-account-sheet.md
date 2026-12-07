@@ -4,7 +4,7 @@ type: 'feature'
 created: '2026-12-07'
 status: 'done'
 baseline_revision: '28f6c10d80c16a76dc85bcc878b70e0053cc45be'
-review_loop_iteration: 0
+review_loop_iteration: 3
 followup_review_recommended: true
 context:
   - '{project-root}/mobile/CLAUDE.md'
@@ -38,6 +38,41 @@ deferred:
     location: >-
       mobile/lib/core/integrations/auth/firebase_auth_backend.dart:40
     severity: medium (unverified)
+  - summary: >-
+      A sign-in that fails after the sheet was dragged down gives no feedback.
+    evidence: |-
+      The inline error belonged to the closed sheet; showAccountSheet awaits the pending sign-in and runs nothing on failure, but shows no snackbar. Accepted gap for now (review r3 CR-5); a snackbar with the signInFailed copy on the opener's context would close it.
+    location: >-
+      mobile/lib/features/onboarding_prompt/ui/account_sheet.dart:32
+    severity: medium
+  - summary: >-
+      The provider buttons are plain FilledButtons, not Google-branded buttons as DESIGN.md (Account sheet) requires.
+    evidence: |-
+      DESIGN.md asks for provider buttons in platform-mandated styles, Google per its branding guidelines. Must land (official mark, colours, copy) before the owner turns auth.enabled on, for store review and Google's branding terms (review r3 CR-7).
+    location: >-
+      mobile/lib/features/onboarding_prompt/ui/account_sheet.dart:162
+    severity: medium
+  - summary: >-
+      The provider-neutral auth providers live in the Firebase adapter file, so core/auth imports a file named after one vendor.
+    evidence: |-
+      authBackendProvider, signInAdapterFactoriesProvider, signInAdaptersProvider and targetPlatformProvider sit in core/integrations/auth/firebase_auth_backend.dart (review r3 CL-1, C-5; structural only, the SDK symbols stay confined). Move them to a vendor-neutral file when story 4-6 or 4-7 adds the next adapter.
+    location: >-
+      mobile/lib/core/integrations/auth/firebase_auth_backend.dart:44
+    severity: low
+  - summary: >-
+      The story sources omit hosts the Firebase and Google Sign-In SDKs can reach once enabled.
+    evidence: |-
+      oauth2.googleapis.com and www.googleapis.com (Google Sign-In on iOS, both Approved) and firebaseinstallations.googleapis.com (Not checked) are not in the story's sources (review r3 SEC-1, SEC-2). None is reachable in this build: firebase_core stays off until the firebase row is Approved. Before approving that row the owner should record a dev build's traffic and add a register row for every host it shows.
+    location: >-
+      the source register (owner)
+    severity: medium
+  - summary: >-
+      expire() does not sign out of Google, so the next sign-in may reuse the same Google account without asking.
+    evidence: |-
+      No data is kept or leaked (review r3 SEC-3). Story 4-8, which adds sign-out, should also call GoogleSignIn.signOut() through the adapter.
+    location: >-
+      mobile/lib/core/auth/user_session.dart:81
+    severity: low
 ---
 
 <intent-contract>
@@ -71,7 +106,8 @@ deferred:
 | Success | Tap Google, adapter returns success | Sheet closes, session `signedIn`, `run` called once, same route | — |
 | Cancel in provider | adapter returns cancelled | Sheet stays, no message | — |
 | Provider failure | adapter returns failed or throws | Sheet stays, inline "Couldn't sign in with Google…" | Retry allowed |
-| Dismiss | swipe down / close | Sheet closes, `run` not called, route unchanged | — |
+| Dismiss (no sign-in in flight) | swipe down / close | Sheet closes, `run` not called, route unchanged | — |
+| Dismiss while a sign-in runs | drag down during sign-in | Sheet closes; `run` is called once if that sign-in succeeds, never on cancel or failure | — |
 | Signed in already | session `signedIn` | `run` called, no sheet | — |
 | No methods available | auth off or none approved | Sheet opens with reason and "Sign-in isn't available right now" line, no buttons | — |
 | Bearer call | `getMe`, signed in | `Authorization: Bearer <token>` | — |
@@ -119,6 +155,10 @@ deferred:
 - AC-6: Given a signed-in session, then `bearerAuth` calls carry `Authorization: Bearer`; a 401 `unauthenticated` persisting after one forced refresh clears the `user` scope and returns to guest; lints show only `UserSession` signs in or clears.
 
 ## Spec Change Log
+
+- 2026-12-07, round 3 (kept in round 4, review r3 CR-4): AC-2 "when dismissed, nothing changes" applies to a dismiss with no sign-in in flight. A drag-down during a running sign-in (which `PopScope` cannot stop) still runs the pending action once when that sign-in succeeds, because the user did sign in and FR-6 says the action resumes; a cancel or failure runs nothing. The I/O matrix Dismiss row is split accordingly. Known bad state avoided: an account created while the user's basket add silently vanished.
+- 2026-12-07, round 4 (review r3 CR-1, C-8): every non-interactive Firebase or Google SDK call has its own timeout, mapped to the existing failure path: `idTokenTimeout` (15 s; `UserSession.idToken` gives `null`), `firebaseStartTimeout` (30 s; `firebaseReadyProvider` gives `false`), `googleStartTimeout` and `credentialExchangeTimeout` (30 s; `SignInOutcome.failed`). The interactive `GoogleSignIn.authenticate()` has none.
+- 2026-12-07, round 4 (review r3 CR-2, T-5): the Google adapter runs `initialize()` once per `GoogleSignIn` instance (an `Expando`) instead of once per process through a static, so tests with their own fake are independent of order.
 
 ## Review Triage Log
 
@@ -186,7 +226,7 @@ Status: done
 - `mobile/lib/core/l10n/app_en.arb`, `app_es.arb` (+ generated) — sheet copy.
 - `mobile/test/core/auth/*`, `mobile/test/features/onboarding_prompt/account_sheet_test.dart`, `mobile/test/core/ui/adaptive/adaptive_widgets_test.dart` — tests and lints.
 
-**Review findings.** 28 findings: 4 patch entries (3 medium, 1 low: no dismiss while signing in; backend-sign-out clear test; `auth.enabled` gate made testable and tested; router wildcard), 5 deferred (Android Gradle plugin, iOS Google URL scheme, sheet on the branch navigator, start-up token window (unverified), Google adapter tests), the rest rejected with reasons in the triage log.
+**Review findings.** 28 findings: 4 patch entries (3 medium, 1 low: no dismiss while signing in; backend-sign-out clear test; `auth.enabled` gate made testable and tested; router wildcard), 4 deferred (Android Gradle plugin, iOS Google URL scheme, sheet on the branch navigator, start-up token window (unverified)); the Google adapter tests item was closed in round 3 (see QA). The rest rejected with reasons in the triage log.
 
 **Follow-up review: recommended** (3 medium patched).
 
@@ -195,3 +235,12 @@ Status: done
 **Verification.** `dart format --set-exit-if-changed lib test tool`: 0 changed. `flutter analyze`: no issues. `flutter test`: 505 passed, 0 failed (full suite about 11.5 min on this host; the story's own tests are 71, about 2 min).
 
 **Residual risks.** Nothing has run on a device; auth stays off in every build until the owner approves the `firebase`, `firebase_auth` and `google_sign_in` rows and adds the native Firebase setup (see deferred). Docs for the learn step: `mobile/CLAUDE.md` should describe `core/auth/`, `features/onboarding_prompt/`, the auth integrations and that Basket/Orders are now guest gates.
+
+**Round 4 (review r3 fixes).**
+- CR-1 (C-8): timeouts on `getIdToken` (through `UserSession.idToken`), `Firebase.initializeApp`, `GoogleSignIn.initialize` and `signInWithCredential`, each mapped to the existing failure path. Tests under `fakeAsync` with never-completing fakes: "AC-6 a token read that hangs gives no token after idTokenTimeout", "AC-6 a Firebase start that hangs fails closed after firebaseStartTimeout", "AC-3 a Google start that hangs fails after googleStartTimeout", "AC-3 a Firebase exchange that hangs fails after credentialExchangeTimeout". `fake_async` (already locked at 1.3.3 as a transitive dependency) is now a direct dev dependency.
+- CR-2 (T-5): per-instance Google start (`Expando`); the adapter tests no longer depend on order (also run with `--test-randomize-ordering-seed`), and "starts once" uses two adapters over the same instance in one test.
+- CR-3: interceptor tests for a retry that fails with 500 or 401 `integrity_required` (session kept), and a forced refresh that gives no token or throws (no retry, nothing cleared).
+- CR-4: recorded in the Spec Change Log; Dismiss row split. CR-5, CR-7, CL-1, SEC-1/SEC-2, SEC-3: deferred (front matter). CL-4 stays deferred (branch navigator).
+- CR-6, CL-2: every lint pattern is named and checked against a planted line (matches, and does not match when commented out); the account-sheet lint matches `showAccountSheet` and `AccountSheet` as words, so tear-offs are caught; a `//` inside a string such as `https://` no longer hides the rest of a line.
+- CR-8: `fr2GatedActions` moved into the test. CR-9: the failure icon is wrapped in `ExcludeSemantics`. CR-10: this section and the front matter. CL-3: the untagged tests now carry AC ids.
+- Verification: `dart format --set-exit-if-changed lib test tool` 0 changed; `flutter analyze` no issues; `flutter test` 524 passed, 0 failed.

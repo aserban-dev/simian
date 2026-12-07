@@ -1,3 +1,6 @@
+import 'dart:async';
+
+import 'package:fake_async/fake_async.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -124,7 +127,7 @@ void main() {
       expect(c.read(availableSignInMethodsProvider), isEmpty);
     });
 
-    test('no backend means no methods', () {
+    test('AC-3 no backend means no methods', () {
       final c = ProviderContainer(
         overrides: [
           integrationGateProvider.overrideWithValue(
@@ -138,7 +141,7 @@ void main() {
     });
   });
 
-  group('auth off: guest only, no Firebase call', () {
+  group('AC-6 auth off: guest only, no Firebase call', () {
     test('the flavor defaults never start Firebase or a backend', () async {
       var inits = 0;
       final c = ProviderContainer(
@@ -198,6 +201,30 @@ void main() {
       final c = ready({'auth.enabled': true});
       expect(await c.read(firebaseReadyProvider.future), isTrue);
       expect(c.read(authBackendProvider), isA<FakeAuthBackend>());
+    });
+
+    test('AC-6 a Firebase start that hangs fails closed after '
+        'firebaseStartTimeout (C-8)', () {
+      fakeAsync((async) {
+        final c = ProviderContainer(
+          overrides: [
+            integrationGateProvider.overrideWithValue(
+              _gate({'auth.enabled': true}),
+            ),
+            firebaseInitializerProvider.overrideWithValue(
+              () => Completer<void>().future,
+            ),
+          ],
+        );
+        addTearDown(c.dispose);
+        bool? ready;
+        unawaited(c.read(firebaseReadyProvider.future).then((r) => ready = r));
+        async.elapse(firebaseStartTimeout - const Duration(milliseconds: 1));
+        expect(ready, isNull);
+        async.elapse(const Duration(milliseconds: 1));
+        expect(ready, isFalse);
+        expect(c.read(authBackendProvider), isNull);
+      });
     });
 
     test('a failed Firebase start fails closed (C-8)', () async {
@@ -294,6 +321,30 @@ void main() {
       expect(c.read(userSessionProvider), SessionStatus.guest);
       expect(await db.select(db.userEntries).get(), isEmpty);
       expect(await db.select(db.configEntries).get(), hasLength(1));
+    });
+
+    test('AC-6 a token read that hangs gives no token after idTokenTimeout '
+        '(C-8)', () async {
+      await c.read(userSessionProvider.notifier).signIn(SignInMethod.google);
+      expect(c.read(userSessionProvider), SessionStatus.signedIn);
+      fakeAsync((async) {
+        backend.tokenHangs = true;
+        var done = false;
+        String? token = 'unset';
+        unawaited(
+          c.read(userSessionProvider.notifier).idToken().then((t) {
+            token = t;
+            done = true;
+          }),
+        );
+        async.elapse(idTokenTimeout - const Duration(milliseconds: 1));
+        expect(done, isFalse);
+        async.elapse(const Duration(milliseconds: 1));
+        expect(done, isTrue);
+        expect(token, isNull);
+        expect(backend.signOutCalls, 0, reason: 'a timeout ends no session');
+        expect(c.read(userSessionProvider), SessionStatus.signedIn);
+      });
     });
 
     test('AC-6 expire signs out, clears only the user scope', () async {
