@@ -20,7 +20,7 @@ use tokio::sync::Mutex;
 use crate::http::{OutboundClient, OutboundRequest, Transport};
 
 #[cfg(test)]
-mod qa_tests;
+pub(crate) mod qa_tests;
 #[cfg(any(test, feature = "testkit"))]
 pub mod testkit;
 #[cfg(test)]
@@ -73,26 +73,35 @@ impl<T: Transport + 'static> GoogleKeySource<T> {
 
 impl<T: Transport + 'static> KeySource for GoogleKeySource<T> {
     fn fetch(&self) -> KeyFuture<'_> {
-        Box::pin(async move {
-            let resp = self
-                .client
-                .send(OutboundRequest::get(System::FirebaseJwks, JWKS_URL).idempotent())
-                .await
-                .map_err(|_| KeyFetchError)?;
-            if resp.status != 200 {
-                return Err(KeyFetchError);
-            }
-            let max_age = resp
-                .headers
-                .get_all("cache-control")
-                .iter()
-                .filter_map(|v| v.to_str().ok())
-                .find_map(parse_max_age)
-                .unwrap_or(DEFAULT_MAX_AGE);
-            let keys = parse_jwks(&resp.body)?;
-            Ok(KeySet { keys, max_age })
-        })
+        fetch_jwks(&self.client, System::FirebaseJwks, JWKS_URL)
     }
+}
+
+/// One `GET` of a JWK set as `system`; the lifetime comes from `Cache-Control: max-age`,
+/// else [`DEFAULT_MAX_AGE`]. Shared by every JWKS-backed key source.
+pub(crate) fn fetch_jwks<'a, T: Transport + 'static>(
+    client: &'a OutboundClient<T>,
+    system: System,
+    url: &'static str,
+) -> KeyFuture<'a> {
+    Box::pin(async move {
+        let resp = client
+            .send(OutboundRequest::get(system, url).idempotent())
+            .await
+            .map_err(|_| KeyFetchError)?;
+        if resp.status != 200 {
+            return Err(KeyFetchError);
+        }
+        let max_age = resp
+            .headers
+            .get_all("cache-control")
+            .iter()
+            .filter_map(|v| v.to_str().ok())
+            .find_map(parse_max_age)
+            .unwrap_or(DEFAULT_MAX_AGE);
+        let keys = parse_jwks(&resp.body)?;
+        Ok(KeySet { keys, max_age })
+    })
 }
 
 /// `max-age=N` out of a `Cache-Control` value.
@@ -141,69 +150,168 @@ pub struct Verified {
     pub profile: ProviderProfile,
 }
 
+/// Why [`KeyCache::key`] has no key; each verifier maps it to its own error.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) enum KeyError {
+    Unavailable,
+    UnknownKey,
+}
+
 #[derive(Default)]
-struct Cache {
+struct CacheState {
     keys: HashMap<String, PublicKey>,
     /// Unix seconds at which the cached set stops being valid; `None` = never fetched.
     expires_at: Option<i64>,
     last_unknown_refetch: Option<i64>,
 }
 
+/// Signing keys from one [`KeySource`], kept for the set's `max_age` (at least
+/// [`UNKNOWN_KID_REFETCH_SECS`], at most `max_age_cap`), refetched at most once per
+/// [`UNKNOWN_KID_REFETCH_SECS`] for an unknown `kid`. Shared by every RS256 verifier.
+pub(crate) struct KeyCache {
+    source: Arc<dyn KeySource>,
+    max_age_cap: Option<Duration>,
+    state: Mutex<CacheState>,
+}
+
+impl KeyCache {
+    pub(crate) fn new(source: Arc<dyn KeySource>, max_age_cap: Option<Duration>) -> Self {
+        KeyCache {
+            source,
+            max_age_cap,
+            state: Mutex::new(CacheState::default()),
+        }
+    }
+
+    /// The key for `kid` at unix time `now`; at most one fetch per call.
+    pub(crate) async fn key(&self, kid: &str, now: i64) -> Result<PublicKey, KeyError> {
+        let mut cache = self.state.lock().await;
+        let mut fetched = false;
+        if cache.expires_at.is_none_or(|t| now >= t) {
+            // A failed fetch keeps any stale keys and backs off (see `refresh`).
+            if self.refresh(&mut cache, now).await.is_err() && cache.keys.is_empty() {
+                return Err(KeyError::Unavailable);
+            }
+            fetched = true;
+        }
+        if let Some(k) = cache.keys.get(kid) {
+            return Ok(k.clone());
+        }
+        let throttled = cache
+            .last_unknown_refetch
+            .is_some_and(|t| now >= t && now - t < UNKNOWN_KID_REFETCH_SECS);
+        if fetched || throttled {
+            return Err(KeyError::UnknownKey);
+        }
+        cache.last_unknown_refetch = Some(now);
+        self.refresh(&mut cache, now).await?;
+        cache.keys.get(kid).cloned().ok_or(KeyError::UnknownKey)
+    }
+
+    async fn refresh(&self, cache: &mut CacheState, now: i64) -> Result<(), KeyError> {
+        let set = match self.source.fetch().await {
+            Ok(set) if !set.keys.is_empty() => set,
+            _ => {
+                // Bounded upstream calls: retry no sooner than the refetch floor, and
+                // never replace good keys with an empty or failed set. A failed
+                // unknown-kid refetch leaves an unexpired cache lifetime alone.
+                if cache.expires_at.is_none_or(|t| now >= t) {
+                    cache.expires_at = Some(now.saturating_add(UNKNOWN_KID_REFETCH_SECS));
+                }
+                return Err(KeyError::Unavailable);
+            }
+        };
+        let max_age = match self.max_age_cap {
+            Some(cap) => set.max_age.min(cap),
+            None => set.max_age,
+        };
+        let age = i64::try_from(max_age.as_secs())
+            .unwrap_or(i64::MAX)
+            .max(UNKNOWN_KID_REFETCH_SECS);
+        cache.keys = set.keys;
+        cache.expires_at = Some(now.saturating_add(age));
+        Ok(())
+    }
+}
+
+/// A compact JWS split and decoded: header `alg` is `RS256` and `kid` is present.
+pub(crate) struct Rs256Token<'a> {
+    pub kid: String,
+    pub payload: Value,
+    /// `header.payload`, the bytes the signature covers.
+    pub signed: &'a [u8],
+    pub signature: Vec<u8>,
+}
+
+/// Splits `token` into an [`Rs256Token`]; `None` when it is not three base64url parts,
+/// the header or payload is not JSON, `alg` is not `RS256` or `kid` is missing.
+pub(crate) fn split_rs256(token: &str) -> Option<Rs256Token<'_>> {
+    let mut parts = token.split('.');
+    let (Some(h), Some(p), Some(s), None) =
+        (parts.next(), parts.next(), parts.next(), parts.next())
+    else {
+        return None;
+    };
+    let decode = |part: &str| URL_SAFE_NO_PAD.decode(part).ok();
+    let header: Value = serde_json::from_slice(&decode(h)?).ok()?;
+    if header.get("alg").and_then(Value::as_str) != Some("RS256") {
+        return None;
+    }
+    let kid = header.get("kid").and_then(Value::as_str)?.to_owned();
+    let payload: Value = serde_json::from_slice(&decode(p)?).ok()?;
+    let signature = decode(s)?;
+    Some(Rs256Token {
+        kid,
+        payload,
+        signed: &token.as_bytes()[..h.len() + 1 + p.len()],
+        signature,
+    })
+}
+
+/// Whether `signature` is a valid RS256 (PKCS#1 v1.5, SHA-256) signature of `signed`.
+pub(crate) fn verify_rs256(key: &PublicKey, signed: &[u8], signature: &[u8]) -> bool {
+    RsaPublicKeyComponents {
+        n: &key.n,
+        e: &key.e,
+    }
+    .verify(
+        &ring::signature::RSA_PKCS1_2048_8192_SHA256,
+        signed,
+        signature,
+    )
+    .is_ok()
+}
+
 /// Verifies Firebase ID tokens for one project.
 pub struct FirebaseVerifier {
     project_id: String,
-    source: Arc<dyn KeySource>,
-    cache: Mutex<Cache>,
+    keys: KeyCache,
 }
 
 impl FirebaseVerifier {
     pub fn new(project_id: impl Into<String>, source: Arc<dyn KeySource>) -> Self {
         FirebaseVerifier {
             project_id: project_id.into(),
-            source,
-            cache: Mutex::new(Cache::default()),
+            keys: KeyCache::new(source, None),
         }
     }
 
     /// Checks `token` at unix time `now`: header (`alg` RS256, `kid`), signature, then
     /// the claim rules. At most one key fetch per call.
     pub async fn verify(&self, token: &str, now: i64) -> Result<Verified, TokenError> {
-        let mut parts = token.split('.');
-        let (Some(h), Some(p), Some(s), None) =
-            (parts.next(), parts.next(), parts.next(), parts.next())
-        else {
-            return Err(TokenError::Malformed);
-        };
-        let decode = |part: &str| {
-            URL_SAFE_NO_PAD
-                .decode(part)
-                .map_err(|_| TokenError::Malformed)
-        };
-        let header: Value =
-            serde_json::from_slice(&decode(h)?).map_err(|_| TokenError::Malformed)?;
-        if header.get("alg").and_then(Value::as_str) != Some("RS256") {
-            return Err(TokenError::Malformed);
-        }
-        let kid = header
-            .get("kid")
-            .and_then(Value::as_str)
-            .ok_or(TokenError::Malformed)?;
-        let payload: Value =
-            serde_json::from_slice(&decode(p)?).map_err(|_| TokenError::Malformed)?;
-        let signature = decode(s)?;
-
-        let key = self.key(kid, now).await?;
-        let signed = &token.as_bytes()[..h.len() + 1 + p.len()];
-        RsaPublicKeyComponents {
-            n: &key.n,
-            e: &key.e,
-        }
-        .verify(
-            &ring::signature::RSA_PKCS1_2048_8192_SHA256,
+        let Rs256Token {
+            kid,
+            payload,
             signed,
-            &signature,
-        )
-        .map_err(|_| TokenError::BadSignature)?;
+            signature,
+        } = split_rs256(token).ok_or(TokenError::Malformed)?;
+        let key = self.keys.key(&kid, now).await.map_err(|e| match e {
+            KeyError::Unavailable => TokenError::KeysUnavailable,
+            KeyError::UnknownKey => TokenError::UnknownKey,
+        })?;
+        if !verify_rs256(&key, signed, &signature) {
+            return Err(TokenError::BadSignature);
+        }
 
         let text = |name: &str| payload.get(name).and_then(Value::as_str);
         let int = |name: &str| payload.get(name).and_then(Value::as_i64);
@@ -230,50 +338,5 @@ impl FirebaseVerifier {
             avatar_url: text("picture").map(str::to_owned),
         };
         Ok(Verified { claims, profile })
-    }
-
-    async fn key(&self, kid: &str, now: i64) -> Result<PublicKey, TokenError> {
-        let mut cache = self.cache.lock().await;
-        let mut fetched = false;
-        if cache.expires_at.is_none_or(|t| now >= t) {
-            // A failed fetch keeps any stale keys and backs off (see `refresh`).
-            if self.refresh(&mut cache, now).await.is_err() && cache.keys.is_empty() {
-                return Err(TokenError::KeysUnavailable);
-            }
-            fetched = true;
-        }
-        if let Some(k) = cache.keys.get(kid) {
-            return Ok(k.clone());
-        }
-        let throttled = cache
-            .last_unknown_refetch
-            .is_some_and(|t| now >= t && now - t < UNKNOWN_KID_REFETCH_SECS);
-        if fetched || throttled {
-            return Err(TokenError::UnknownKey);
-        }
-        cache.last_unknown_refetch = Some(now);
-        self.refresh(&mut cache, now).await?;
-        cache.keys.get(kid).cloned().ok_or(TokenError::UnknownKey)
-    }
-
-    async fn refresh(&self, cache: &mut Cache, now: i64) -> Result<(), TokenError> {
-        let set = match self.source.fetch().await {
-            Ok(set) if !set.keys.is_empty() => set,
-            _ => {
-                // Bounded upstream calls: retry no sooner than the refetch floor, and
-                // never replace good keys with an empty or failed set. A failed
-                // unknown-kid refetch leaves an unexpired cache lifetime alone.
-                if cache.expires_at.is_none_or(|t| now >= t) {
-                    cache.expires_at = Some(now.saturating_add(UNKNOWN_KID_REFETCH_SECS));
-                }
-                return Err(TokenError::KeysUnavailable);
-            }
-        };
-        let age = i64::try_from(set.max_age.as_secs())
-            .unwrap_or(i64::MAX)
-            .max(UNKNOWN_KID_REFETCH_SECS);
-        cache.keys = set.keys;
-        cache.expires_at = Some(now.saturating_add(age));
-        Ok(())
     }
 }

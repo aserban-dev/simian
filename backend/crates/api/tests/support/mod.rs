@@ -110,6 +110,7 @@ pub async fn get(pool: &PgPool, operation: &str, uri: &str, status: StatusCode) 
         flags: Default::default(),
         auth: Default::default(),
         geocoder: None,
+        integrity: Default::default(),
     };
     let response = app(state)
         .oneshot(Request::get(uri).body(Body::empty()).unwrap())
@@ -137,4 +138,5 @@ pub async fn get(pool: &PgPool, operation: &str, uri: &str, status: StatusCode) 
     body
 }
 
+pub mod appcheck;
 pub mod auth;

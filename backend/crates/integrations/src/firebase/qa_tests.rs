@@ -23,7 +23,7 @@ const PROJECT: &str = "demo-project";
 const NOW: i64 = 1_800_000_000;
 
 #[derive(Default)]
-struct ScriptedTransport {
+pub(crate) struct ScriptedTransport {
     script: Mutex<VecDeque<Response>>,
     urls: Mutex<Vec<String>>,
 }
@@ -35,7 +35,7 @@ impl ScriptedTransport {
             urls: Mutex::default(),
         }
     }
-    fn urls(&self) -> Vec<String> {
+    pub(crate) fn urls(&self) -> Vec<String> {
         self.urls.lock().unwrap().clone()
     }
 }
@@ -52,7 +52,7 @@ impl Transport for ScriptedTransport {
 }
 
 /// A system state with no holds or blocks.
-struct OpenState;
+pub(crate) struct OpenState;
 
 impl SystemState for OpenState {
     fn status(&self, _: System) -> BoxFuture<'_, Result<SystemStatus, StateError>> {
@@ -82,7 +82,10 @@ fn jwks_row(status: &str) -> Vec<Row> {
     }]
 }
 
-fn client(rows: Vec<Row>, script: Vec<Response>) -> Arc<OutboundClient<ScriptedTransport>> {
+pub(crate) fn client(
+    rows: Vec<Row>,
+    script: Vec<Response>,
+) -> Arc<OutboundClient<ScriptedTransport>> {
     Arc::new(OutboundClient::with_parts(
         rows,
         ScriptedTransport::new(script),
@@ -98,7 +101,7 @@ fn key() -> &'static TestKey {
     K.get_or_init(TestKey::generate)
 }
 
-fn jwk(kid: &str, k: &TestKey) -> Value {
+pub(crate) fn jwk(kid: &str, k: &TestKey) -> Value {
     let p = k.public();
     json!({
         "kty": "RSA",
@@ -110,7 +113,7 @@ fn jwk(kid: &str, k: &TestKey) -> Value {
     })
 }
 
-fn response(status: u16, cache_control: Option<&str>, body: Value) -> Response {
+pub(crate) fn response(status: u16, cache_control: Option<&str>, body: Value) -> Response {
     let mut headers = HeaderMap::new();
     if let Some(cc) = cache_control {
         headers.insert("cache-control", HeaderValue::from_str(cc).unwrap());

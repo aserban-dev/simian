@@ -27,6 +27,12 @@ pub struct Config {
     /// `SIMIAN_GEOCODING_API_KEY` (optional secret, trimmed, blank = unset): the Google
     /// Geocoding server key (story 5-3). Never logged. Without it, address saves are 503.
     pub geocoding_api_key: Option<simian_integrations::geocoding::ApiKey>,
+    /// `SIMIAN_FIREBASE_PROJECT_NUMBER` (optional, ASCII digits): the project whose App
+    /// Check tokens are accepted (`iss`, `aud`).
+    pub firebase_project_number: Option<String>,
+    /// `SIMIAN_APPCHECK_APP_IDS` (optional, comma-separated): the Firebase app ids allowed
+    /// as App Check `sub`. Without both App Check variables, enforced requests answer 401.
+    pub appcheck_app_ids: Vec<String>,
 }
 
 /// A config problem; names the variable, never its value.
@@ -80,6 +86,23 @@ impl Config {
         };
         let geocoding_api_key = lookup("SIMIAN_GEOCODING_API_KEY")
             .and_then(|v| simian_integrations::geocoding::ApiKey::new(&v));
+        let firebase_project_number = match lookup("SIMIAN_FIREBASE_PROJECT_NUMBER")
+            .map(|v| v.trim().to_owned())
+            .filter(|v| !v.is_empty())
+        {
+            Some(v) if v.bytes().all(|b| b.is_ascii_digit()) => Some(v),
+            Some(_) => return Err(ConfigError::Invalid("SIMIAN_FIREBASE_PROJECT_NUMBER")),
+            None => None,
+        };
+        let appcheck_app_ids = lookup("SIMIAN_APPCHECK_APP_IDS")
+            .map(|v| {
+                v.split(',')
+                    .map(str::trim)
+                    .filter(|id| !id.is_empty())
+                    .map(str::to_owned)
+                    .collect()
+            })
+            .unwrap_or_default();
         Ok(Config {
             database_url,
             bind_addr,
@@ -87,6 +110,8 @@ impl Config {
             firebase_project_id,
             marker_key,
             geocoding_api_key,
+            firebase_project_number,
+            appcheck_app_ids,
         })
     }
 }
@@ -100,6 +125,8 @@ impl fmt::Debug for Config {
             .field("firebase_project_id", &self.firebase_project_id)
             .field("marker_key", &self.marker_key)
             .field("geocoding_api_key", &self.geocoding_api_key)
+            .field("firebase_project_number", &self.firebase_project_number)
+            .field("appcheck_app_ids", &self.appcheck_app_ids.len())
             .finish()
     }
 }
@@ -169,6 +196,37 @@ mod tests {
             simian_integrations::geocoding::ApiKey::new("geo-key-1")
         );
         assert!(!format!("{c:?}").contains("geo-key-1"));
+    }
+
+    #[test]
+    fn story_4_3_appcheck_config_is_optional_parsed_and_validated() {
+        let base = ("SIMIAN_DATABASE_URL", "postgres://u@h/db");
+        let c = Config::from_lookup(lookup(&[base])).unwrap();
+        assert!(c.firebase_project_number.is_none() && c.appcheck_app_ids.is_empty());
+        let c = Config::from_lookup(lookup(&[
+            base,
+            ("SIMIAN_FIREBASE_PROJECT_NUMBER", " 123456789012 "),
+            ("SIMIAN_APPCHECK_APP_IDS", " 1:1:ios:a , ,1:1:android:b,"),
+        ]))
+        .unwrap();
+        assert_eq!(c.firebase_project_number.as_deref(), Some("123456789012"));
+        assert_eq!(c.appcheck_app_ids, ["1:1:ios:a", "1:1:android:b"]);
+        assert!(!format!("{c:?}").contains("1:1:ios:a"));
+        let c = Config::from_lookup(lookup(&[
+            base,
+            ("SIMIAN_FIREBASE_PROJECT_NUMBER", "  "),
+            ("SIMIAN_APPCHECK_APP_IDS", " , "),
+        ]))
+        .unwrap();
+        assert!(c.firebase_project_number.is_none() && c.appcheck_app_ids.is_empty());
+        for bad in ["demo-project", "12a", "-1", "１２"] {
+            let r = Config::from_lookup(lookup(&[base, ("SIMIAN_FIREBASE_PROJECT_NUMBER", bad)]));
+            assert_eq!(
+                r.unwrap_err(),
+                ConfigError::Invalid("SIMIAN_FIREBASE_PROJECT_NUMBER"),
+                "{bad}"
+            );
+        }
     }
 
     #[test]

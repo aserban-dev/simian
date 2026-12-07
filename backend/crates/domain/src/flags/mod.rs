@@ -192,12 +192,22 @@ pub fn client_switches(
     CLIENT_SWITCHES
         .iter()
         .map(|key| {
-            let allowed = rows_by_key
-                .get(*key)
-                .is_some_and(|rows| rows.iter().all(|r| approved.contains(r)));
+            let allowed = rows_approved(key, rows_by_key, approved);
             (*key, allowed && flags.switch(key))
         })
         .collect()
+}
+
+/// Whether every register row mapped to client key `key` is approved; `false` for a key
+/// missing from `rows_by_key` (fail-closed). The approval half of [`client_switches`].
+pub fn rows_approved(
+    key: &str,
+    rows_by_key: &BTreeMap<String, Vec<String>>,
+    approved: &BTreeSet<String>,
+) -> bool {
+    rows_by_key
+        .get(key)
+        .is_some_and(|rows| rows.iter().all(|r| approved.contains(r)))
 }
 
 #[cfg(test)]
