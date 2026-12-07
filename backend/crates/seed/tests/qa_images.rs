@@ -874,6 +874,39 @@ async fn story_11_3_ac4_override_replaces_only_the_primary_and_keeps_the_extras(
     }
 }
 
+/// CR-2 / CL-2 (C-7, FR-60.AC-4): an override on an approved Openverse host keeps the
+/// licence, creator and landing page the owner wrote; nothing is guessed from the host and
+/// the file URL is never the credit link.
+#[tokio::test]
+async fn story_11_3_ac4_openverse_override_keeps_the_owner_stated_attribution() {
+    let seed = seed_with(1);
+    let id = seed.products[0].id;
+    let file = "https://api.openverse.org/v1/images/abc/thumb/";
+    let landing = "https://openverse.org/image/abc";
+    let csv = format!("{HEADER}{id},{file},CC BY 2.0,,{landing}\n");
+    let (log, store) = (Log::default(), MemStore::default());
+    go(
+        &Fake::new(&log),
+        &log,
+        &store,
+        &cache_dir("ov-openverse"),
+        &seed,
+        QUERIES_YAML,
+        &csv,
+    )
+    .await
+    .unwrap();
+    let rows = store.0.lock().unwrap();
+    let primary = &rows[&id][0];
+    assert_eq!(primary.source, "openverse");
+    assert_eq!(primary.license, "CC BY 2.0", "never a made-up CC0");
+    assert_eq!(primary.creator_name, None, "blank creator is null (C-7)");
+    assert_eq!(
+        primary.source_url, landing,
+        "landing page, not the file URL"
+    );
+}
+
 // ---------------------------------------------------------------------------------------
 // AC-5: no duplicates or re-uploads, warm cache makes no API call, register limits
 // ---------------------------------------------------------------------------------------
