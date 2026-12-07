@@ -312,7 +312,7 @@ def test_ac1_cli_dry_run_exits_0_and_prints_argv(tmp_path, capsys):
     out = capsys.readouterr().out
     assert code == 0
     assert (
-        "$ claude -p --output-format json --max-budget-usd 5.00 --no-session-persistence "
+        "$ claude -p --output-format json --max-budget-usd 10.00 --no-session-persistence "
         "--allowedTools Read,Grep,Glob --tools Read,Grep,Glob --agent code-reviewer "
         "< code-lens.md"  # AD-7: stage model, no step override
     ) in out
