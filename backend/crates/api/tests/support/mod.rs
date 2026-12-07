@@ -109,6 +109,7 @@ pub async fn get(pool: &PgPool, operation: &str, uri: &str, status: StatusCode) 
         db_timeout: Duration::from_secs(5),
         flags: Default::default(),
         auth: Default::default(),
+        geocoder: None,
     };
     let response = app(state)
         .oneshot(Request::get(uri).body(Body::empty()).unwrap())

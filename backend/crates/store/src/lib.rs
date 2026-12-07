@@ -6,6 +6,7 @@ use std::time::Duration;
 use sqlx::migrate::{MigrateError, Migrator};
 use sqlx::postgres::PgPoolOptions;
 
+pub mod addresses;
 pub mod catalogue;
 pub mod flags;
 pub mod jobs;

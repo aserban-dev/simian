@@ -88,7 +88,8 @@ fn problem_example_codes<'a>(doc: &'a Value, op: &'a Value, status: &str) -> Vec
         .collect()
 }
 
-fn assert_secured_and_pending(doc: &Value, path: &str, method: &str, story: &str) {
+/// `pending` is the story key of the `x-simian-pending` marker, or `None` once served.
+fn assert_secured_and_pending(doc: &Value, path: &str, method: &str, pending: Option<&str>) {
     let op = op(doc, path, method);
     let security = op["security"].as_array().expect("security");
     assert_eq!(security.len(), 1, "{method} {path}");
@@ -98,7 +99,7 @@ fn assert_secured_and_pending(doc: &Value, path: &str, method: &str, story: &str
         req.contains_key("bearerAuth") && req.contains_key("appCheck"),
         "{method} {path}"
     );
-    assert_eq!(op["x-simian-pending"], story, "{method} {path}");
+    assert_eq!(op["x-simian-pending"].as_str(), pending, "{method} {path}");
     let responses = &op["responses"];
     assert_eq!(
         responses["401"]["$ref"], "#/components/responses/Unauthenticated",
@@ -151,7 +152,7 @@ const NEW_SCHEMAS: [&str; 15] = [
 ];
 
 #[test]
-fn ac1_addresses_paths_have_exactly_crud_methods_secured_and_pending() {
+fn ac1_addresses_paths_have_exactly_crud_methods_secured_and_served() {
     let doc = contract();
     assert_eq!(methods(&doc, "/me/addresses"), ["get", "post"]);
     assert_eq!(methods(&doc, "/me/addresses/{id}"), ["delete", "patch"]);
@@ -161,7 +162,8 @@ fn ac1_addresses_paths_have_exactly_crud_methods_secured_and_pending() {
         ("/me/addresses/{id}", "patch"),
         ("/me/addresses/{id}", "delete"),
     ] {
-        assert_secured_and_pending(&doc, path, method, "5-3-addresses-api");
+        // Served since story 5-3.
+        assert_secured_and_pending(&doc, path, method, None);
     }
 }
 
@@ -300,7 +302,7 @@ fn ac2_create_order_takes_idempotency_key_and_order_create() {
         ("/orders", "get"),
         ("/orders/{id}", "get"),
     ] {
-        assert_secured_and_pending(&doc, path, method, "5-5-orders-api");
+        assert_secured_and_pending(&doc, path, method, Some("5-5-orders-api"));
     }
 
     let post = op(&doc, "/orders", "post");

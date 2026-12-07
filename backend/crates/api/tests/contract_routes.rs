@@ -54,6 +54,7 @@ fn state() -> AppState {
         db_timeout: timeout,
         flags: Default::default(),
         auth: Default::default(),
+        geocoder: None,
     }
 }
 

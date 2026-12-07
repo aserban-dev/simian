@@ -88,6 +88,7 @@ pub fn state(pool: simian_store::PgPool, auth: Auth) -> AppState {
         db_timeout: Duration::from_secs(5),
         flags: Default::default(),
         auth,
+        geocoder: None,
     }
 }
 

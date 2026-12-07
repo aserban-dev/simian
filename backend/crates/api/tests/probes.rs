@@ -18,6 +18,7 @@ fn state(url: &str, timeout: Duration) -> AppState {
         db_timeout: timeout,
         flags: Default::default(),
         auth: Default::default(),
+        geocoder: None,
     }
 }
 
@@ -81,6 +82,7 @@ async fn ac2_readyz_is_200_with_live_db(pool: simian_store::PgPool) {
         db_timeout: Duration::from_secs(5),
         flags: Default::default(),
         auth: Default::default(),
+        geocoder: None,
     };
     let response = get(state, "/readyz").await;
     assert_eq!(response.status(), StatusCode::OK);
