@@ -454,3 +454,61 @@ pub async fn upsert_catalogue(
     }
     bounded(timeout, tx.commit()).await
 }
+
+/// One attributed product image written by `simian-seed images` (story 11-3, FR-52, FR-60).
+/// Paths are CDN paths, never URLs.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct AttributedImage {
+    pub thumbnail_path: String,
+    pub detail_path: String,
+    pub source: String,
+    pub license: String,
+    pub creator_name: Option<String>,
+    /// An `https` landing page of the work.
+    pub source_url: String,
+    pub alt_text: String,
+}
+
+/// Replaces all images of one product with `images` (`sort_order` 0..) in one transaction;
+/// images beyond the list are deleted, so re-running leaves identical rows. Each statement,
+/// `BEGIN` and `COMMIT` is bounded by `timeout` (C-8). Only `simian-seed` calls this.
+pub async fn replace_product_images(
+    pool: &PgPool,
+    timeout: Duration,
+    product_id: Uuid,
+    images: &[AttributedImage],
+) -> Result<(), StoreError> {
+    let mut tx = bounded(timeout, pool.begin()).await?;
+    for (i, image) in images.iter().enumerate() {
+        let sort_order = i32::try_from(i).map_err(|_| StoreError::Unavailable)?;
+        bounded(
+            timeout,
+            sqlx::query!(
+                r#"INSERT INTO product_images (product_id, sort_order, thumbnail_path, detail_path, source, license, creator_name, source_url, alt_text) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9) ON CONFLICT (product_id, sort_order) DO UPDATE SET thumbnail_path = EXCLUDED.thumbnail_path, detail_path = EXCLUDED.detail_path, source = EXCLUDED.source, license = EXCLUDED.license, creator_name = EXCLUDED.creator_name, source_url = EXCLUDED.source_url, alt_text = EXCLUDED.alt_text"#,
+                product_id,
+                sort_order,
+                image.thumbnail_path,
+                image.detail_path,
+                image.source,
+                image.license,
+                image.creator_name,
+                image.source_url,
+                image.alt_text
+            )
+            .execute(&mut *tx),
+        )
+        .await?;
+    }
+    let kept = i32::try_from(images.len()).map_err(|_| StoreError::Unavailable)?;
+    bounded(
+        timeout,
+        sqlx::query!(
+            r#"DELETE FROM product_images WHERE product_id = $1 AND sort_order >= $2"#,
+            product_id,
+            kept
+        )
+        .execute(&mut *tx),
+    )
+    .await?;
+    bounded(timeout, tx.commit()).await
+}

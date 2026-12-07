@@ -1,5 +1,7 @@
 //! `simian-seed seed --fixture | --generate`: loads the committed fixture catalogue or the
 //! generated one into the database named by `SIMIAN_DATABASE_URL`.
+//! `simian-seed images`: builds the image pools, uploads WebPs to R2 and writes attributed
+//! `product_images` rows for the generated catalogue (story 11-3).
 //! `simian-seed flags set <key> <json-value>`: sets one kill switch or limit (AD-15).
 //! `simian-seed systems unblock <system>`: clears a block (S-5). Prints only counts, keys
 //! and error codes (C-9).
@@ -8,12 +10,13 @@ use std::process::ExitCode;
 
 use simian_seed::config::Config;
 
-const USAGE: &str = "usage: simian-seed seed --fixture | --generate\n       simian-seed flags set <key> <json-value>\n       simian-seed systems unblock <system>";
+const USAGE: &str = "usage: simian-seed seed --fixture | --generate\n       simian-seed flags set <key> <json-value>\n       simian-seed systems unblock <system>\n       simian-seed images";
 
 enum Command {
     Seed { generate: bool },
     FlagSet(String, serde_json::Value),
     Unblock(String),
+    Images,
 }
 
 fn main() -> ExitCode {
@@ -30,6 +33,7 @@ fn main() -> ExitCode {
                 }
             }
         }
+        [a] if a == "images" => Command::Images,
         [a, b, name] if a == "systems" && b == "unblock" => Command::Unblock(name.clone()),
         _ => {
             eprintln!("{USAGE}");
@@ -80,6 +84,40 @@ fn main() -> ExitCode {
                 Err(e) => {
                     eprintln!("simian-seed: error {}", e.code());
                     ExitCode::from(1)
+                }
+            }
+        }
+        Command::Images => {
+            let images_config =
+                match simian_seed::images::ImagesConfig::from_lookup(|k| std::env::var(k).ok()) {
+                    Ok(c) => c,
+                    Err(e) => {
+                        eprintln!("simian-seed: {e} ({})", e.code());
+                        return ExitCode::from(1);
+                    }
+                };
+            match runtime.block_on(simian_seed::images::run_production(
+                &pool,
+                config.db_timeout,
+                images_config,
+            )) {
+                Ok(r) => {
+                    println!(
+                        "simian-seed: pools={} products={} images={} searches={} downloads={} uploads={} skipped_offhost={} skipped_license={}",
+                        r.pools,
+                        r.products,
+                        r.images,
+                        r.searches,
+                        r.downloads,
+                        r.uploads,
+                        r.skipped_offhost,
+                        r.skipped_license
+                    );
+                    ExitCode::SUCCESS
+                }
+                Err(e) => {
+                    eprintln!("simian-seed: {}", e.message());
+                    ExitCode::from(e.exit_code())
                 }
             }
         }

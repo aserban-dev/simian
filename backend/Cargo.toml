@@ -34,3 +34,20 @@ rustls = { version = "0.23.48", default-features = false, features = ["ring", "s
 webpki-roots = "1.0.12"
 url = "2.5.9"
 httpdate = "1.0.3"
+# Image pipeline (story 11-3): decode JPEG/PNG/WebP, resize, encode WebP (lossless, pure Rust).
+image = { version = "0.25.6", default-features = false, features = ["jpeg", "png", "webp"] }
+# R2 SigV4 request signing (story 11-3).
+hmac = "0.12.1"
+sha2 = "0.10.9"
+
+# Image decode/resize/encode is far too slow unoptimised for the image pipeline tests (story 11-3).
+[profile.dev.package.image]
+opt-level = 3
+[profile.dev.package.image-webp]
+opt-level = 3
+[profile.dev.package.zune-jpeg]
+opt-level = 3
+[profile.dev.package.png]
+opt-level = 3
+[profile.dev.package.fdeflate]
+opt-level = 3
