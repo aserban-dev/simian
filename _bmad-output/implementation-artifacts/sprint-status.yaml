@@ -85,16 +85,16 @@ development_status:
   11-1-catalogue-generator: done
   11-2-seeded-reviews: backlog
   11-3-image-pipeline: done
-  11-4-seed-verify: in-progress
-  11-5-dev-sources: in-progress
+  11-4-seed-verify: done
+  11-5-dev-sources: review
   epic-11-retrospective: optional
   epic-12: in-progress
   12-1-terraform-azure: done
   12-2-terraform-edge: backlog
   12-3-ci-product-jobs: done
-  12-4-deploy-workflows: backlog
+  12-4-deploy-workflows: in-progress
   12-5-alert-rules: backlog
-  12-6-ansible-backup-restore: backlog
+  12-6-ansible-backup-restore: in-progress
   12-7-ansible-db-roles-rotation: backlog
   12-8-ansible-tls-keyvault: backlog
   epic-12-retrospective: optional
