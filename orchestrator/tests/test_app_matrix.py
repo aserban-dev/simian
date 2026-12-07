@@ -135,7 +135,7 @@ async def test_matrix_unapproved_source(tmp_path):
     assert dr.ports.gh.issues == []
 
 
-async def test_matrix_stale_block_reason_is_refreshed(tmp_path, capsys):
+async def test_matrix_ac3_stale_block_reason_is_refreshed(tmp_path, capsys):
     """Issue #116, AC-3: a blocked unit whose reason changed is reblocked on the next tick; the
     log says so once and `sdlc status` shows the new reason."""
     dr = make_dry_run(tmp_path, "unapproved-source")
@@ -177,7 +177,7 @@ def _reblock_events(run_dir) -> list[dict]:
     return [e for e in map(json.loads, filter(None, lines)) if e.get("type") == "unit_reblocked"]
 
 
-async def test_matrix_unchanged_block_reason_resumes_as_before(tmp_path):
+async def test_matrix_ac2_ac4_unchanged_block_reason_resumes_as_before(tmp_path):
     """Issue #116, AC-2 and AC-4: an older run (no `unit_reblocked` in its state) whose reasons
     are unchanged resumes as before: no reblock line and no reblock event."""
     dr = make_dry_run(tmp_path, "unapproved-source")

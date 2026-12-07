@@ -200,7 +200,7 @@ def blocked_pair(pipeline):
     return s
 
 
-def test_changed_reason_reblocks_the_unit(pipeline):
+def test_ac1_ac5_changed_reason_reblocks_the_unit(pipeline):
     """Issue #116, AC-1: y is approved but A is still blocked, so B's reason is refreshed."""
     s = blocked_pair(pipeline)
     approved = TickInputs(approved_domains=frozenset({"y.example"}))
@@ -212,7 +212,7 @@ def test_changed_reason_reblocks_the_unit(pipeline):
     assert actions == (Finish(exit_code=2),)
 
 
-def test_unchanged_reason_is_not_reblocked(pipeline):
+def test_ac2_ac5_unchanged_reason_is_not_reblocked(pipeline):
     """AC-2: nothing changed, so no reblock and the idle run finishes."""
     s = blocked_pair(pipeline)
     approved = TickInputs(approved_domains=frozenset({"y.example"}))
@@ -223,13 +223,13 @@ def test_unchanged_reason_is_not_reblocked(pipeline):
     assert s.unit("story:1-1-a", "build").reason == SOURCES_A
 
 
-def test_reblocked_on_a_non_blocked_unit_is_rejected(pipeline):
+def test_ac1_reblocked_on_a_non_blocked_unit_is_rejected(pipeline):
     s = at_stories(pipeline, (Story(key="1-1-a", title="A", sources=()),))
     with pytest.raises(CoreError):
         apply(pipeline, s, UnitReblocked(at=T, scope="story:1-1-a", stage="build", reason="r"))
 
 
-def test_owner_review_block_is_not_reblocked(pipeline):
+def test_ac2_owner_review_block_is_not_reblocked(pipeline):
     """AC-2: the reducer's `awaiting owner review` text is the reason the scheduler gives, so a
     unit waiting for the owner gets no reblock (AD-27)."""
     s = at_stories(pipeline, (Story(key="1-1-a", title="A", sources=()),))
@@ -242,7 +242,7 @@ def test_owner_review_block_is_not_reblocked(pipeline):
     assert not any(isinstance(a, ReblockUnit) for a in decide(pipeline, s, NONE))
 
 
-def test_state_without_reblocks_loads_and_decides_as_before(pipeline):
+def test_ac4_state_without_reblocks_loads_and_decides_as_before(pipeline):
     """AC-4: a state.json written before `unit_reblocked` existed loads unchanged; an unchanged
     reason still finishes, and an unblock still unblocks."""
     s, _ = settle(pipeline, blocked_pair(pipeline))
