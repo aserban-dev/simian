@@ -55,6 +55,7 @@ async fn main() -> ExitCode {
         state.db_timeout,
         state.flags.clone(),
     );
+    simian_api::ratelimit::spawn_pruner(state.auth.limiter.clone());
     let listener = match tokio::net::TcpListener::bind(config.bind_addr).await {
         Ok(l) => l,
         Err(_) => {
