@@ -1,6 +1,7 @@
 # Log Analytics (30 days), owner mail action group and the closed list of alert rules (ADR 0048, I-10).
-# The root creates this module only when enable_log_analytics = true (default false); the cost budget lives in the root. The alert events are listed in alert-events.json; the backend's `alerts` module
-# test compares its event enum with that file, so the two cannot drift (ADR 0048, SEC-10).
+# The root creates this module only when enable_log_analytics = true (default false); the cost budget
+# lives in the root. The alert events are listed in alert-events.json; the backend's `alerts` module test
+# compares its event enum with that file, so the two cannot drift (ADR 0048, SEC-10).
 
 variable "name_prefix" {
   type = string
@@ -20,7 +21,7 @@ variable "tags" {
 
 variable "owner_email" {
   type        = string
-  description = "Where alerts and the budget warning go."
+  description = "Where alerts go."
 }
 
 variable "app_alerts_enabled" {
@@ -190,10 +191,6 @@ resource "azurerm_monitor_metric_alert" "restarts" {
   action {
     action_group_id = azurerm_monitor_action_group.owner.id
   }
-}
-
-output "workspace_id" {
-  value = azurerm_log_analytics_workspace.this.id
 }
 
 output "alert_events" {

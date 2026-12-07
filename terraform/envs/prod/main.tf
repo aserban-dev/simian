@@ -157,11 +157,6 @@ data "azurerm_virtual_network" "shared" {
   resource_group_name = data.azurerm_resource_group.shared.name
 }
 
-data "azurerm_storage_account" "tfstate" {
-  name                = "creativesoundstfstate"
-  resource_group_name = "cs-tfstate-rg"
-}
-
 # --- Owned by Simian ---
 
 # Roles in it are created by Ansible over the VPN (FR-67). No firewall rule: the server is reached through
@@ -284,8 +279,4 @@ output "app_fqdn" {
 output "private_network" {
   description = "The shared VNet the owner's VPN reaches (Ansible runs from inside it)."
   value       = data.azurerm_virtual_network.shared.name
-}
-
-output "state_storage_account" {
-  value = data.azurerm_storage_account.tfstate.name
 }

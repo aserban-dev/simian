@@ -1,5 +1,5 @@
 # Bootstrap, applied once by the owner with local state (I-4, ADR 0048). Creates:
-# - the blob container `simian-tfstate` in Creative Sounds' state account (read as a data source, never owned);
+# - the blob container `simian-tfstate` in Creative Sounds' state account (looked up by id, never owned);
 # - the GitHub Actions OIDC identities (I-5): plan (PRs), build (push images on main), deploy-prod;
 # - the build identity's AcrPush on the shared registry (ACR Basic cannot scope it to `simian/*`; accepted in ADR 0048).
 # No secrets are created. After apply, the owner sets the GitHub variables listed in terraform/CLAUDE.md.
@@ -42,9 +42,12 @@ data "azurerm_resource_group" "shared" {
   name = "cs-dev-rg"
 }
 
-data "azurerm_storage_account" "tfstate" {
+# Generic lookup, not `azurerm_storage_account`: that data source calls ListKeys and would write the
+# account's access keys into this state (I-5). This one returns only the id, and Reader is enough.
+data "azurerm_resources" "tfstate" {
   name                = "creativesoundstfstate"
   resource_group_name = "cs-tfstate-rg"
+  type                = "Microsoft.Storage/storageAccounts"
 }
 
 data "azurerm_container_registry" "shared" {
@@ -56,8 +59,15 @@ data "azurerm_container_registry" "shared" {
 
 resource "azurerm_storage_container" "tfstate" {
   name                  = "simian-tfstate"
-  storage_account_id    = data.azurerm_storage_account.tfstate.id
+  storage_account_id    = one(data.azurerm_resources.tfstate.resources).id
   container_access_type = "private"
+
+  lifecycle {
+    precondition {
+      condition     = length(data.azurerm_resources.tfstate.resources) == 1
+      error_message = "Storage account creativesoundstfstate not found in cs-tfstate-rg."
+    }
+  }
 }
 
 # --- GitHub Actions identities (OIDC, no stored credentials), in cs-dev-rg ---

@@ -34,11 +34,6 @@ mock_provider "azurerm" {
       id = "/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/cs-dev-rg/providers/Microsoft.Network/virtualNetworks/cs-dev-vnet"
     }
   }
-  mock_data "azurerm_storage_account" {
-    defaults = {
-      id = "/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/cs-tfstate-rg/providers/Microsoft.Storage/storageAccounts/creativesoundstfstate"
-    }
-  }
 }
 
 variables {

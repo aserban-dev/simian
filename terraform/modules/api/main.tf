@@ -246,10 +246,6 @@ output "identity_principal_id" {
   value = azurerm_user_assigned_identity.api.principal_id
 }
 
-output "identity_id" {
-  value = azurerm_user_assigned_identity.api.id
-}
-
 output "app_id" {
   value = var.deploy_app ? azurerm_container_app.api[0].id : null
 }

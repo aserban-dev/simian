@@ -7,9 +7,15 @@ mock_provider "azurerm" {
       location = "westeurope"
     }
   }
-  mock_data "azurerm_storage_account" {
+  mock_data "azurerm_resources" {
     defaults = {
-      id = "/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/cs-tfstate-rg/providers/Microsoft.Storage/storageAccounts/creativesoundstfstate"
+      resources = [{
+        id       = "/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/cs-tfstate-rg/providers/Microsoft.Storage/storageAccounts/creativesoundstfstate"
+        name     = "creativesoundstfstate"
+        type     = "Microsoft.Storage/storageAccounts"
+        location = "westeurope"
+        tags     = {}
+      }]
     }
   }
   mock_data "azurerm_container_registry" {
@@ -23,7 +29,7 @@ run "ac4_bootstrap_state_container_and_oidc_identities" {
   command = plan
 
   assert {
-    condition     = azurerm_storage_container.tfstate.name == "simian-tfstate" && azurerm_storage_container.tfstate.storage_account_id == data.azurerm_storage_account.tfstate.id
+    condition     = azurerm_storage_container.tfstate.name == "simian-tfstate" && endswith(azurerm_storage_container.tfstate.storage_account_id, "/resourceGroups/cs-tfstate-rg/providers/Microsoft.Storage/storageAccounts/creativesoundstfstate")
     error_message = "AC-4: container simian-tfstate in creativesoundstfstate"
   }
   assert {

@@ -18,7 +18,8 @@ SHARED = {
     "creativesounds-dev-kv": "azurerm_key_vault",
     "creativesoundsacr": "azurerm_container_registry",
     "cs-dev-vnet": "azurerm_virtual_network",
-    "creativesoundstfstate": "azurerm_storage_account",
+    # Generic lookup: the azurerm_storage_account data source lists the account keys into state (I-5).
+    "creativesoundstfstate": "azurerm_resources",
 }
 
 BLOCK = re.compile(r'^(resource|data|import)\s+("[^"]+"\s+"[^"]+"|\{)', re.M)
@@ -113,6 +114,11 @@ class Layout(unittest.TestCase):
                         found.add(name)
         self.assertEqual(found, set(SHARED))
 
+    def test_ac4_no_key_listing_storage_account_data_source(self):
+        # I-5: data "azurerm_storage_account" calls ListKeys and stores the shared account's keys in state.
+        for f in tf_files():
+            self.assertNotRegex(f.read_text(), r'data\s+"azurerm_storage_account"', str(f.relative_to(ROOT)))
+
     def test_ac3_no_firewall_rule(self):
         for f in tf_files():
             self.assertNotIn("firewall_rule", f.read_text(), f.name)
@@ -132,7 +138,7 @@ class Layout(unittest.TestCase):
         text = (ROOT / "bootstrap/main.tf").read_text()
         container = next(b for k, h, b in blocks(text) if h == '"azurerm_storage_container" "tfstate"')
         self.assertRegex(container, r'name\s*=\s*"simian-tfstate"')
-        self.assertIn("data.azurerm_storage_account.tfstate.id", container)
+        self.assertIn("one(data.azurerm_resources.tfstate.resources).id", container)
         creds = [b for k, h, b in blocks(text) if h.startswith('"azurerm_federated_identity_credential"')]
         subjects = {re.search(r':(pull_request|ref:refs/heads/main|environment:prod)"', b).group(1) for b in creds}
         self.assertEqual(subjects, {"pull_request", "ref:refs/heads/main", "environment:prod"})
