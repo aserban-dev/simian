@@ -82,12 +82,12 @@ pub async fn patch_me(State(state): State<AppState>, auth: AuthUser, body: Bytes
     };
     match accounts.update_preferences(auth.user.id, &patch).await {
         Ok(user) => Json(me(&user)).into_response(),
-        Err(e) => {
-            let code = match e {
-                AccountError::Deleted => "account_deleted",
-                AccountError::Unavailable => "db_unavailable",
-            };
-            warn!(event = "me_update_failed", error_code = code);
+        Err(AccountError::Deleted) => {
+            warn!(event = "me_update_failed", error_code = "account_deleted");
+            problem(StatusCode::UNAUTHORIZED, "unauthenticated", "Unauthorized")
+        }
+        Err(AccountError::Unavailable) => {
+            warn!(event = "me_update_failed", error_code = "db_unavailable");
             problem(
                 StatusCode::SERVICE_UNAVAILABLE,
                 "unavailable",

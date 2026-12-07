@@ -175,6 +175,43 @@ async fn story_4_2_ac1_fetch_failure_is_refused() {
 }
 
 #[tokio::test]
+async fn story_4_2_ac1_failed_refresh_keeps_stale_keys_and_backs_off() {
+    let src = Arc::new(MemoryKeySource::new(set(&[("k1", &keys().a)], 100)));
+    let v = verifier(&src);
+    let ok = |at: i64| {
+        let mut c = claims();
+        c["iat"] = json!(at - 10);
+        c["exp"] = json!(at + 1000);
+        keys().a.sign(&header("k1"), &c)
+    };
+    v.verify(&ok(NOW), NOW).await.unwrap();
+    src.set_failing(true);
+    // Expired cache, failing fetch: the stale key still verifies.
+    v.verify(&ok(NOW + 100), NOW + 100).await.unwrap();
+    assert_eq!(src.fetches(), 2);
+    // No further fetch until the 60 s back-off has passed.
+    v.verify(&ok(NOW + 159), NOW + 159).await.unwrap();
+    assert_eq!(src.fetches(), 2);
+    v.verify(&ok(NOW + 160), NOW + 160).await.unwrap();
+    assert_eq!(src.fetches(), 3);
+}
+
+#[tokio::test]
+async fn story_4_2_ac1_empty_key_set_does_not_replace_good_keys() {
+    let src = Arc::new(MemoryKeySource::new(set(&[("k1", &keys().a)], 100)));
+    let v = verifier(&src);
+    let ok = |at: i64| {
+        let mut c = claims();
+        c["iat"] = json!(at - 10);
+        c["exp"] = json!(at + 1000);
+        keys().a.sign(&header("k1"), &c)
+    };
+    v.verify(&ok(NOW), NOW).await.unwrap();
+    src.set(set(&[], 100));
+    v.verify(&ok(NOW + 100), NOW + 100).await.unwrap();
+}
+
+#[tokio::test]
 async fn story_4_2_ac2_claim_rules_apply_after_signature() {
     let src = Arc::new(MemoryKeySource::new(set(&[("k1", &keys().a)], 3600)));
     let v = verifier(&src);

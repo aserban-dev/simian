@@ -65,7 +65,9 @@ impl Config {
                 .ok_or(ConfigError::Invalid("SIMIAN_DB_TIMEOUT_MS"))?,
             None => DEFAULT_DB_TIMEOUT_MS,
         };
-        let firebase_project_id = lookup("SIMIAN_FIREBASE_PROJECT_ID").filter(|v| !v.is_empty());
+        let firebase_project_id = lookup("SIMIAN_FIREBASE_PROJECT_ID")
+            .map(|v| v.trim().to_owned())
+            .filter(|v| !v.is_empty());
         let marker_key = match lookup("SIMIAN_MARKER_KEY").filter(|v| !v.is_empty()) {
             Some(v) => Some(
                 crate::auth::MarkerKey::from_hex(&v)

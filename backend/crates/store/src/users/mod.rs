@@ -147,7 +147,8 @@ impl AccountStore for PgAccountStore {
             )
             .await
             .map_err(unavailable)?
-            .ok_or(AccountError::Unavailable)?;
+            // The row is gone (deleted since the extractor ran): treat as deleted.
+            .ok_or(AccountError::Deleted)?;
             Ok(user(
                 r.id,
                 r.display_name,

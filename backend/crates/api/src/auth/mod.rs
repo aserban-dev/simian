@@ -34,7 +34,9 @@ impl MarkerKey {
     /// Parses hex of at least [`MIN_MARKER_KEY_LEN`] decoded bytes.
     pub fn from_hex(text: &str) -> Option<MarkerKey> {
         let text = text.trim();
-        if !text.len().is_multiple_of(2) || text.len() / 2 < MIN_MARKER_KEY_LEN || !text.is_ascii()
+        if !text.len().is_multiple_of(2)
+            || text.len() / 2 < MIN_MARKER_KEY_LEN
+            || !text.bytes().all(|b| b.is_ascii_hexdigit())
         {
             return None;
         }

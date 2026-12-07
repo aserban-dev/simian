@@ -234,7 +234,10 @@ impl FirebaseVerifier {
         let mut cache = self.cache.lock().await;
         let mut fetched = false;
         if cache.expires_at.is_none_or(|t| now >= t) {
-            self.refresh(&mut cache, now).await?;
+            // A failed fetch keeps any stale keys and backs off (see `refresh`).
+            if self.refresh(&mut cache, now).await.is_err() && cache.keys.is_empty() {
+                return Err(TokenError::KeysUnavailable);
+            }
             fetched = true;
         }
         if let Some(k) = cache.keys.get(kid) {
@@ -252,12 +255,18 @@ impl FirebaseVerifier {
     }
 
     async fn refresh(&self, cache: &mut Cache, now: i64) -> Result<(), TokenError> {
-        let set = self
-            .source
-            .fetch()
-            .await
-            .map_err(|_| TokenError::KeysUnavailable)?;
-        let age = i64::try_from(set.max_age.as_secs()).unwrap_or(i64::MAX);
+        let set = match self.source.fetch().await {
+            Ok(set) if !set.keys.is_empty() => set,
+            _ => {
+                // Bounded upstream calls: retry no sooner than the refetch floor, and
+                // never replace good keys with an empty or failed set.
+                cache.expires_at = Some(now.saturating_add(UNKNOWN_KID_REFETCH_SECS));
+                return Err(TokenError::KeysUnavailable);
+            }
+        };
+        let age = i64::try_from(set.max_age.as_secs())
+            .unwrap_or(i64::MAX)
+            .max(UNKNOWN_KID_REFETCH_SECS);
         cache.keys = set.keys;
         cache.expires_at = Some(now.saturating_add(age));
         Ok(())

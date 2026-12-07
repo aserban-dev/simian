@@ -2,17 +2,73 @@
 title: 'AuthUser extractor with JWKS, deletion-marker check and single-row provisioning'
 type: 'feature'
 created: '2026-12-07'
-status: 'in-progress'
+status: 'done'
 baseline_revision: '2e084e6279857dad3bbfa2206742626c9899e2df'
 review_loop_iteration: 0
-followup_review_recommended: false
+followup_review_recommended: true
 context:
   - '{project-root}/backend/CLAUDE.md'
   - '{project-root}/docs/standards/coding.md'
   - '{project-root}/docs/standards/testing.md'
   - '{project-root}/docs/standards/security-compliance.md'
 warnings: ['oversized']
-deferred: []
+deferred:
+  - summary: >-
+      DB-backed tests (auth_me.rs) and the five hand-written .sqlx files have never run against PostgreSQL.
+    evidence: |-
+      No PostgreSQL or Docker daemon was reachable in round 4. Run `cargo sqlx prepare --workspace --check` and `cargo test` with DATABASE_URL (CI job backend does).
+    location: >-
+      backend/crates/api/tests/auth_me.rs, backend/.sqlx/
+    severity: high (unverified)
+  - summary: >-
+      The key-cache mutex is held across the JWKS fetch, so authenticated requests queue behind one fetch (up to the outbound wait).
+    evidence: |-
+      FirebaseVerifier::key holds tokio Mutex<Cache> while refresh awaits OutboundClient::send. Happens about once per max-age per replica; fix is a single-flight refresh serving stale keys.
+    location: >-
+      backend/crates/integrations/src/firebase/mod.rs (FirebaseVerifier::key)
+    severity: medium
+  - summary: >-
+      Missing tests: GoogleKeySource::fetch with a fake transport, build_auth/prepare_with wiring, and the 503 store-unavailable path of GET/PATCH /me.
+    evidence: |-
+      Verification-gap layer: no test runs GoogleKeySource, build_auth, or an AccountStore returning Unavailable. Left for the QA step.
+    location: >-
+      backend/crates/integrations/src/firebase/mod.rs, backend/crates/api/src/lib.rs, backend/crates/api/src/auth/
+    severity: medium
+  - summary: >-
+      Keys come from the JWK endpoint, while the Approved firebase_jwks register row names the X.509 endpoint (same host and data).
+    evidence: |-
+      JWKS_URL = https://www.googleapis.com/service_accounts/v1/jwk/securetoken@system.gserviceaccount.com. Veronel (Security & Compliance) should confirm or the row text be updated by the owner.
+    location: >-
+      backend/crates/integrations/src/firebase/mod.rs (JWKS_URL)
+    severity: low
+  - summary: >-
+      auth_time is not checked and email is stored without checking email_verified.
+    evidence: |-
+      AD-5 lists only iss, aud, sub, exp, iat; Google's ID-token guide also requires auth_time in the past. Decide with Loredan (Architect).
+    location: >-
+      backend/crates/integrations/src/firebase/mod.rs (verify)
+    severity: low
+  - summary: >-
+      PATCH /me rejects unknown members with 400 although MePatch has no additionalProperties false.
+    evidence: |-
+      parse_patch returns validation_failed for unknown keys; either the contract adds additionalProperties false or the handler ignores them.
+    location: >-
+      backend/crates/api/src/auth/me.rs (parse_patch)
+    severity: low
+  - summary: >-
+      No test proves FR-8.AC-4 catalogue routes (/categories, /products, /products/{id}, /credits) answer without a token; nothing enforces user_id predicates for future queries.
+    evidence: |-
+      Public-route test covers /healthz, /currencies, /config only. Catalogue routes take no extractor, so they are token-free by construction today.
+    location: >-
+      backend/crates/api/tests/auth_extractor.rs
+    severity: low
+  - summary: >-
+      A provider profile containing a NUL character makes the INSERT fail, giving that user 503 on every call.
+    evidence: |-
+      PostgreSQL text rejects NUL; Firebase display names are user-controlled. Strip NUL before insert.
+    location: >-
+      backend/crates/store/src/users/mod.rs (provision)
+    severity: low
 ---
 
 <intent-contract>
@@ -91,6 +147,50 @@ deferred: []
 
 ## Review Triage Log
 
+### 2026-12-07 — Review pass
+- verdicts: 36 findings — high 1, medium 5, low 18, false 3, maybe-false 0 (9 descriptive intent rows logged as low/defer or false below)
+- findings:
+  - Blind Hunter
+    - `false` `reject` rsa 0.9 (RUSTSEC-2023-0071) fails vulnerability-scan — the advisory is MEDIUM and Trivy in ci.yml gates only HIGH,CRITICAL.
+    - `medium` `patch` failed key fetch refetches on every request — refresh now sets a 60 s back-off and keeps stale keys; test `story_4_2_ac1_failed_refresh_keeps_stale_keys_and_backs_off`.
+    - `medium` `defer` cache mutex held across fetch — real, about once per max-age; single-flight refresh is not a trivial fix.
+    - `false` `reject` write transaction on every authenticated call — AD-5 prescribes exactly this transaction for every call.
+    - `low` `reject` advisory-lock key not namespaced — a 2^-64 collision with the migration lock; fix adds complexity.
+    - `low` `defer` auth_time / email_verified not checked — AD-5 does not list them; needs Loredan (Architect).
+    - `low` `defer` JWK endpoint instead of the register row's X.509 endpoint — same host and keys; recorded for Veronel (Security & Compliance).
+    - `medium` `defer` GoogleKeySource untested — left for QA (needs the http fake transport made `pub(crate)`).
+    - `medium` `defer` 503 path untested — left for QA.
+    - `low` `defer` PATCH rejects unknown members — contract vs handler choice.
+    - `medium` `patch` missing row on update gives 503 — now `AccountError::Deleted` → 401 `unauthenticated`.
+    - `low` `reject` dead code (TokenError::Missing/Deleted, unreachable 503 branch) — harmless, removal not needed for this story.
+    - `low` `reject` rsa/rand_core declared outside workspace deps — cosmetic.
+    - `low` `reject` no token length cap — bounded by the HTTP header limit.
+    - `low` `reject` spec/test location mismatch — fix would edit this spec.
+  - Edge Case Hunter
+    - `medium` `defer` mutex held during fetch — same root cause as the Blind Hunter row.
+    - `medium` `patch` failing fetch keeps hitting upstream — same patch as above.
+    - `low` `patch` `max-age=0` makes every request fetch — age now floored at 60 s.
+    - `low` `patch` empty key set replaces good keys — empty set now treated as a failed fetch; test `story_4_2_ac1_empty_key_set_does_not_replace_good_keys`.
+    - `low` `reject` non-integer `exp`/`iat` — Firebase issues integers; refusing is fail-closed.
+    - `low` `patch` `+` accepted in SIMIAN_MARKER_KEY — now requires ASCII hex digits only.
+    - `low` `patch` whitespace in SIMIAN_FIREBASE_PROJECT_ID — now trimmed.
+    - `low` `defer` NUL in provider profile → permanent 503.
+    - `medium` `patch` row gone between provision and update → 503 — same patch as above.
+    - `low` `reject` PATCH without JSON content type accepted — body is still validated as JSON.
+    - `low` `reject` PATCH with bad body still provisions — provisioning on any authenticated call is the AD-5 design.
+    - `low` `reject` spec lists `get(user_id)`, not implemented — not needed by any AC; fix would edit the spec.
+    - `low` `reject` auth_me.rs does not cover every matrix row — rows are covered by auth_extractor.rs and firebase tests; fix would edit the spec.
+  - Verification Gap
+    - `high` `defer` build_auth/prepare_with wiring untested — production auth could be broken with CI green; needs a DB-backed test, left for QA with DATABASE_URL.
+    - `medium` `defer` GoogleKeySource::fetch never run — grouped with the Blind Hunter row.
+    - `medium` `defer` store-unavailable 503 paths never run — grouped with the Blind Hunter row.
+  - Intent Alignment (descriptive)
+    - `low` `defer` AC-3 lock and concurrency proven only in DB tests that did not run here — see deferred item 1.
+    - `low` `defer` HTTP tests use in-memory stores — same as above.
+    - `low` `defer` no test that FR-8.AC-4 catalogue routes are token-free.
+    - `false` `reject` edits outside `touches` — wiring in lib.rs, config.rs, ROUTES and the contract is required to serve `/me`.
+    - `low` `reject` no enforcement of user_id predicates for future queries — a review rule (AD-5), not this story's code.
+
 ## Design Notes
 
 - JWK endpoint instead of the X.509 one named in the register row: same host (`www.googleapis.com`), same keys, same anonymous GET; it gives `n`/`e` directly so no certificate parsing is needed. Recorded as an assumption for Veronel (Security & Compliance).
@@ -104,3 +204,27 @@ deferred: []
 - `cargo clippy --all-targets -- -D warnings` -- expected: clean (SQLX_OFFLINE=true)
 - `SQLX_OFFLINE=true cargo test --workspace --no-fail-fast` -- expected: all non-DB tests pass, incl. `simian-domain` account tests, `simian-integrations` firebase tests, `simian-api` contract tests and non-DB auth tests
 - `python3 -m unittest discover -s web/tests -t web` (repo root) -- unaffected
+
+## Auto Run Result
+
+Status: done (round 4)
+
+**Summary.** `AuthUser` (Bearer Firebase ID token → RS256 against cached Google JWKS → claim rules → `HMAC-SHA-256(SIMIAN_MARKER_KEY, uid)` → one transaction with `pg_advisory_xact_lock`, deletion-marker check, `INSERT … ON CONFLICT (firebase_uid) DO NOTHING`, load) and `GET|PATCH /me`, now served (pending markers removed). Auth fails closed (401 `auth_not_configured`) unless `SIMIAN_FIREBASE_PROJECT_ID` and `SIMIAN_MARKER_KEY` are set; a store outage is 503.
+
+**Files.**
+- `backend/migrations/0008_users.sql` — `users` (NFR-P1 columns), `deletion_markers`, `jobs.user_id` FK.
+- `backend/crates/domain/src/account/` — claims rules, `TokenError`, `AccountStore` port.
+- `backend/crates/store/src/users/mod.rs` + 5 hand-written `backend/.sqlx/*.json` — `PgAccountStore`.
+- `backend/crates/integrations/src/firebase/` — `KeySource`, `GoogleKeySource` (via `OutboundClient`, `System::FirebaseJwks`), `FirebaseVerifier` (ring RS256, max-age cache, one refetch per unknown kid, 60 s back-off), `testkit` (keys generated at test time; no key committed).
+- `backend/crates/api/src/auth/` — extractor, marker, `/me` handlers; `lib.rs` (ROUTES, `AppState.auth`, `build_auth`), `config.rs` (new `SIMIAN_*`).
+- `backend/openapi/simian.yaml` — removed two `x-simian-pending: 4-2-auth-extractor`.
+- Tests: `api/tests/auth_extractor.rs`, `auth_logs.rs` (no DB), `auth_me.rs` (DB), `tests/support/auth.rs`; existing tests gained `auth: Default::default()`; `contract_identity`/`contract_routes` updated.
+- `backend/Cargo.toml`, crate manifests, `Cargo.lock` — `ring`, `base64`, `hmac`, `sha2`; `rsa`/`rand_core` test-only.
+
+**Review.** 7 patches applied (fetch back-off and stale keys, max-age floor, empty key set, hex-only marker key, trimmed project id, missing row → 401). 8 items deferred (frontmatter `deferred`). Rejected rows and reasons are in the Review Triage Log. Patched by verdict: medium 2, low 5.
+
+**Follow-up review recommended: true.** Two medium patches; and the unverified risk is that nothing here has run against PostgreSQL: the advisory-lock query, the hand-written `.sqlx` files and the `build_auth` production wiring.
+
+**Verification.** `cargo fmt --all --check` clean; `SQLX_OFFLINE=true cargo clippy --workspace --all-targets -- -D warnings` clean; `SQLX_OFFLINE=true cargo test --workspace --no-fail-fast`: 309 passed, 90 failed, all 90 with `DATABASE_URL must be set` (no PostgreSQL server or Docker daemon reachable).
+
+**Residual risks / docs for Aglaia (Knowledge Keeper).** `backend/CLAUDE.md` still lists `/me` GET/PATCH as pending; add the auth section (`SIMIAN_FIREBASE_PROJECT_ID`, `SIMIAN_MARKER_KEY`, fail-closed behaviour) and the hand-written `.sqlx` pitfall. Pacala (DevOps) must set both variables per environment (the marker key as a secret). Veronel (Security & Compliance): JWK vs X.509 endpoint on the `firebase_jwks` row.
