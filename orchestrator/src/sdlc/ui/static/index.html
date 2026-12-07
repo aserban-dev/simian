@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>sdlc ui</title>
+  <link rel="stylesheet" href="/static/style.css">
+  <script src="/static/app.js" defer></script>
+</head>
+<body>
+  <header>
+    <h1 id="title">sdlc ui</h1>
+    <p id="notice" class="notice" hidden></p>
+    <div id="header"></div>
+    <div class="budget">
+      <span id="budget-text"></span>
+      <div class="bar"><div id="budget-bar"></div></div>
+    </div>
+  </header>
+  <nav class="filters">
+    <label>Epic <select id="filter-epic"><option value="">all</option></select></label>
+    <label>Status <select id="filter-status"><option value="">all</option></select></label>
+  </nav>
+  <main>
+    <section>
+      <h2>Now</h2>
+      <div id="now"></div>
+    </section>
+    <section>
+      <h2>Board</h2>
+      <table>
+        <thead><tr><th>Scope</th><th>Epic</th><th>Stage</th><th>Status</th><th>Round</th><th>PR</th><th>Issue</th><th>Reason</th></tr></thead>
+        <tbody id="board"></tbody>
+      </table>
+    </section>
+    <section>
+      <h2>Steps</h2>
+      <table>
+        <thead><tr><th>Seq</th><th>Scope</th><th>Stage</th><th>Step</th><th>Round</th><th>Agent</th><th>Status</th><th>Outcome</th><th>Cost</th></tr></thead>
+        <tbody id="steps"></tbody>
+      </table>
+    </section>
+    <section id="step-panel" hidden>
+      <h2 id="step-title">Step</h2>
+      <dl id="step-meta"></dl>
+      <pre id="step-questions" hidden></pre>
+      <pre id="step-log"></pre>
+    </section>
+    <section>
+      <h2>Costs by agent</h2>
+      <table>
+        <thead><tr><th>Agent</th><th>Attempts</th><th>Tokens</th><th>Cost USD</th><th>Incomplete</th></tr></thead>
+        <tbody id="cost-agent"></tbody>
+      </table>
+      <h2>Costs by story and scope</h2>
+      <table>
+        <thead><tr><th>Scope</th><th>Attempts</th><th>Tokens</th><th>Cost USD</th><th>Incomplete</th></tr></thead>
+        <tbody id="cost-scope"></tbody>
+      </table>
+    </section>
+  </main>
+</body>
+</html>

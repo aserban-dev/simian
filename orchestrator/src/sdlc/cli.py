@@ -1,6 +1,7 @@
 """`sdlc run [--from <stage>] [--dry-run]`, `sdlc story|fix <issue> [--dry-run]`,
 `sdlc status [<run-id>]`, `sdlc resume <run-id>`, `sdlc pause|stop [<run-id>]` (issue #72),
-`sdlc usage [<run-id> | --all] [--by agent|stage|model|round|run] [--rebuild]` (AD-24).
+`sdlc usage [<run-id> | --all] [--by agent|stage|model|round|run] [--rebuild]` (AD-24),
+`sdlc ui [<run-id>] [--port N]` (issue #115: a read-only local page on 127.0.0.1).
 
 Exit codes:
 - 0: passed, paused (owner pause or stop; the queue is not drained), or queued behind the lock
@@ -94,9 +95,15 @@ def _parser() -> argparse.ArgumentParser:
     us.add_argument("--all", action="store_true", help="every run in the runs dir")
     us.add_argument("--by", choices=BY, default="agent")
     us.add_argument("--rebuild", action="store_true", help="regenerate the ledger first")
+    ui = sub.add_parser("ui", help="serve a read-only local page to follow a run (issue #115)")
+    ui.add_argument("run_id", nargs="?", help="default: the run holding the lock, else the latest")
+    ui.add_argument("--port", type=int, default=UI_PORT, help=f"port on 127.0.0.1 ({UI_PORT})")
+    # the issue's synopsis puts it on `ui` too; SUPPRESS keeps the global value when absent
+    ui.add_argument("--runs-dir", type=Path, default=argparse.SUPPRESS, help="run dirs")
     return ap
 
 
+UI_PORT = 8765  # issue #115: `sdlc ui --port`
 LOCKING = frozenset({"run", "resume", "story", "fix"})
 LOCK_ENV = "SDLC_LOCK_FD"  # the lock's fd, handed to the queued command across `os.execv`
 
@@ -121,6 +128,8 @@ def _dispatch(args: argparse.Namespace, repo: Path) -> int:
             return _usage(args, repo)
         if args.cmd in ("pause", "stop"):
             return _control(args, repo)
+        if args.cmd == "ui":
+            return _ui(args, repo)
         return _resume(args, repo)
     except CoreError as exc:
         print(f"sdlc: cannot continue: {exc}", file=sys.stderr)
@@ -791,6 +800,33 @@ def _usage(args: argparse.Namespace, repo: Path) -> int:
         f"total: {t.attempts} attempts, {t.tokens} tokens, ${t.cost_usd:.2f} "
         f"(budget spent ${spent:.2f})"
     )
+    return 0
+
+
+def _ui(args: argparse.Namespace, repo: Path) -> int:
+    """Issue #115: serve the page until Ctrl-C. Read-only: never takes the lock."""
+    from sdlc.ui.server import RunSource, github_slug, make_server
+
+    runs_dir = _runs_dir(args, repo)
+    lock_dirs = [repo / "_bmad-output" / "sdlc"]
+    if args.runs_dir is not None:
+        lock_dirs.insert(0, Path(args.runs_dir).resolve().parent)
+    source = RunSource(
+        runs_dir,
+        args.run_id,
+        lambda path: _pipeline_for(path, repo),
+        tuple(dict.fromkeys(lock_dirs)),
+    )
+    server = make_server(source, args.port, github_slug(repo))
+    port = server.server_address[1]
+    which = args.run_id or "the running run, else the latest"
+    print(f"sdlc ui: serving run {which} at http://127.0.0.1:{port}/", flush=True)
+    try:
+        server.serve_forever()
+    except KeyboardInterrupt:
+        pass
+    finally:
+        server.server_close()
     return 0
 
 
