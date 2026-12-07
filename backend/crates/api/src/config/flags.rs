@@ -62,3 +62,10 @@ pub fn spawn_reloader(pool: PgPool, timeout: Duration, cache: FlagsCache) {
         }
     });
 }
+
+/// Outbound kill switches read from the live snapshot (AD-15).
+impl simian_integrations::http::Switches for FlagsCache {
+    fn enabled(&self, system: simian_domain::systems::System) -> bool {
+        self.snapshot().switch(&system.switch_key())
+    }
+}

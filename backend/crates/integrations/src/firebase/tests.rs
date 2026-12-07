@@ -81,12 +81,23 @@ async fn story_4_2_ac1_bad_signature_is_refused() {
 async fn story_4_2_ac1_wrong_alg_or_missing_kid_is_refused() {
     let src = Arc::new(MemoryKeySource::new(set(&[("k1", &keys().a)], 3600)));
     let v = verifier(&src);
-    let hs = keys().a.sign(&json!({"alg": "HS256", "kid": "k1"}), &claims());
+    let hs = keys()
+        .a
+        .sign(&json!({"alg": "HS256", "kid": "k1"}), &claims());
     assert_eq!(v.verify(&hs, NOW).await.unwrap_err(), TokenError::Malformed);
     let none = keys().a.sign(&json!({"alg": "RS256"}), &claims());
-    assert_eq!(v.verify(&none, NOW).await.unwrap_err(), TokenError::Malformed);
-    assert_eq!(v.verify("a.b", NOW).await.unwrap_err(), TokenError::Malformed);
-    assert_eq!(v.verify("a.b.c.d", NOW).await.unwrap_err(), TokenError::Malformed);
+    assert_eq!(
+        v.verify(&none, NOW).await.unwrap_err(),
+        TokenError::Malformed
+    );
+    assert_eq!(
+        v.verify("a.b", NOW).await.unwrap_err(),
+        TokenError::Malformed
+    );
+    assert_eq!(
+        v.verify("a.b.c.d", NOW).await.unwrap_err(),
+        TokenError::Malformed
+    );
 }
 
 #[tokio::test]
@@ -110,16 +121,28 @@ async fn story_4_2_ac3_unknown_kid_after_refetch_is_refused_and_throttled() {
     let v = verifier(&src);
     let token = keys().a.sign(&header("nope"), &claims());
     // First call: cold cache fetches once and does not fetch again.
-    assert_eq!(v.verify(&token, NOW).await.unwrap_err(), TokenError::UnknownKey);
+    assert_eq!(
+        v.verify(&token, NOW).await.unwrap_err(),
+        TokenError::UnknownKey
+    );
     assert_eq!(src.fetches(), 1);
     // Second: one unknown-kid refetch.
-    assert_eq!(v.verify(&token, NOW).await.unwrap_err(), TokenError::UnknownKey);
+    assert_eq!(
+        v.verify(&token, NOW).await.unwrap_err(),
+        TokenError::UnknownKey
+    );
     assert_eq!(src.fetches(), 2);
     // Within 60 s: no further upstream call.
-    assert_eq!(v.verify(&token, NOW + 30).await.unwrap_err(), TokenError::UnknownKey);
+    assert_eq!(
+        v.verify(&token, NOW + 30).await.unwrap_err(),
+        TokenError::UnknownKey
+    );
     assert_eq!(src.fetches(), 2);
     // After 60 s: one more.
-    assert_eq!(v.verify(&token, NOW + 61).await.unwrap_err(), TokenError::UnknownKey);
+    assert_eq!(
+        v.verify(&token, NOW + 61).await.unwrap_err(),
+        TokenError::UnknownKey
+    );
     assert_eq!(src.fetches(), 3);
 }
 

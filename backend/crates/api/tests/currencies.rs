@@ -19,6 +19,7 @@ fn state() -> AppState {
             .expect("valid url"),
         db_timeout: timeout,
         flags: Default::default(),
+        auth: Default::default(),
     }
 }
 

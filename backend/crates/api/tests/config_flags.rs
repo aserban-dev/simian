@@ -164,6 +164,7 @@ async fn story_2_2_ac1_a_reloaded_row_changes_get_config(pool: PgPool) {
         pool: pool.clone(),
         db_timeout: TIMEOUT,
         flags: cache.clone(),
+        auth: Default::default(),
     };
     reload_once(&pool, TIMEOUT, &cache).await.unwrap();
     let before = get_config(state.clone()).await;

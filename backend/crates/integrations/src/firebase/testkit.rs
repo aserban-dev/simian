@@ -43,7 +43,12 @@ impl TestKey {
         let input = format!("{}.{}", enc(header), enc(claims));
         let mut sig = vec![0u8; self.pair.public().modulus_len()];
         self.pair
-            .sign(&RSA_PKCS1_SHA256, &SystemRandom::new(), input.as_bytes(), &mut sig)
+            .sign(
+                &RSA_PKCS1_SHA256,
+                &SystemRandom::new(),
+                input.as_bytes(),
+                &mut sig,
+            )
             .expect("sign");
         format!("{input}.{}", URL_SAFE_NO_PAD.encode(sig))
     }

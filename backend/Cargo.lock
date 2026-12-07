@@ -1766,9 +1766,11 @@ name = "simian-api"
 version = "0.1.0"
 dependencies = [
  "axum",
+ "hmac 0.12.1",
  "http-body-util",
  "serde_json",
  "serde_yaml_ng",
+ "sha2 0.10.9",
  "simian-domain",
  "simian-integrations",
  "simian-store",
@@ -1806,7 +1808,6 @@ dependencies = [
  "serde_json",
  "sha2 0.10.9",
  "simian-domain",
- "simian-integrations",
  "thiserror",
  "tokio",
  "tracing",

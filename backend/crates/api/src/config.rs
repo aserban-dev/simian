@@ -19,6 +19,11 @@ pub struct Config {
     pub bind_addr: SocketAddr,
     /// `SIMIAN_DB_TIMEOUT_MS`, default 2000: timeout of each DB call (C-8).
     pub db_timeout: Duration,
+    /// `SIMIAN_FIREBASE_PROJECT_ID` (optional): the Firebase project whose ID tokens are accepted.
+    pub firebase_project_id: Option<String>,
+    /// `SIMIAN_MARKER_KEY` (optional secret, hex, at least 32 decoded bytes): keys deletion
+    /// markers. Never logged. Without both auth variables, `AuthUser` answers 401.
+    pub marker_key: Option<crate::auth::MarkerKey>,
 }
 
 /// A config problem; names the variable, never its value.
@@ -60,10 +65,20 @@ impl Config {
                 .ok_or(ConfigError::Invalid("SIMIAN_DB_TIMEOUT_MS"))?,
             None => DEFAULT_DB_TIMEOUT_MS,
         };
+        let firebase_project_id = lookup("SIMIAN_FIREBASE_PROJECT_ID").filter(|v| !v.is_empty());
+        let marker_key = match lookup("SIMIAN_MARKER_KEY").filter(|v| !v.is_empty()) {
+            Some(v) => Some(
+                crate::auth::MarkerKey::from_hex(&v)
+                    .ok_or(ConfigError::Invalid("SIMIAN_MARKER_KEY"))?,
+            ),
+            None => None,
+        };
         Ok(Config {
             database_url,
             bind_addr,
             db_timeout: Duration::from_millis(db_timeout_ms),
+            firebase_project_id,
+            marker_key,
         })
     }
 }
@@ -74,6 +89,8 @@ impl fmt::Debug for Config {
             .field("database_url", &"<redacted>")
             .field("bind_addr", &self.bind_addr)
             .field("db_timeout", &self.db_timeout)
+            .field("firebase_project_id", &self.firebase_project_id)
+            .field("marker_key", &self.marker_key)
             .finish()
     }
 }
@@ -105,6 +122,24 @@ mod tests {
         assert_eq!(c.bind_addr, DEFAULT_BIND_ADDR.parse().unwrap());
         assert_eq!(c.db_timeout, Duration::from_millis(DEFAULT_DB_TIMEOUT_MS));
         assert!(!format!("{c:?}").contains("postgres://"));
+    }
+
+    #[test]
+    fn story_4_2_auth_config_is_optional_validated_and_redacted() {
+        let base = ("SIMIAN_DATABASE_URL", "postgres://u@h/db");
+        let c = Config::from_lookup(lookup(&[base])).unwrap();
+        assert!(c.firebase_project_id.is_none() && c.marker_key.is_none());
+        let key = "ab".repeat(32);
+        let c = Config::from_lookup(lookup(&[
+            base,
+            ("SIMIAN_FIREBASE_PROJECT_ID", "demo"),
+            ("SIMIAN_MARKER_KEY", &key),
+        ]))
+        .unwrap();
+        assert_eq!(c.firebase_project_id.as_deref(), Some("demo"));
+        assert!(!format!("{c:?}").contains(&key));
+        let r = Config::from_lookup(lookup(&[base, ("SIMIAN_MARKER_KEY", "abcd")]));
+        assert_eq!(r.unwrap_err(), ConfigError::Invalid("SIMIAN_MARKER_KEY"));
     }
 
     #[test]

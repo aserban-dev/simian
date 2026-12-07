@@ -53,6 +53,7 @@ fn state() -> AppState {
             .expect("valid url"),
         db_timeout: timeout,
         flags: Default::default(),
+        auth: Default::default(),
     }
 }
 
@@ -141,7 +142,10 @@ async fn ac4_every_route_is_matched_and_other_methods_are_405() {
 async fn ac4_pending_and_unknown_paths_are_404_from_the_router() {
     let mut paths: Vec<String> = operations(&contract())
         .into_iter()
-        .filter(|(_, _, pending)| *pending)
+        .filter(|(_, p, pending)| {
+            // A pending method on a path another method serves is 405, checked above.
+            *pending && !ROUTES.iter().any(|r| r.path == p.as_str())
+        })
         .map(|(_, p, _)| p.replace("{id}", "00000000-0000-0000-0000-000000000000"))
         .collect();
     paths.push("/not-in-the-contract".to_owned());

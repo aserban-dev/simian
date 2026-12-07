@@ -19,7 +19,7 @@ use tokio::sync::Mutex;
 
 use crate::http::{OutboundClient, OutboundRequest, Transport};
 
-#[cfg(feature = "testkit")]
+#[cfg(any(test, feature = "testkit"))]
 pub mod testkit;
 #[cfg(test)]
 mod tests;
@@ -98,7 +98,11 @@ pub fn parse_max_age(value: &str) -> Option<Duration> {
     value.split(',').find_map(|d| {
         let (k, v) = d.trim().split_once('=')?;
         if k.trim().eq_ignore_ascii_case("max-age") {
-            v.trim().trim_matches('"').parse::<u64>().ok().map(Duration::from_secs)
+            v.trim()
+                .trim_matches('"')
+                .parse::<u64>()
+                .ok()
+                .map(Duration::from_secs)
         } else {
             None
         }
@@ -173,7 +177,8 @@ impl FirebaseVerifier {
                 .decode(part)
                 .map_err(|_| TokenError::Malformed)
         };
-        let header: Value = serde_json::from_slice(&decode(h)?).map_err(|_| TokenError::Malformed)?;
+        let header: Value =
+            serde_json::from_slice(&decode(h)?).map_err(|_| TokenError::Malformed)?;
         if header.get("alg").and_then(Value::as_str) != Some("RS256") {
             return Err(TokenError::Malformed);
         }
@@ -181,7 +186,8 @@ impl FirebaseVerifier {
             .get("kid")
             .and_then(Value::as_str)
             .ok_or(TokenError::Malformed)?;
-        let payload: Value = serde_json::from_slice(&decode(p)?).map_err(|_| TokenError::Malformed)?;
+        let payload: Value =
+            serde_json::from_slice(&decode(p)?).map_err(|_| TokenError::Malformed)?;
         let signature = decode(s)?;
 
         let key = self.key(kid, now).await?;
@@ -190,14 +196,22 @@ impl FirebaseVerifier {
             n: &key.n,
             e: &key.e,
         }
-        .verify(&ring::signature::RSA_PKCS1_2048_8192_SHA256, signed, &signature)
+        .verify(
+            &ring::signature::RSA_PKCS1_2048_8192_SHA256,
+            signed,
+            &signature,
+        )
         .map_err(|_| TokenError::BadSignature)?;
 
         let text = |name: &str| payload.get(name).and_then(Value::as_str);
         let int = |name: &str| payload.get(name).and_then(Value::as_i64);
-        let (Some(iss), Some(aud), Some(sub), Some(exp), Some(iat)) =
-            (text("iss"), text("aud"), text("sub"), int("exp"), int("iat"))
-        else {
+        let (Some(iss), Some(aud), Some(sub), Some(exp), Some(iat)) = (
+            text("iss"),
+            text("aud"),
+            text("sub"),
+            int("exp"),
+            int("iat"),
+        ) else {
             return Err(TokenError::Malformed);
         };
         let claims = Claims {
