@@ -1,5 +1,6 @@
 //! HTTP API: router, probes, request logging and startup.
 
+pub mod addresses;
 pub mod auth;
 pub mod catalogue;
 pub mod config;
@@ -17,7 +18,7 @@ use axum::extract::{MatchedPath, Request, State};
 use axum::http::{StatusCode, header};
 use axum::middleware::{self, Next};
 use axum::response::{IntoResponse, Response};
-use axum::routing::{MethodRouter, get, patch};
+use axum::routing::{MethodRouter, delete, get, patch, post};
 use simian_store::PgPool;
 use tracing::{error, info, warn};
 use uuid::Uuid;
@@ -36,6 +37,9 @@ pub struct AppState {
     pub flags: config::flags::FlagsCache,
     /// Token verification and the user store behind `AuthUser` (AD-5, story 4-2).
     pub auth: auth::Auth,
+    /// Geocodes an address once per save (story 5-3); `None` when
+    /// `SIMIAN_GEOCODING_API_KEY` is unset, so saves answer 503.
+    pub geocoder: Option<Arc<dyn simian_domain::address::Geocoder>>,
 }
 
 /// One served route: method, path template and the handler `app()` registers for it.
@@ -97,6 +101,26 @@ pub const ROUTES: &[Route] = &[
         method: "PATCH",
         path: "/me",
         handler: || patch(auth::me::patch_me),
+    },
+    Route {
+        method: "GET",
+        path: "/me/addresses",
+        handler: || get(addresses::list_addresses),
+    },
+    Route {
+        method: "POST",
+        path: "/me/addresses",
+        handler: || post(addresses::create_address),
+    },
+    Route {
+        method: "PATCH",
+        path: "/me/addresses/{id}",
+        handler: || patch(addresses::update_address),
+    },
+    Route {
+        method: "DELETE",
+        path: "/me/addresses/{id}",
+        handler: || delete(addresses::delete_address),
     },
 ];
 
@@ -164,22 +188,63 @@ pub async fn prepare_with(
     config::flags::reload_once(&pool, config.db_timeout, &flags)
         .await
         .map_err(|e| fail(StartupError::Flags(e)))?;
-    let auth = build_auth(config, &pool, &flags, key_source);
+    let outbound = outbound_client(config, &pool, &flags);
+    let auth = build_auth(config, &pool, outbound.clone(), key_source);
+    let geocoder = build_geocoder(config, outbound);
     Ok(AppState {
         pool,
         db_timeout: config.db_timeout,
         flags,
         auth,
+        geocoder,
     })
+}
+
+type Outbound = Result<
+    Arc<simian_integrations::http::OutboundClient>,
+    simian_integrations::http::OutboundError,
+>;
+
+/// The one production `OutboundClient` of the API, over `PgSystemState` and the live
+/// `FlagsCache` switches (story 2-4).
+fn outbound_client(config: &Config, pool: &PgPool, flags: &config::flags::FlagsCache) -> Outbound {
+    use simian_domain::systems::SystemState;
+    let state: Arc<dyn SystemState> = Arc::new(simian_store::systems::PgSystemState::new(
+        pool.clone(),
+        config.db_timeout,
+    ));
+    simian_integrations::http::OutboundClient::new(Arc::new(flags.clone()), state).map(Arc::new)
+}
+
+/// The Google geocoder when `SIMIAN_GEOCODING_API_KEY` is set (story 5-3), else `None`.
+fn build_geocoder(
+    config: &Config,
+    outbound: Outbound,
+) -> Option<Arc<dyn simian_domain::address::Geocoder>> {
+    let Some(key) = &config.geocoding_api_key else {
+        warn!(
+            event = "geocoding_not_configured",
+            error_code = "geocoding_not_configured"
+        );
+        return None;
+    };
+    match outbound {
+        Ok(client) => Some(Arc::new(
+            simian_integrations::geocoding::GoogleGeocoder::new(client, key.clone()),
+        )),
+        Err(e) => {
+            warn!(event = "geocoding_not_configured", error_code = e.code());
+            None
+        }
+    }
 }
 
 fn build_auth(
     config: &Config,
     pool: &PgPool,
-    flags: &config::flags::FlagsCache,
+    outbound: Outbound,
     key_source: Option<Arc<dyn simian_integrations::firebase::KeySource>>,
 ) -> auth::Auth {
-    use simian_domain::systems::SystemState;
     let mut built = auth::Auth {
         accounts: Some(Arc::new(simian_store::users::PgAccountStore::new(
             pool.clone(),
@@ -196,21 +261,13 @@ fn build_auth(
     };
     let source = match key_source {
         Some(s) => s,
-        None => {
-            let state: Arc<dyn SystemState> = Arc::new(simian_store::systems::PgSystemState::new(
-                pool.clone(),
-                config.db_timeout,
-            ));
-            match simian_integrations::http::OutboundClient::new(Arc::new(flags.clone()), state) {
-                Ok(client) => Arc::new(simian_integrations::firebase::GoogleKeySource::new(
-                    Arc::new(client),
-                )),
-                Err(e) => {
-                    warn!(event = "auth_not_configured", error_code = e.code());
-                    return built;
-                }
+        None => match outbound {
+            Ok(client) => Arc::new(simian_integrations::firebase::GoogleKeySource::new(client)),
+            Err(e) => {
+                warn!(event = "auth_not_configured", error_code = e.code());
+                return built;
             }
-        }
+        },
     };
     built.verifier = Some(Arc::new(
         simian_integrations::firebase::FirebaseVerifier::new(project.clone(), source),
@@ -255,12 +312,17 @@ pub(crate) fn problem(status: StatusCode, code: &str, title: &str) -> Response {
 
 /// A 400 `validation_failed` problem naming the rejected parameter and why (ADR 0037).
 pub(crate) fn validation_failed(field: &str, reason: &str) -> Response {
+    validation_failed_fields(serde_json::json!({ field: reason }))
+}
+
+/// A 400 `validation_failed` problem with a `fields` object of field → reason.
+pub(crate) fn validation_failed_fields(fields: serde_json::Value) -> Response {
     let body = serde_json::json!({
         "type": "about:blank",
         "title": "Bad Request",
         "status": 400,
         "code": "validation_failed",
-        "fields": { field: reason },
+        "fields": fields,
     });
     (
         StatusCode::BAD_REQUEST,

@@ -571,7 +571,6 @@ paths:
       security:
         - bearerAuth: []
           appCheck: []
-      x-simian-pending: 5-3-addresses-api
       responses:
         '200':
           description: The caller's addresses.
@@ -597,7 +596,6 @@ paths:
       security:
         - bearerAuth: []
           appCheck: []
-      x-simian-pending: 5-3-addresses-api
       requestBody:
         required: true
         content:
@@ -635,7 +633,6 @@ paths:
       security:
         - bearerAuth: []
           appCheck: []
-      x-simian-pending: 5-3-addresses-api
       parameters:
         - $ref: '#/components/parameters/ResourceId'
       requestBody:
@@ -672,7 +669,6 @@ paths:
       security:
         - bearerAuth: []
           appCheck: []
-      x-simian-pending: 5-3-addresses-api
       parameters:
         - $ref: '#/components/parameters/ResourceId'
       responses:

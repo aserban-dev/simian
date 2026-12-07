@@ -24,6 +24,9 @@ pub struct Config {
     /// `SIMIAN_MARKER_KEY` (optional secret, hex, at least 32 decoded bytes): keys deletion
     /// markers. Never logged. Without both auth variables, `AuthUser` answers 401.
     pub marker_key: Option<crate::auth::MarkerKey>,
+    /// `SIMIAN_GEOCODING_API_KEY` (optional secret, trimmed, blank = unset): the Google
+    /// Geocoding server key (story 5-3). Never logged. Without it, address saves are 503.
+    pub geocoding_api_key: Option<simian_integrations::geocoding::ApiKey>,
 }
 
 /// A config problem; names the variable, never its value.
@@ -75,12 +78,15 @@ impl Config {
             ),
             None => None,
         };
+        let geocoding_api_key = lookup("SIMIAN_GEOCODING_API_KEY")
+            .and_then(|v| simian_integrations::geocoding::ApiKey::new(&v));
         Ok(Config {
             database_url,
             bind_addr,
             db_timeout: Duration::from_millis(db_timeout_ms),
             firebase_project_id,
             marker_key,
+            geocoding_api_key,
         })
     }
 }
@@ -93,6 +99,7 @@ impl fmt::Debug for Config {
             .field("db_timeout", &self.db_timeout)
             .field("firebase_project_id", &self.firebase_project_id)
             .field("marker_key", &self.marker_key)
+            .field("geocoding_api_key", &self.geocoding_api_key)
             .finish()
     }
 }
@@ -142,6 +149,26 @@ mod tests {
         assert!(!format!("{c:?}").contains(&key));
         let r = Config::from_lookup(lookup(&[base, ("SIMIAN_MARKER_KEY", "abcd")]));
         assert_eq!(r.unwrap_err(), ConfigError::Invalid("SIMIAN_MARKER_KEY"));
+    }
+
+    #[test]
+    fn story_5_3_geocoding_key_is_optional_trimmed_and_redacted() {
+        let base = ("SIMIAN_DATABASE_URL", "postgres://u@h/db");
+        assert!(
+            Config::from_lookup(lookup(&[base]))
+                .unwrap()
+                .geocoding_api_key
+                .is_none()
+        );
+        let blank = Config::from_lookup(lookup(&[base, ("SIMIAN_GEOCODING_API_KEY", "  ")]));
+        assert!(blank.unwrap().geocoding_api_key.is_none());
+        let c = Config::from_lookup(lookup(&[base, ("SIMIAN_GEOCODING_API_KEY", " geo-key-1 ")]))
+            .unwrap();
+        assert_eq!(
+            c.geocoding_api_key,
+            simian_integrations::geocoding::ApiKey::new("geo-key-1")
+        );
+        assert!(!format!("{c:?}").contains("geo-key-1"));
     }
 
     #[test]
