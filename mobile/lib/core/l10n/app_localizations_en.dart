@@ -418,4 +418,57 @@ class AppLocalizationsEn extends AppLocalizations {
   String searchResultsTitle(String query) {
     return 'Results for “$query”';
   }
+
+  @override
+  String get accountReasonBasket => 'Create a free account to fill your basket';
+
+  @override
+  String get accountReasonWishlist =>
+      'Create a free account to save favourites';
+
+  @override
+  String get accountReasonReview => 'Create a free account to write a review';
+
+  @override
+  String get accountReasonAddress => 'Create a free account to save an address';
+
+  @override
+  String get accountReasonCheckout =>
+      'Create a free account to place a pretend order';
+
+  @override
+  String get accountReasonNotifications =>
+      'Create a free account to get delivery updates';
+
+  @override
+  String get accountReasonOrders => 'Create a free account to see your orders';
+
+  @override
+  String get accountSheetFooter =>
+      'New here or coming back? It\'s the same step.';
+
+  @override
+  String get accountSheetUnavailable => 'Sign-in isn\'t available right now.';
+
+  @override
+  String get accountSheetClose => 'Close';
+
+  @override
+  String get signInProviderApple => 'Apple';
+
+  @override
+  String get signInProviderGoogle => 'Google';
+
+  @override
+  String get signInProviderFacebook => 'Facebook';
+
+  @override
+  String signInContinueWith(String provider) {
+    return 'Continue with $provider';
+  }
+
+  @override
+  String signInFailed(String provider) {
+    return 'Couldn\'t sign in with $provider. Try again or pick another option.';
+  }
 }

@@ -769,6 +769,96 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Results for “{query}”'**
   String searchResultsTitle(String query);
+
+  /// Account sheet reason line: add to basket (FR-2).
+  ///
+  /// In en, this message translates to:
+  /// **'Create a free account to fill your basket'**
+  String get accountReasonBasket;
+
+  /// Account sheet reason line: save to wishlist (FR-2).
+  ///
+  /// In en, this message translates to:
+  /// **'Create a free account to save favourites'**
+  String get accountReasonWishlist;
+
+  /// Account sheet reason line: write or report a review (FR-2).
+  ///
+  /// In en, this message translates to:
+  /// **'Create a free account to write a review'**
+  String get accountReasonReview;
+
+  /// Account sheet reason line: save an address (FR-2).
+  ///
+  /// In en, this message translates to:
+  /// **'Create a free account to save an address'**
+  String get accountReasonAddress;
+
+  /// Account sheet reason line: checkout (FR-2).
+  ///
+  /// In en, this message translates to:
+  /// **'Create a free account to place a pretend order'**
+  String get accountReasonCheckout;
+
+  /// Account sheet reason line: delivery notifications (FR-2).
+  ///
+  /// In en, this message translates to:
+  /// **'Create a free account to get delivery updates'**
+  String get accountReasonNotifications;
+
+  /// Account sheet reason line: the guest Orders tab.
+  ///
+  /// In en, this message translates to:
+  /// **'Create a free account to see your orders'**
+  String get accountReasonOrders;
+
+  /// Account sheet footer: sign-in and sign-up are one step.
+  ///
+  /// In en, this message translates to:
+  /// **'New here or coming back? It\'s the same step.'**
+  String get accountSheetFooter;
+
+  /// Account sheet line when no sign-in method is available.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign-in isn\'t available right now.'**
+  String get accountSheetUnavailable;
+
+  /// Label of the account sheet's close button.
+  ///
+  /// In en, this message translates to:
+  /// **'Close'**
+  String get accountSheetClose;
+
+  /// Brand name of Sign in with Apple.
+  ///
+  /// In en, this message translates to:
+  /// **'Apple'**
+  String get signInProviderApple;
+
+  /// Brand name of Google Sign-In.
+  ///
+  /// In en, this message translates to:
+  /// **'Google'**
+  String get signInProviderGoogle;
+
+  /// Brand name of Facebook Login.
+  ///
+  /// In en, this message translates to:
+  /// **'Facebook'**
+  String get signInProviderFacebook;
+
+  /// Account sheet provider button.
+  ///
+  /// In en, this message translates to:
+  /// **'Continue with {provider}'**
+  String signInContinueWith(String provider);
+
+  /// Inline account sheet message after a provider failure (FR-4.AC-3).
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t sign in with {provider}. Try again or pick another option.'**
+  String signInFailed(String provider);
 }
 
 class _AppLocalizationsDelegate

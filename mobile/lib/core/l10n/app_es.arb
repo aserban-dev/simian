@@ -111,5 +111,20 @@
   "filterChipPriceRange": "{min} – {max}",
   "filterChipPriceFrom": "Desde {min}",
   "filterChipPriceUpTo": "Hasta {max}",
-  "searchResultsTitle": "Resultados de «{query}»"
+  "searchResultsTitle": "Resultados de «{query}»",
+  "accountReasonBasket": "Crea una cuenta gratis para llenar tu cesta",
+  "accountReasonWishlist": "Crea una cuenta gratis para guardar favoritos",
+  "accountReasonReview": "Crea una cuenta gratis para escribir una reseña",
+  "accountReasonAddress": "Crea una cuenta gratis para guardar una dirección",
+  "accountReasonCheckout": "Crea una cuenta gratis para hacer un pedido de mentira",
+  "accountReasonNotifications": "Crea una cuenta gratis para recibir avisos de entrega",
+  "accountReasonOrders": "Crea una cuenta gratis para ver tus pedidos",
+  "accountSheetFooter": "¿Eres nuevo o vuelves? Es el mismo paso.",
+  "accountSheetUnavailable": "Ahora mismo no se puede iniciar sesión.",
+  "accountSheetClose": "Cerrar",
+  "signInProviderApple": "Apple",
+  "signInProviderGoogle": "Google",
+  "signInProviderFacebook": "Facebook",
+  "signInContinueWith": "Continuar con {provider}",
+  "signInFailed": "No se pudo iniciar sesión con {provider}. Inténtalo de nuevo o elige otra opción."
 }
