@@ -35,7 +35,7 @@ development_status:
   4-1-contract-identity: done
   4-2-auth-extractor: done
   4-3-appcheck-layer: in-progress
-  4-4-user-rate-limits: in-progress
+  4-4-user-rate-limits: done
   4-5-account-sheet: in-progress
   4-6-facebook-sign-in: backlog
   4-7-apple-sign-in: backlog
@@ -45,7 +45,7 @@ development_status:
   epic-5: in-progress
   5-1-contract-orders: done
   5-2-cart: backlog
-  5-3-addresses-api: backlog
+  5-3-addresses-api: in-progress
   5-4-mobile-addresses: backlog
   5-5-orders-api: backlog
   5-6-mobile-checkout: backlog
