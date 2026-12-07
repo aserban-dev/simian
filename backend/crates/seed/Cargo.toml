@@ -5,6 +5,11 @@ edition.workspace = true
 rust-version.workspace = true
 publish.workspace = true
 
+[features]
+# Opt-in dev-only sources (story 11-5). Never in `default`; public builds never enable it
+# (`crates/integrations/tests/dev_sources_gate.rs`).
+dev-sources = ["simian-integrations/dev-sources"]
+
 [dependencies]
 simian-domain.workspace = true
 simian-store.workspace = true

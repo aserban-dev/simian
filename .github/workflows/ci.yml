@@ -216,6 +216,21 @@ jobs:
         working-directory: backend
         run: cargo clippy --workspace --all-targets -- -D warnings
 
+      # Story 11-5 (FR-62.AC-2, FR-65.AC-2): fails naming the offender when simian-api or
+      # simian-seed (default features), a manifest's default list, a deploy Dockerfile or a
+      # deploy workflow enables the dev-only sources.
+      - name: Public builds do not enable dev-sources
+        working-directory: backend
+        run: cargo test -p simian-integrations --test dev_sources_gate
+
+      - name: Clippy (dev-sources)
+        working-directory: backend
+        run: cargo clippy -p simian-integrations -p simian-seed --all-targets --features simian-integrations/dev-sources,simian-seed/dev-sources -- -D warnings
+
+      - name: Dev-source adapter tests
+        working-directory: backend
+        run: cargo test -p simian-integrations --features dev-sources && cargo test -p simian-seed --lib --features dev-sources
+
       - name: Tests
         working-directory: backend
         env:

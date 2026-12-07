@@ -1,0 +1,26 @@
+{
+  "products": [
+    {
+      "id": 1,
+      "title": "Plain Ceramic Mug",
+      "description": "A plain white mug for hot drinks.",
+      "category": "kitchen-accessories",
+      "price": 9.99,
+      "images": [
+        "https://cdn.dummyjson.com/product-images/kitchen-accessories/plain-ceramic-mug/1.webp",
+        "https://cdn.dummyjson.com/product-images/kitchen-accessories/plain-ceramic-mug/2.webp"
+      ]
+    },
+    {
+      "id": 2,
+      "title": "Cotton Tea Towel",
+      "description": "  ",
+      "category": "kitchen-accessories",
+      "price": 14.5,
+      "images": []
+    }
+  ],
+  "total": 194,
+  "skip": 0,
+  "limit": 2
+}
