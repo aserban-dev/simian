@@ -1,1 +1,3 @@
 /target
+# Seed image cache (story 11-3): third-party originals, never committed.
+.image-cache/

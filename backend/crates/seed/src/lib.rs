@@ -9,6 +9,7 @@ pub mod config;
 pub mod fixture;
 pub mod flags;
 pub mod generate;
+pub mod images;
 pub mod systems;
 
 /// Timeout of applying pending migrations, matching the API's startup bound.
@@ -30,6 +31,8 @@ pub enum SeedError {
     #[error(transparent)]
     Generate(#[from] generate::GenerateError),
     #[error(transparent)]
+    Images(images::ImagesError),
+    #[error(transparent)]
     Store(#[from] StoreError),
     /// `systems unblock` named a system that does not exist.
     #[error("unknown external system")]
@@ -43,11 +46,24 @@ pub enum SeedError {
     },
 }
 
+impl From<images::ImagesError> for SeedError {
+    fn from(e: images::ImagesError) -> SeedError {
+        match e {
+            images::ImagesError::Outbound { system, error } => {
+                SeedError::Outbound { system, error }
+            }
+            images::ImagesError::Store(e) => SeedError::Store(e),
+            other => SeedError::Images(other),
+        }
+    }
+}
+
 impl SeedError {
     pub fn code(&self) -> &'static str {
         match self {
             SeedError::Fixture(e) => e.code(),
             SeedError::Generate(e) => e.code(),
+            SeedError::Images(e) => e.code(),
             SeedError::Store(e) => e.code(),
             SeedError::SystemUnknown => "system_unknown",
             SeedError::Outbound { error, .. } => error.code(),

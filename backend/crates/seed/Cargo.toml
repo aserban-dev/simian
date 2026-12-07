@@ -15,6 +15,10 @@ sha1.workspace = true
 thiserror.workspace = true
 tokio.workspace = true
 uuid.workspace = true
+image.workspace = true
+url.workspace = true
+serde_yaml_ng.workspace = true
 
 [dev-dependencies]
 sqlx.workspace = true
+tokio = { workspace = true, features = ["test-util"] }

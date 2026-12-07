@@ -1,0 +1,22 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "INSERT INTO product_images (product_id, sort_order, thumbnail_path, detail_path, source, license, creator_name, source_url, alt_text) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9) ON CONFLICT (product_id, sort_order) DO UPDATE SET thumbnail_path = EXCLUDED.thumbnail_path, detail_path = EXCLUDED.detail_path, source = EXCLUDED.source, license = EXCLUDED.license, creator_name = EXCLUDED.creator_name, source_url = EXCLUDED.source_url, alt_text = EXCLUDED.alt_text",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Int4",
+        "Text",
+        "Text",
+        "Text",
+        "Text",
+        "Text",
+        "Text",
+        "Text"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "859f951cc298342b40ec27c8b1c242743121a1066fa1951ac9562df895a18268"
+}

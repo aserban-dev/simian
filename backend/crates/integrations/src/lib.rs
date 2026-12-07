@@ -2,3 +2,5 @@
 //! Every outbound call goes through [`http::OutboundClient`] (AD-16, ADR 0043).
 
 pub mod http;
+pub mod image_sources;
+pub mod r2;
