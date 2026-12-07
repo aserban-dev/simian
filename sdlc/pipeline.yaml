@@ -266,7 +266,7 @@ stages:
     entry: [full, story, fix]
     per_story: true
     needs: [planning-pr]
-    budget_usd: 5
+    budget_usd: 10 # 2026-12-07: story 4-2's dev step stopped twice at the $5 cap with work left (issue #111)
     timeout_min: 60 # epic 1 A1, epic 3 A1: 5 first dev attempts in epic 3 were cut short ($25 charged, no output)
     steps:
       - id: dev
