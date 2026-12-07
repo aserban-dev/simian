@@ -33,10 +33,10 @@ development_status:
   epic-3-retrospective: done
   epic-4: in-progress
   4-1-contract-identity: done
-  4-2-auth-extractor: in-progress
-  4-3-appcheck-layer: backlog
-  4-4-user-rate-limits: backlog
-  4-5-account-sheet: backlog
+  4-2-auth-extractor: done
+  4-3-appcheck-layer: in-progress
+  4-4-user-rate-limits: in-progress
+  4-5-account-sheet: in-progress
   4-6-facebook-sign-in: backlog
   4-7-apple-sign-in: backlog
   4-8-sign-out-prefs: backlog
@@ -92,9 +92,9 @@ development_status:
   12-1-terraform-azure: done
   12-2-terraform-edge: backlog
   12-3-ci-product-jobs: done
-  12-4-deploy-workflows: in-progress
+  12-4-deploy-workflows: backlog
   12-5-alert-rules: backlog
-  12-6-ansible-backup-restore: in-progress
+  12-6-ansible-backup-restore: backlog
   12-7-ansible-db-roles-rotation: backlog
   12-8-ansible-tls-keyvault: backlog
   epic-12-retrospective: optional
