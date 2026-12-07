@@ -19,6 +19,8 @@ use tokio::sync::Mutex;
 
 use crate::http::{OutboundClient, OutboundRequest, Transport};
 
+#[cfg(test)]
+mod qa_tests;
 #[cfg(any(test, feature = "testkit"))]
 pub mod testkit;
 #[cfg(test)]

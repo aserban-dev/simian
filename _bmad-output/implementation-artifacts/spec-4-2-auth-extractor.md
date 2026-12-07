@@ -14,12 +14,12 @@ context:
 warnings: ['oversized']
 deferred:
   - summary: >-
-      DB-backed tests (auth_me.rs) and the five hand-written .sqlx files have never run against PostgreSQL.
+      The five hand-written .sqlx files have not been checked with `cargo sqlx prepare --workspace --check` (sqlx-cli is not installed locally).
     evidence: |-
-      No PostgreSQL or Docker daemon was reachable in round 4. Run `cargo sqlx prepare --workspace --check` and `cargo test` with DATABASE_URL (CI job backend does).
+      QA round 4 ran `auth_me.rs`, `qa_auth_db.rs` and the whole workspace against a local postgres:16 (all green), and the `store::users` queries compiled online (SQLX_OFFLINE=false) against a migrated database. Only the offline-cache files themselves are unchecked; CI job backend builds offline from them.
     location: >-
-      backend/crates/api/tests/auth_me.rs, backend/.sqlx/
-    severity: high (unverified)
+      backend/.sqlx/
+    severity: low
   - summary: >-
       The key-cache mutex is held across the JWKS fetch, so authenticated requests queue behind one fetch (up to the outbound wait).
     evidence: |-
@@ -28,12 +28,12 @@ deferred:
       backend/crates/integrations/src/firebase/mod.rs (FirebaseVerifier::key)
     severity: medium
   - summary: >-
-      Missing tests: GoogleKeySource::fetch with a fake transport, build_auth/prepare_with wiring, and the 503 store-unavailable path of GET/PATCH /me.
+      Resolved by QA round 4: GoogleKeySource through OutboundClient with a fake transport (`firebase/qa_tests.rs`), prepare_with wiring (`qa_auth_db.rs`), and the 503 store-unavailable path (`qa_auth.rs`). Still untested: build_auth with no key source (the real Google source, which needs PgSystemState and the reqwest transport).
     evidence: |-
-      Verification-gap layer: no test runs GoogleKeySource, build_auth, or an AccountStore returning Unavailable. Left for the QA step.
+      See the test files named above.
     location: >-
-      backend/crates/integrations/src/firebase/mod.rs, backend/crates/api/src/lib.rs, backend/crates/api/src/auth/
-    severity: medium
+      backend/crates/api/src/lib.rs (build_auth)
+    severity: low
   - summary: >-
       Keys come from the JWK endpoint, while the Approved firebase_jwks register row names the X.509 endpoint (same host and data).
     evidence: |-
@@ -56,9 +56,9 @@ deferred:
       backend/crates/api/src/auth/me.rs (parse_patch)
     severity: low
   - summary: >-
-      No test proves FR-8.AC-4 catalogue routes (/categories, /products, /products/{id}, /credits) answer without a token; nothing enforces user_id predicates for future queries.
+      Nothing enforces user_id predicates for future user-scoped queries (NFR-S4); today only store::users exists and it keys every query by id or firebase_uid.
     evidence: |-
-      Public-route test covers /healthz, /currencies, /config only. Catalogue routes take no extractor, so they are token-free by construction today.
+      QA round 4 (`qa_auth.rs`) now reads ROUTES against the contract: every secured route is 401 without a valid token and every public route (catalogue, credits, currencies, config) never answers 401, with or without a token. A lint for user_id predicates is left for the story that adds the next user-scoped table.
     location: >-
       backend/crates/api/tests/auth_extractor.rs
     severity: low
