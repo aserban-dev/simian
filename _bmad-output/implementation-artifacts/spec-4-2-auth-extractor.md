@@ -296,3 +296,5 @@ Status: done (round 5; round-4 result kept below)
 
 **For Aglaia (Knowledge Keeper).** `backend/CLAUDE.md` should name `0009_users.sql` and the `jobs_user_id_idx` index.
 
+
+**Round 6 (rebase fix).** Rebased onto `origin/main` (7b1b67c). `backend/Cargo.toml` conflict resolved keeping both sides: main's `image`, `hmac 0.12.1`, `sha2 0.10.9` and image profiles, plus this story's `ring`, `base64` and the `num-bigint-dig` profile. The story's `hmac 0.13`/`sha2 0.11` pins were dropped in favour of main's versions (one version in the tree); `api/src/auth/mod.rs` now imports `hmac::{Hmac, Mac}`. `Cargo.lock` regenerated from main's lock (only the story's new packages added, no existing version changed). On the rebased tree (`0008_image_alt_text.sql` then `0009_users.sql`): `cargo fmt --check`, `clippy -D warnings`, and `cargo test --workspace --no-fail-fast` against a local `postgres:16` all pass, as do the orchestrator and web gate tests.
