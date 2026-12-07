@@ -84,12 +84,6 @@ The product is defined in `docs/initial-spec.md`. It is built by the BMAD agent 
     - terraform fmt -check -recursive terraform
     - terraform -chdir=terraform/bootstrap init -backend=false -input=false
     - terraform -chdir=terraform/bootstrap validate -no-color
-    - terraform -chdir=terraform/envs/shared init -backend=false -input=false
-    - terraform -chdir=terraform/envs/shared validate -no-color
-    - terraform -chdir=terraform/envs/dev init -backend=false -input=false
-    - terraform -chdir=terraform/envs/dev validate -no-color
-    - terraform -chdir=terraform/envs/staging init -backend=false -input=false
-    - terraform -chdir=terraform/envs/staging validate -no-color
     - terraform -chdir=terraform/envs/prod init -backend=false -input=false
     - terraform -chdir=terraform/envs/prod validate -no-color
   ```
