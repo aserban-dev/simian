@@ -40,25 +40,68 @@ def name_in(body, name):
     return re.search(r'"' + re.escape(name) + r'"', body) is not None
 
 
+def shared_violations(text):
+    """(kind, header, shared name) for each non-data block that names a shared resource."""
+    return [
+        (kind, header, name)
+        for kind, header, body in blocks(text)
+        if kind != "data"
+        for name in SHARED
+        if name_in(body, name)
+    ]
+
+
+def resource_types(text):
+    return {h.split('"')[1] for k, h, _ in blocks(text) if k == "resource"}
+
+
+TAGGABLE = {
+    "azurerm_user_assigned_identity",
+    "azurerm_container_app",
+    "azurerm_log_analytics_workspace",
+    "azurerm_monitor_action_group",
+    "azurerm_monitor_scheduled_query_rules_alert_v2",
+    "azurerm_monitor_metric_alert",
+}
+OBSERVABILITY_TYPES = {
+    "azurerm_log_analytics_workspace",
+    "azurerm_monitor_action_group",
+    "azurerm_monitor_scheduled_query_rules_alert_v2",
+    "azurerm_monitor_metric_alert",
+}
+
+
 class Layout(unittest.TestCase):
-    def test_roots_are_bootstrap_and_prod(self):
+    def test_ac1_roots_are_bootstrap_and_prod(self):
         roots = {p.parent.relative_to(ROOT).as_posix() for p in ROOT.glob("*/main.tf")}
         roots |= {p.parent.relative_to(ROOT).as_posix() for p in ROOT.glob("envs/*/main.tf")}
         self.assertEqual(roots, {"bootstrap", "envs/prod"})
         self.assertEqual({p.name for p in (ROOT / "envs").iterdir() if p.is_dir() and not p.name.startswith(".")}, {"prod"})
 
-    def test_shared_names_only_in_data_blocks(self):
-        for f in tf_files():
-            for kind, header, body in blocks(f.read_text()):
-                if kind == "data":
-                    continue
-                for name in SHARED:
-                    self.assertFalse(
-                        name_in(body, name),
-                        f"{f.relative_to(ROOT)}: {kind} {header} names shared resource {name}",
-                    )
+    def test_ac1_superseded_roots_and_modules_removed(self):
+        for gone in ("envs/dev", "envs/staging", "envs/shared", "modules/registry",
+                     "modules/environment", "modules/keyvault", "modules/database"):
+            self.assertFalse((ROOT / gone).exists(), gone)
+        self.assertEqual(
+            {p.name for p in (ROOT / "modules").iterdir() if p.is_dir() and not p.name.startswith(".")},
+            {"api", "observability"},
+        )
 
-    def test_each_shared_resource_is_a_data_source(self):
+    def test_ac2_shared_names_only_in_data_blocks(self):
+        for f in tf_files():
+            self.assertEqual(shared_violations(f.read_text()), [], str(f.relative_to(ROOT)))
+
+    def test_ac2_check_fails_when_shared_resource_is_managed(self):
+        # The check itself must catch a managed shared resource and an import of one.
+        for name, dtype in SHARED.items():
+            managed = f'resource "{dtype}" "x" {{\n  name = "{name}"\n}}\n'
+            self.assertEqual(len(shared_violations(managed)), 1, name)
+            imported = f'import {{\n  to = {dtype}.x\n  id = "{name}"\n}}\n'
+            self.assertEqual(len(shared_violations(imported)), 1, name)
+            read = f'data "{dtype}" "x" {{\n  name = "{name}"\n}}\n'
+            self.assertEqual(shared_violations(read), [], name)
+
+    def test_ac2_each_shared_resource_is_a_data_source(self):
         found = set()
         for f in tf_files():
             for kind, header, body in blocks(f.read_text()):
@@ -70,17 +113,49 @@ class Layout(unittest.TestCase):
                         found.add(name)
         self.assertEqual(found, set(SHARED))
 
-    def test_no_firewall_rule(self):
+    def test_ac3_no_firewall_rule(self):
         for f in tf_files():
             self.assertNotIn("firewall_rule", f.read_text(), f.name)
 
-    def test_log_analytics_off_by_default(self):
+    def test_ac3_taggable_owned_resources_carry_tags(self):
+        for f in tf_files():
+            for kind, header, body in blocks(f.read_text()):
+                if kind == "resource" and header.split('"')[1] in TAGGABLE:
+                    self.assertRegex(body, r"\n\s*tags\s*=", f"{f.relative_to(ROOT)}: {header}")
+
+    def test_ac3_root_tags_are_project_simian_env_prod(self):
+        for root in ("envs/prod", "bootstrap"):
+            text = (ROOT / root / "main.tf").read_text()
+            self.assertRegex(text, r'tags\s*=\s*\{\s*project\s*=\s*"simian",\s*env\s*=\s*"prod"\s*\}', root)
+
+    def test_ac4_bootstrap_creates_state_container_and_oidc_identities(self):
+        text = (ROOT / "bootstrap/main.tf").read_text()
+        container = next(b for k, h, b in blocks(text) if h == '"azurerm_storage_container" "tfstate"')
+        self.assertRegex(container, r'name\s*=\s*"simian-tfstate"')
+        self.assertIn("data.azurerm_storage_account.tfstate.id", container)
+        creds = [b for k, h, b in blocks(text) if h.startswith('"azurerm_federated_identity_credential"')]
+        subjects = {re.search(r':(pull_request|ref:refs/heads/main|environment:prod)"', b).group(1) for b in creds}
+        self.assertEqual(subjects, {"pull_request", "ref:refs/heads/main", "environment:prod"})
+        self.assertRegex(text, r'issuer\s*=\s*"https://token\.actions\.githubusercontent\.com"')
+
+    def test_ac5_log_analytics_off_by_default(self):
         text = (ROOT / "envs/prod/main.tf").read_text()
         m = re.search(r'variable "enable_log_analytics" \{.*?\n\}', text, re.S)
         self.assertIsNotNone(m)
         self.assertRegex(m.group(0), r"default\s*=\s*false")
 
-    def test_backend(self):
+    def test_ac5_alerts_only_behind_enable_log_analytics(self):
+        for f in tf_files():
+            if f.parent == ROOT / "modules/observability":
+                continue
+            self.assertEqual(resource_types(f.read_text()) & OBSERVABILITY_TYPES, set(), str(f.relative_to(ROOT)))
+        text = (ROOT / "envs/prod/main.tf").read_text()
+        m = re.search(r'module "observability" \{(.*?)\n\}', text, re.S)
+        self.assertIsNotNone(m)
+        self.assertRegex(m.group(1), r"count\s*=\s*var\.enable_log_analytics \? 1 : 0")
+        self.assertEqual(len(re.findall(r'module "observability"', text)), 1)
+
+    def test_ac4_backend(self):
         text = (ROOT / "envs/prod/main.tf").read_text()
         m = re.search(r'backend "azurerm" \{(.*?)\n  \}', text, re.S)
         self.assertIsNotNone(m)
