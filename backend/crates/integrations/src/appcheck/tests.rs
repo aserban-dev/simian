@@ -221,6 +221,23 @@ async fn story_4_3_ac3_short_max_age_has_a_sixty_second_floor() {
 }
 
 #[tokio::test]
+async fn story_4_3_ac2_unknown_kid_with_failed_refetch_is_unknown_key() {
+    let src = source();
+    let v = verifier(&src);
+    let good = keys().signer.sign(&header(KID), &claims());
+    assert_eq!(v.verify(&good, NOW).await, Ok(()));
+    src.set_failing(true);
+    // A made-up kid while cached keys are fresh is a token failure, not an outage.
+    let forged = keys().signer.sign(&header("made-up-kid"), &claims());
+    assert_eq!(
+        v.verify(&forged, NOW + 1).await,
+        Err(AppCheckError::UnknownKey)
+    );
+    assert_eq!(src.fetches(), 2);
+    assert_eq!(v.verify(&good, NOW + 2).await, Ok(()));
+}
+
+#[tokio::test]
 async fn story_4_3_ac2_keys_unavailable_is_refused() {
     let src = source();
     src.set_failing(true);

@@ -10,6 +10,7 @@ use std::sync::{Arc, Mutex};
 use serde_json::json;
 use simian_api::integrity::Integrity;
 use simian_api::telemetry::json_layer;
+use simian_integrations::appcheck::AppCheckVerifier;
 use support::appcheck::{self as ac, with_integrity};
 use support::auth::{self, MemoryAccounts, call_with, dead_pool};
 use tracing_subscriber::layer::SubscriberExt;
@@ -55,6 +56,21 @@ async fn story_4_3_rejections_log_only_a_stable_error_code() {
     ] {
         call_with(&state, "GET", "/me", Some(&bearer), t, None).await;
     }
+    // Keys unavailable: 503, logged as `integrity_unavailable` without the token.
+    let failing = ac::source();
+    failing.set_failing(true);
+    let unavailable = with_integrity(
+        state.clone(),
+        Integrity {
+            verifier: Some(Arc::new(AppCheckVerifier::new(
+                ac::NUMBER,
+                vec![ac::APP.to_owned()],
+                failing,
+            ))),
+            ..ac::integrity()
+        },
+    );
+    call_with(&unavailable, "GET", "/me", Some(&bearer), Some(&good), None).await;
     let unconfigured = with_integrity(
         state,
         Integrity {
@@ -89,6 +105,15 @@ async fn story_4_3_rejections_log_only_a_stable_error_code() {
         .filter(|l| l.contains("\"event\":\"integrity_rejected\""))
         .count();
     assert_eq!(rejections, 4, "{text}");
+    let unavailable_lines = text
+        .lines()
+        .filter(|l| l.contains("\"event\":\"integrity_unavailable\""))
+        .collect::<Vec<_>>();
+    assert_eq!(unavailable_lines.len(), 1, "{text}");
+    assert!(
+        unavailable_lines[0].contains("\"error_code\":\"appcheck_keys_unavailable\""),
+        "{text}"
+    );
     for secret in [
         good.as_str(),
         bad.as_str(),

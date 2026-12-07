@@ -204,7 +204,11 @@ impl KeyCache {
             return Err(KeyError::UnknownKey);
         }
         cache.last_unknown_refetch = Some(now);
-        self.refresh(&mut cache, now).await?;
+        // The cached keys are fresh here, so a failed refetch means the kid is unknown,
+        // not that keys are unavailable (a made-up kid must not read as an outage).
+        if self.refresh(&mut cache, now).await.is_err() {
+            return Err(KeyError::UnknownKey);
+        }
         cache.keys.get(kid).cloned().ok_or(KeyError::UnknownKey)
     }
 

@@ -89,7 +89,12 @@ pub fn state(pool: simian_store::PgPool, auth: Auth) -> AppState {
         flags: Default::default(),
         auth,
         geocoder: None,
-        integrity: Default::default(),
+        // Not enforced whatever the register says, so approving the `firebase` row does
+        // not turn these story 4-2 tests red; App Check tests use `with_integrity`.
+        integrity: simian_api::integrity::Integrity {
+            rows_approved: false,
+            ..Default::default()
+        },
     }
 }
 

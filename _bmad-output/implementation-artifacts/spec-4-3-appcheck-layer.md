@@ -5,7 +5,7 @@ created: '2026-12-07'
 status: 'done'
 baseline_revision: '28f6c10d80c16a76dc85bcc878b70e0053cc45be'
 review_loop_iteration: 0
-followup_review_recommended: true
+followup_review_recommended: false
 context:
   - '{project-root}/backend/CLAUDE.md'
   - '{project-root}/docs/standards/coding.md'
@@ -26,6 +26,14 @@ deferred:
     location: >-
       backend/CLAUDE.md
     severity: low
+  - summary: >-
+      The production branch of build_integrity (no injected source, AppCheckKeySource over the outbound client) is never run by a test.
+    evidence: |-
+      tests/appcheck_startup.rs always injects a source; AppCheckKeySource is unit-tested alone. A slip that wires GoogleKeySource there would compile and pass every test, then refuse every real token once integrity is enforced. Settle with a way to inject a transport into the client prepare builds, or a test that reads which System the built source fetches. Same gap as build_auth in story 4-2.
+    location: >-
+      backend/crates/api/src/lib.rs (build_integrity)
+    severity: medium
+---
 
 <intent-contract>
 
@@ -120,6 +128,35 @@ deferred:
   - `[low]` `[reject]` Intent: outbound client failure reported as `appcheck_not_configured` without a log — now logged at startup; the per-request code is acceptable fail-closed behaviour.
   - `[false]` `[reject]` Intent: padded project number accepted — the intent requires ASCII digits after trimming like every other `SIMIAN_*` value; the trimmed value is digits only.
 
+### 2026-12-07 — Review pass (follow-up, round 4, after rebase onto `2483df2`)
+- verdicts: 25 findings — high 0, medium 5, low 9, false 7, maybe-false 4
+- findings:
+  - `[medium]` `[patch]` Blind: a made-up `kid` with a failing refetch answers 503 although cached keys are fresh — `KeyCache::key` propagated the refetch's `Unavailable`; it now returns `UnknownKey` (401 `integrity_required`). Test `story_4_3_ac2_unknown_kid_with_failed_refetch_is_unknown_key`.
+  - `[low]` `[reject]` Blind: failed App Check requests are not rate-limited and log one warn each — the intent puts the layer before `AuthUser`, and rate limits (4-4) are excluded; public abuse is limited at the edge (ADR 0039). Sampling logs adds a new mechanism.
+  - `[false]` `[reject]` Blind: header `typ` not checked — AD-13 and the intent list the checks exactly; `typ` is not one, and it adds no security over `alg` + signature.
+  - `[low]` `[reject]` Blind: outbound client build failure gives 401, not 503 — it cannot happen with a valid build (the client builds from static config); covered by the startup log. A new branch for an unshown failure.
+  - `[false]` `[reject]` Blind: spec still promises 401 where the code answers 503 — carried from the first pass: the 503 follows ADR 0040 and is recorded in the triage log and Auto Run Result; the fix would edit this spec.
+  - `[low]` `[defer]` Blind: decisions only in Design Notes, no ADR — assumptions are in this spec and the result; ADR 0038/0040 consequence notes belong to the learn step (bookkeeping).
+  - `[medium]` `[patch]` Blind/VerifGap: log test misses the 503 event — `appcheck_logs.rs` now sends a request with a failing key source and asserts one `integrity_unavailable` line with `appcheck_keys_unavailable` and no token.
+  - `[false]` `[reject]` Blind: full test run never finished, `auth_me` 503s untraced — this round ran every `simian-api` test binary (40) against `postgres:16`; all pass, `auth_me` included.
+  - `[low]` `[patch]` Blind: `outbound_client` documented as shared but builds a new one per call — doc comment corrected.
+  - `[low]` `[reject]` Blind: app ids from another project accepted — shape checks are not in the intent; the first pass rejected the same.
+  - `[medium]` `[patch]` Edge: unknown kid + failed refetch → 503 — same root cause as the first row.
+  - `[medium]` `[patch]` Edge: attacker-chosen kid reads as an outage once per 60 s — same root cause as the first row.
+  - `[maybe-false]` `[reject]` Edge: stale keys kept past 6 h while fetches fail — by design (story 4-2: a failed fetch keeps stale keys and backs off); a retired key still requires Google's private key to sign; would be low.
+  - `[maybe-false]` `[reject]` Edge: 6 h cap applies only on a successful fetch — duplicate of the row above.
+  - `[false]` `[reject]` Edge: `KeysUnavailable` 503 vs intent 401 — carried from the first pass (ADR 0040).
+  - `[false]` `[reject]` Edge: logs other than `integrity_rejected` — the intent limits what a rejection logs; the 503 and startup events carry no token, app id or header, now asserted for the 503.
+  - `[maybe-false]` `[defer]` VerifGap: `build_integrity`'s production source branch is never run — needs transport injection into `prepare`; deferred (medium, unverified).
+  - `[medium]` `[patch]` VerifGap other: test helpers take `Integrity::default()` from the register, so approving the `firebase` row would turn every story 4-2 `/me` test red — `support/auth.rs` `state` now pins `rows_approved: false` (public-route helper in `support/mod.rs` is unaffected).
+  - `[low]` `[reject]` VerifGap other: `assert_integrity_required` validates PATCH replies against the GET response — both share the `Unauthenticated` response, so validation is identical.
+  - `[false]` `[reject]` Intent: A1 vs A2 (503 on keys unavailable) — carried from the first pass.
+  - `[low]` `[reject]` Intent: enforcement tested with `rows_approved` overridden — the intent allows the override; `from_register` equivalence is unit-tested.
+  - `[low]` `[reject]` Intent: `OutboundClient` key fetch tested only in the integrations crate — carried from the first pass.
+  - `[low]` `[reject]` Intent: startup `appcheck_not_configured` event not log-asserted — the HTTP outcome is tested in `appcheck_startup.rs`; a capture test for a startup log adds a new harness for a warn line.
+  - `[maybe-false]` `[reject]` Intent: D2 (client build failure) untested — same as the low reject above; cannot be reached with a valid build.
+  - `[false]` `[reject]` Intent: `secured` flag vs contract `security: []` — carried: `story_4_3_routes_secured_equals_contract_security` ties them.
+
 ## Design Notes
 
 - Enforcement follows the served switch (not the raw flag, whose default is `true`): today the `firebase` row is `Not checked`, so `/config` tells the app integrity is off; enforcing anyway would 401 every `/me` call from an app that was told not to attest. Recorded as an assumption.
@@ -164,3 +201,25 @@ Status: done (round 3; rounds 1 and 2 timed out, round 2 inside the final test r
 - The KeyCache lock is held across a fetch (deferred).
 - Production enforcement stays off until the `firebase` register row is `Approved`.
 - The deploy must set the two new variables, or enforced requests fail closed.
+
+### Round 4 (follow-up pass)
+
+**Cause of the round-3 failure:** `merge_pr` lost a race: `main` moved (story 4-5, `2483df2`) while the PR was merging ("Base branch was modified"). No code fault. The branch was rebased onto `2483df2` with no conflicts (4-5 touches only `mobile/` and its spec).
+
+**Follow-up review:** 25 findings (high 0, medium 5, low 9, false 7, maybe-false 4). Patched: 3 root causes plus a doc comment:
+- `backend/crates/integrations/src/firebase/mod.rs`: `KeyCache::key` answers `UnknownKey` when an unknown-`kid` refetch fails while cached keys are fresh. Before, a made-up `kid` read as an outage (503) once per 60 s. Test in `appcheck/tests.rs`.
+- `backend/crates/api/tests/support/auth.rs`: `state` pins `rows_approved: false`, so approving the `firebase` register row does not turn the story 4-2 `/me` tests red.
+- `backend/crates/api/tests/appcheck_logs.rs`: asserts the 503 `integrity_unavailable` log line and that it leaks no token.
+- `backend/crates/api/src/lib.rs`: the `outbound_client` doc comment no longer says "shared".
+Deferred: the untested production branch of `build_integrity` (medium, unverified). Rejections and their reasons are in the triage log.
+
+**Follow-up review recommended:** false. This was a follow-up pass and no `high` was patched (patched at entry verdict: high 0, medium 3, low 1).
+
+**Verification (round 4):**
+- `cargo fmt --all --check`: clean.
+- `SQLX_OFFLINE=true cargo clippy --workspace --all-targets -- -D warnings`: clean.
+- `cargo test -p simian-integrations`: pass.
+- `DATABASE_URL=<local postgres:16> SQLX_OFFLINE=true cargo test -p simian-api --no-fail-fast`: all 40 binaries pass, `auth_me`, `appcheck`, `appcheck_logs`, `appcheck_startup` and `qa_appcheck` included.
+- `cargo test -p simian-domain -p simian-store`: pass. `simian-seed` was not re-run: this round did not change it, and round 3 passed it.
+
+**Residual risks:** unchanged from round 3, plus the deferred `build_integrity` wiring gap.
