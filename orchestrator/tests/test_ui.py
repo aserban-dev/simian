@@ -498,3 +498,319 @@ def test_ac2_limit_and_pause_lines_match_format_status(runs, case):
     text = format_status(state, now).splitlines()
     line = h["limit_line"] if case in ("limit", "exceeded") else h["pause_line"]
     assert line is not None and line in text
+
+
+# --------------------------------------------------------------------------- QA round 1 (T-1)
+
+
+def _add_running(run_dir: Path, pick=lambda s: s.get("agent_role")) -> dict:
+    """Append a running copy of the last agent step to the run's state; return it."""
+    out: dict = {}
+
+    def change(d):
+        base = next(s for s in reversed(d["steps"]) if pick(s))
+        step = dict(base, seq=d["next_seq"], status="running", finished_at=None, outcome=None)
+        step["usage"] = None
+        step["started_at"] = "2026-12-07T09:00:00Z"
+        d["steps"].append(step)
+        d["next_seq"] += 1
+        out.update(step)
+
+    _edit(run_dir, change)
+    return out
+
+
+@pytest.mark.parametrize("method", ["OPTIONS", "TRACE", "PUT", "DELETE"])
+def test_ac1_other_methods_are_405_on_every_path(runs, serve, method):
+    s = serve(_source(runs))
+    for path in ("/", "/api/run", "/api/step/1", "/static/app.js", "/nope"):
+        r, _ = s.request(method, path)
+        assert r.status == 405, (method, path)
+        assert r.getheader("Allow") == "GET, HEAD"
+
+
+def test_ac1_make_server_binds_127_0_0_1_only(runs):
+    srv = make_server(_source(runs), 0, None)
+    try:
+        assert srv.server_address[0] == "127.0.0.1"
+    finally:
+        srv.server_close()
+
+
+def test_ac1_cli_positional_run_id_is_served(runs, monkeypatch, capsys):
+    made: list[ui_server.UiServer] = []
+    real = ui_server.make_server
+    monkeypatch.setattr(
+        ui_server, "make_server", lambda src, port, gh: made.append(real(src, 0, gh)) or made[-1]
+    )
+    codes: list[int] = []
+    t = threading.Thread(
+        target=lambda: codes.append(cli.main(["ui", OLD, "--runs-dir", str(runs)])), daemon=True
+    )
+    t.start()
+    for _ in range(200):
+        if made:
+            break
+        time.sleep(0.01)
+    port = made[0].server_address[1]
+    conn = http.client.HTTPConnection("127.0.0.1", port, timeout=10)
+    conn.request("GET", "/api/run")
+    r = conn.getresponse()
+    assert r.status == 200 and json.loads(r.read())["header"]["run_id"] == OLD
+    conn.close()
+    made[0].shutdown()
+    t.join(5)
+    assert codes == [0]
+    assert f"serving run {OLD} at http://127.0.0.1:{port}/" in capsys.readouterr().out
+
+
+def test_ac2_header_carries_exit_code_and_pause_fields(runs, serve):
+    newest = _ids(runs)[-1]
+    _edit(
+        runs / newest,
+        lambda d: d.update(
+            status="paused", exit_code=0, paused_at="2026-12-07T09:30:00Z", pause_kind="pause"
+        ),
+    )
+    h = serve(_source(runs)).get_json("/api/run")[1]["header"]
+    assert h["exit_code"] == 0 and h["status"] == "paused"
+    assert h["pause_line"] == "paused at 2026-12-07T09:30:00Z (pause)"
+
+
+def test_ac3_board_groups_by_status_and_filters_by_epic_and_status():
+    js = (STATIC / "app.js").read_text(encoding="utf-8")
+    order = re.search(r"const ORDER = \[([^\]]*)\]", js).group(1)
+    assert [s.strip(' "') for s in order.split(",")] == [
+        "running",
+        "pending",
+        "blocked",
+        "escalated",
+        "passed",
+    ]
+    assert "one group per status" in js
+    html = (STATIC / "index.html").read_text(encoding="utf-8")
+    assert 'id="filter-epic"' in html and 'id="filter-status"' in html
+    for col in ("Epic", "Round", "PR", "Issue", "Reason"):
+        assert f"<th>{col}</th>" in html
+    # filters apply to the board and the step list; links only to github.com over https
+    assert "v.board.filter(matches)" in js and "v.steps.filter(matches)" in js
+    assert 'u.hostname !== "github.com"' in js and 'u.protocol !== "https:"' in js
+
+
+def test_ac3_board_lists_every_unit_with_its_status_epic_and_reason(runs):
+    newest = _ids(runs)[-1]
+    d = json.loads((runs / newest / "state.json").read_text())
+    statuses = ["running", "pending", "blocked", "escalated", "passed"]
+    stories = [u for u in d["units"] if u["scope"].startswith("story:")]
+    for u, st in zip(stories, statuses, strict=False):
+        u["status"], u["reason"] = st, f"why {st}"
+    state = RunState.model_validate(d)
+    v = run_view(state, _pipeline(), None, "owner/repo")
+    assert [(u["scope"], u["stage"]) for u in v["board"]] == [
+        (u.scope, u.stage) for u in state.units
+    ]
+    got = {u["status"] for u in v["board"]}
+    assert set(statuses[: len(stories)]) <= got
+    for u in v["board"]:
+        if u["scope"].startswith("story:"):
+            assert isinstance(u["epic"], int)
+        assert "round" in u and "reason" in u
+    waiting = {(w["scope"], w["status"]) for w in v["now"]["waiting"]}
+    assert all(w[1] in ("pending", "blocked", "escalated") for w in waiting)
+
+
+def test_ac4_now_panel_running_step_fields(runs, serve):
+    newest = _ids(runs)[-1]
+    step = _add_running(runs / newest)
+    v = serve(_source(runs)).get_json("/api/run")[1]
+    (r,) = v["now"]["running"]
+    assert r["seq"] == step["seq"] and r["scope"] == step["scope"] and r["step"] == step["step"]
+    assert re.fullmatch(r"[A-Z][a-z]+ \([A-Za-z &]+\)", r["agent_role"])  # Name (Position)
+    pipe = _pipeline()
+    stage = pipe.stage(step["stage"])
+    want_model = stage.limits_for(stage.step(step["step"]), pipe.settings).model
+    assert r["model"] == want_model  # no usage yet: the pipeline's model
+    assert r["started_at"] == "2026-12-07T09:00:00Z"
+    assert isinstance(r["elapsed_s"], int) and r["elapsed_s"] > 0
+    assert r["cap"] == step["cap"] and isinstance(r["cap"], float | int)
+    js = (STATIC / "app.js").read_text(encoding="utf-8")
+    assert '", cap " + money(r.cap)' in js and "r.agent_role" in js and "r.elapsed_s" in js
+
+
+def test_ac5_running_step_log_is_reread_on_every_poll(runs, serve):
+    newest = _ids(runs)[-1]
+    run_dir = runs / newest
+    step = _add_running(run_dir)
+    log = run_dir / "steps" / f"{step['seq']}-{step['scope']}-{step['step']}.log"
+    log.write_text("first line\n", encoding="utf-8")
+    s = serve(_source(runs))
+    v = s.get_json(f"/api/step/{step['seq']}")[1]
+    assert v["status"] == "running" and v["log"] == "first line\n"
+    with log.open("a", encoding="utf-8") as f:
+        f.write("second line\n")
+    v = s.get_json(f"/api/step/{step['seq']}")[1]
+    assert v["log"].endswith("second line\n") and v["log_missing"] is False
+    js = (STATIC / "app.js").read_text(encoding="utf-8")
+    assert "function tick() { refreshRun(); refreshStep(); }" in js
+
+
+def test_ac5_tail_cuts_to_64kb_when_lines_are_long(tmp_path):
+    p = tmp_path / "long.log"
+    p.write_text("".join("y" * 1000 + "\n" for _ in range(150)), encoding="utf-8")
+    out = tail(p)
+    assert out is not None
+    assert len(out.encode("utf-8")) <= TAIL_BYTES and len(out.splitlines()) <= TAIL_LINES
+    assert all(line == "y" * 1000 for line in out.splitlines())  # no half line at the top
+
+
+def test_ac6_costs_match_sdlc_usage_by_agent_cli(runs, serve, capsys):
+    newest = _ids(runs)[-1]
+    v = serve(_source(runs, newest)).get_json("/api/run")[1]
+    capsys.readouterr()
+    assert cli.main(["--runs-dir", str(runs), "usage", newest, "--by", "agent"]) == 0
+    out = capsys.readouterr().out
+    t = v["costs"]["total"]
+    assert f"total: {t['attempts']} attempts, {t['tokens']} tokens, ${t['cost_usd']:.2f}" in out
+    for row in v["costs"]["by_agent"]:
+        assert row["key"] in out
+    assert sum(r["attempts"] for r in v["costs"]["by_agent"]) == t["attempts"]
+    scopes = {r["key"] for r in v["costs"]["by_scope"]}
+    assert any(sc.startswith("story:") for sc in scopes)  # by story
+    assert sum(r["attempts"] for r in v["costs"]["by_scope"]) == t["attempts"]
+
+
+def test_ac8_ui_imports_only_stdlib_and_existing_dependencies():
+    import ast
+    import sys
+
+    allowed = set(sys.stdlib_module_names) | {"__future__", "sdlc", "pydantic", "yaml"}
+    for py in (STATIC.parent).glob("*.py"):
+        tree = ast.parse(py.read_text(encoding="utf-8"))
+        for node in ast.walk(tree):
+            if isinstance(node, ast.Import):
+                names = [a.name for a in node.names]
+            elif isinstance(node, ast.ImportFrom) and node.level == 0:
+                names = [node.module or ""]
+            else:
+                continue
+            for n in names:
+                assert n.split(".")[0] in allowed, (py.name, n)
+
+
+def test_ac8_static_files_are_served_from_the_package(runs, serve):
+    s = serve(_source(runs))
+    for path, name in (
+        ("/", "index.html"),
+        ("/static/app.js", "app.js"),
+        ("/static/style.css", "style.css"),
+    ):
+        r, body = s.request("GET", path)
+        assert r.status == 200 and body == (STATIC / name).read_bytes()
+
+
+@pytest.mark.parametrize(
+    "path",
+    [
+        "/etc/passwd",
+        "/static//etc/passwd",
+        "/static/../../pyproject.toml",
+        "/api/../state.json",
+        "/api/run/../../x",
+        "/steps/1-x.log",
+        "/usage.jsonl",
+        "/lock",
+    ],
+)
+def test_ac9_absolute_and_run_dir_file_paths_are_404(runs, serve, path):
+    r, body = serve(_source(runs)).request("GET", path)
+    assert r.status == 404 and b"root:" not in body
+
+
+def test_ac9_symlinked_step_log_outside_run_dir_is_404(runs, serve, tmp_path):
+    newest = _ids(runs)[-1]
+    run_dir = runs / newest
+    rec = RunState.model_validate_json((run_dir / "state.json").read_text()).steps[0]
+    secret = tmp_path / "outside.txt"
+    secret.write_text("TOP-SECRET-OUTSIDE\n", encoding="utf-8")
+    log = run_dir / "steps" / f"{rec.seq}-{rec.scope}-{rec.step}.log"
+    log.unlink(missing_ok=True)
+    log.symlink_to(secret)
+    r, body = serve(_source(runs)).request("GET", f"/api/step/{rec.seq}")
+    assert r.status == 404 and b"TOP-SECRET-OUTSIDE" not in body
+
+
+def test_ac9_run_id_outside_runs_dir_is_404(runs, serve):
+    for run_id in ("..", "../runs", "/etc", f"{_ids(runs)[-1]}/.."):
+        status, _ = serve(_source(runs, run_id)).get_json("/api/run")
+        assert status == 404, run_id
+
+
+def test_ac9_no_environment_or_settings_in_any_response(runs, serve, monkeypatch):
+    canary = "UI-CANARY-" + "7f3a"
+    monkeypatch.setenv("SDLC_UI_TEST_CANARY", canary)
+    newest = _ids(runs)[-1]
+    rec = RunState.model_validate_json((runs / newest / "state.json").read_text()).steps[-1]
+    (runs / newest / "settings.json").write_text(json.dumps({"k": canary}), encoding="utf-8")
+    s = serve(_source(runs))
+    for path in (
+        "/",
+        "/static/app.js",
+        "/api/run",
+        f"/api/step/{rec.seq}",
+        "/settings.json",
+        f"/{newest}/settings.json",
+    ):
+        _, body = s.request("GET", path)
+        assert canary.encode() not in body, path
+    _, body = s.request("GET", "/api/run")
+    assert str(REPO).encode() not in body  # no worktree or repo paths leak
+
+
+def test_ac9_step_json_has_only_record_fields_and_log(runs, serve):
+    newest = _ids(runs)[-1]
+    rec = RunState.model_validate_json((runs / newest / "state.json").read_text()).steps[-1]
+    v = serve(_source(runs)).get_json(f"/api/step/{rec.seq}")[1]
+    assert set(v) == {
+        "seq",
+        "scope",
+        "stage",
+        "step",
+        "round",
+        "status",
+        "outcome",
+        "cost",
+        "cap",
+        "agent_role",
+        "started_at",
+        "finished_at",
+        "reason",
+        "epic",
+        "status_value",
+        "interrupted",
+        "model",
+        "log",
+        "log_missing",
+        "open_questions",
+        "run_id",
+        "stale",
+    }
+
+
+def test_ac10_partly_written_state_then_completed_is_served_fresh(runs, serve, monkeypatch):
+    """A first-ever read that meets a torn state.json retries until the writer finishes."""
+    monkeypatch.setattr(ui_server, "READ_PAUSE_S", 0.02)
+    newest = _ids(runs)[-1]
+    path = runs / newest / "state.json"
+    good = path.read_bytes()
+    path.write_bytes(good[: len(good) // 2])
+    timer = threading.Timer(0.05, lambda: path.write_bytes(good))
+    timer.start()
+    try:
+        status, v = serve(_source(runs, newest)).get_json("/api/run")
+    finally:
+        timer.join()
+    assert status == 200 and v["stale"] is False and v["header"]["run_id"] == newest
+
+
+def test_ac11_dry_run_still_exits_0(template):
+    assert _ids(template)  # the module fixture ran `sdlc run --dry-run` to exit 0
