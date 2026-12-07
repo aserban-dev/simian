@@ -2,7 +2,7 @@
 title: 'Address CRUD with one default and one geocode per save'
 type: 'feature'
 created: '2026-12-07'
-status: 'in-progress'
+status: 'in-review'
 baseline_revision: '689a0f40fffb11a2df850524e3d970ebd5413f73'
 review_loop_iteration: 0
 followup_review_recommended: false
